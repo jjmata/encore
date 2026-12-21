@@ -1,14 +1,13 @@
 (() => {
   'use strict';
   // The same HTML also ships as a download and can be hosted by forks.
-  const site = window.EncoreConfig?.analyticsSite;
-  if (!site || location.protocol !== 'https:' || !site.endsWith('/')) return;
+  const {analyticsSite: site, analyticsId: id} = window.EncoreConfig || {};
+  if (!site || !/^G-[A-Z0-9]+$/.test(id) || location.protocol !== 'https:' || !site.endsWith('/')) return;
   const page = location.origin + location.pathname;
   if (page !== site && page !== site + 'index.html') return;
 
   const cookiePath = new URL(site).pathname;
-  const id = 'G-T78E99RMCY';
-  const key = 'bloom.analytics.v1';
+  const key = 'encore.analytics.v1';
   const prompt = document.getElementById('visits');
   const settings = document.getElementById('visitSettings');
   const status = document.getElementById('visitStatus');
@@ -37,7 +36,7 @@
       if (!enabled || sent.has(name)) return;
       sent.add(name);
       // A blocked or unavailable tag must never interrupt the mic or XR render loop.
-      try { gtag('event', name, {bloom_device: device}); } catch {}
+      try { gtag('event', name, {encore_device: device}); } catch {}
     }
     window.EncoreStats = {
       micEnabled: () => once('mic_enabled'),
@@ -53,7 +52,7 @@
       send_page_view: false,
       page_location: site,
       page_referrer: document.referrer ? new URL(document.referrer).origin : '',
-      cookie_path: cookiePath, cookie_prefix: 'bloom',
+      cookie_path: cookiePath, cookie_prefix: 'encore',
       allow_google_signals: false, allow_ad_personalization_signals: false
     });
     once('page_view');
@@ -77,7 +76,7 @@
     else if (started) {
       for (const pair of document.cookie.split(';')) {
         const name = pair.trim().split('=')[0];
-        if (/^bloom_+ga(?:_|$)/.test(name)) {
+        if (/^encore_+ga(?:_|$)/.test(name)) {
           document.cookie = name + '=; Max-Age=0; Path=' + cookiePath + '; Secure';
         }
       }

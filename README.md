@@ -1,12 +1,12 @@
 # Encore
 
-[Play Encore](https://jjmata.github.io/encore/) on desktop or in the Quest browser. Choose the flower-covered Bloom arena or take the runway at Sunset, an open-air desert festival. Both crowds follow your rhythm. Encore runs in a WebGL 2 browser with optional WebXR support.
+[Play Encore](https://encorekaraoke.club/) on desktop or in the Quest browser. Sing in **Bloom**, a flower-covered arena, or take the runway at **[Sunset](https://encorekaraoke.club/?stage=sunset)**, an open-air desert festival. Nod to set the crowd’s tempo. Encore runs in a WebGL 2 browser with optional WebXR support.
 
-![The original Bloom stage seen from the microphone, with the lyrics monitor beside the flower runway](docs/monitor.png)
+![Encore’s lyric monitor and microphone overlooking the crowd on the Bloom stage](docs/monitor.png)
 
 ## Try it
 
-1. Download [index.html](https://github.com/jjmata/encore/raw/refs/heads/main/index.html) and open the saved file in your browser. The stage runs offline.
+1. Open [encorekaraoke.club](https://encorekaraoke.club/) for phone pairing and VR, or download [index.html](https://github.com/jjmata/encore/raw/refs/heads/main/index.html) to play offline.
 2. Start at low volume. Press **2** to stand at the mic and allow microphone access if asked. Use **[** and **]** to step through the sample lines on the monitor.
 3. Open **Desk → Stage monitor** to paste your own lyrics or import a text file. The white line is the current cue. The pink line comes next.
 4. Open **Mic** to adjust **PA level**, **Arena echo** and **Echo delay**. Your voice plays locally. Encore never records or uploads it.
@@ -15,13 +15,13 @@
 
 ## Stage microphone
 
-In [the VR mixer experiment](https://jjmata.github.io/encore/?test=mixer) or [dev mode](https://jjmata.github.io/encore/?dev), **click the right thumbstick**. The mixer appears just to your right. Move the stick up or down to select PA level, Arena echo or Echo delay. Nudge it left or right for one percentage point or one millisecond, or hold to keep adjusting. Changes apply immediately and carry back to the desktop mixer. Click again and center the stick to resume turning and paging lyrics. Both grips still work while you mix.
+In [the VR mixer experiment](https://encorekaraoke.club/?test=mixer) or [dev mode](https://encorekaraoke.club/?dev), **click the right thumbstick**. The mixer appears just to your right. Move the stick up or down to select PA level, Arena echo or Echo delay. Nudge it left or right for one percentage point or one millisecond, or hold to keep adjusting. Changes apply immediately and carry back to the desktop mixer. Click again and center the stick to resume turning and paging lyrics. Both grips still work while you mix.
 
 Try **Echo delay** while singing. Start at **0 ms** for direct voice only, then try **6 ms** for a smaller room. The public game starts at **22 ms** with the original arena compressor. The slider sets the first reflection and scales the later echoes and decay with it. **Arena echo** controls how loud the reflections are.
 
-The [PA experiment](https://jjmata.github.io/encore/?test=pa) and dev mode start at **6 ms** and adjust the direct voice level without compressor look-ahead. The headset, browser and audio devices can still add latency. Changing the slider leaves the mic running and keeps the selected height and mute state.
+The [PA experiment](https://encorekaraoke.club/?test=pa) and dev mode start at **6 ms** and adjust the direct voice level without compressor look-ahead. The headset, browser and audio devices can still add latency. Changing the slider leaves the mic running and keeps the selected height and mute state.
 
-In [dev mode](https://jjmata.github.io/encore/?dev), select **Tab mirror** on the stage or in the mixing desk and choose your Spotify tab with the lyrics open. The browser needs a fresh selection each time sharing begins. Changing songs in the same tab keeps the mirror connected. The stage shows the video locally while the music stays in Spotify. Stop sharing to return to your previous lyric line. Protected content may appear blank.
+In [dev mode](https://encorekaraoke.club/?dev), select **Tab mirror** on the stage or in the mixing desk and choose your Spotify tab with the lyrics open. The browser needs a fresh selection each time sharing begins. Changing songs in the same tab keeps the mirror connected. The stage shows the video locally while the music stays in Spotify. Stop sharing to return to your previous lyric line. Protected content may appear blank.
 
 Enter VR or choose **On stage**, **Runway** or **Desk → Go to mic** to start singing. The mic starts automatically. Allow browser access if prompted. If access is blocked, you can still explore the stage. Check site permissions and select **On stage** to retry. Opening **Mic** only shows the mixer.
 
@@ -43,44 +43,44 @@ On desktop choose **On stage** or **Runway**, drag up and down to set the beat a
 
 ## Soundcheck
 
-The [public game](https://jjmata.github.io/encore/) includes both stages, phone pairing, the regular mic and the crowd reactions. Both modes load the same assets. Bookmark [dev mode](https://jjmata.github.io/encore/?dev) to try every experiment, or [start at Sunset in dev mode](https://jjmata.github.io/encore/?stage=sunset&dev).
+The [public game](https://encorekaraoke.club/) includes both stages, phone pairing, the regular mic and the crowd reactions. Both modes load the same assets. Bookmark [dev mode](https://encorekaraoke.club/?dev) to try every experiment, or [start at Sunset in dev mode](https://encorekaraoke.club/?stage=sunset&dev).
 
 Select the flask to try one experiment in isolation. Switching reloads the game, stops the mic and clears unsaved lyrics. **Leave Soundcheck** returns to the public game. Each URL stands on its own, so opening a test never changes a later public visit.
 
 | Link | What changes |
 | --- | --- |
-| [All experiments](https://jjmata.github.io/encore/?dev) | Enable Videowall, the VR mixer, the experimental PA and tab sharing. Desk opens on Phone after three seconds of inactivity. |
-| [Original](https://jjmata.github.io/encore/?test=original) | Compare with the public settings while keeping the flask available. |
-| [Videowall](https://jjmata.github.io/encore/?test=videowall) | Open Desk on Videowall to pair a second phone as a camera. |
-| [VR mixer](https://jjmata.github.io/encore/?test=mixer) | Click the right stick to adjust your microphone in VR. |
-| [PA](https://jjmata.github.io/encore/?test=pa) | Try the alternate vocal processing and shorter echo. |
-| [Mirror phone](https://jjmata.github.io/encore/?test=phone) | Start at the mic and open Desk on Phone immediately. |
-| [Tab mirror](https://jjmata.github.io/encore/?test=share) | Start at the mic with a dedicated monitor for Spotify or another tab. |
+| [All experiments](https://encorekaraoke.club/?dev) | Enable Videowall, the VR mixer, the experimental PA and tab sharing. Desk opens on Phone after three seconds of inactivity. |
+| [Original](https://encorekaraoke.club/?test=original) | Compare with the public settings while keeping the flask available. |
+| [Videowall](https://encorekaraoke.club/?test=videowall) | Open Desk on Videowall to pair a second phone as a camera. |
+| [VR mixer](https://encorekaraoke.club/?test=mixer) | Click the right stick to adjust your microphone in VR. |
+| [PA](https://encorekaraoke.club/?test=pa) | Try the alternate vocal processing and shorter echo. |
+| [Mirror phone](https://encorekaraoke.club/?test=phone) | Start at the mic and open Desk on Phone immediately. |
+| [Tab mirror](https://encorekaraoke.club/?test=share) | Start at the mic with a dedicated monitor for Spotify or another tab. |
 
 **Reading the report.** Focus losses count transitions to visible but blurred XR. Tracking gaps count interruptions to pose data while visible. Encore mic pauses count times the app suspended a live mic. Device mutes count mute events reported by the media track. Zero counts cannot rule out processing or hardware dropouts. The counters reset each session and stay on the page.
 
 ### Mirror an iPhone to the stage
 
-1. Put both devices on the same Wi-Fi. Open [Encore](https://jjmata.github.io/encore/) and select **Desk → Phone** before entering VR.
-2. Scan the QR code on a desktop screen or open [the pairing page](https://jjmata.github.io/encore/phone/) directly in Safari on your iPhone (iOS 27 or later). Select **Get pairing code** on the stage. Enter the six digits on your phone within three minutes and tap **Pair with stage**.
+1. Put both devices on the same Wi-Fi. Open [Encore](https://encorekaraoke.club/) and select **Desk → Phone** before entering VR.
+2. Scan the QR code on a desktop screen or open [the pairing page](https://encorekaraoke.club/phone/) directly in Safari on your iPhone (iOS 27 or later). Select **Get pairing code** on the stage. Enter the six digits on your phone within three minutes and tap **Pair with stage**.
 3. Check that both devices show the same four digits. If they differ, cancel. Turn on Focus to hide notifications. The headset can see everything on the shared screen.
 4. Tap **Share screen**, choose **Share Entire Screen** and wait for the countdown. Check that the clock moves in the Desk preview. Select **Go to mic** to see your phone mounted on the stand. Leave Safari open, switch to your music app and open the lyrics. Keep the phone unlocked.
 5. Play the music through the phone or its speakers. Enter VR on Quest. The virtual phone rotates with yours. The right grip still mutes the stage mic. Exit VR, select **Stop mirroring** or stop sharing on the phone to disconnect.
 
-The QR code contains only the pairing page address. Encore starts pairing when you select **Get pairing code**. The [Mirror phone shortcut](https://jjmata.github.io/encore/?test=phone) opens Desk directly on **Phone**. Mirroring hides the floor monitor. Stop sharing to return to the previous line of your pasted or imported lyrics.
+The QR code contains only the pairing page address. Encore starts pairing when you select **Get pairing code**. The [Mirror phone shortcut](https://encorekaraoke.club/?test=phone) opens Desk directly on **Phone**. Mirroring hides the floor monitor. Stop sharing to return to the previous line of your pasted or imported lyrics.
 
 Once the four digits match, **Go to mic** keeps the phone connected even if Safari is still starting the video. Encore retries interrupted video frames during VR entry. Stopping the share, exiting VR or leaving VR fully hidden for 15 seconds ends the connection.
 
 If the phone disappears, exit VR and open **? → Phone mirror** before starting a new pairing. The local report shows video uploads, preview errors, visibility changes and why the feed ended. It contains no pairing codes, images or lyrics.
 
-Some apps may hide content or pause playback during sharing. Check the moving timer on the phone page or a nonprivate screen such as Clock to distinguish an app restriction from a connection problem. If pairing fails, check that the Wi-Fi allows direct connections between devices and start with a fresh code.
+Some apps may hide content or pause playback during sharing. Check the moving timer on the phone page or a nonprivate screen such as Clock to distinguish an app restriction from a connection problem. If pairing fails after an update, reload Encore on the stage and the phone, then request a fresh code. Check that the Wi-Fi allows direct connections between devices.
 
 The phone requests screen video only. Encore does not request the phone mic, record the screen or access music accounts. Pairing needs an internet connection. PeerJS Cloud brokers the initial data connection, and Google STUN helps the browsers find each other. After pairing, Encore disconnects from PeerJS Cloud and negotiates the video over the paired channel. Encore uses direct WebRTC with no TURN relay. It can fail on isolated networks. Neither the pairing code nor the video is sent to Analytics.
 
 ### Add a second phone as a stage camera
 
-1. Start in [dev mode](https://jjmata.github.io/encore/?dev) or the [Videowall experiment](https://jjmata.github.io/encore/?test=videowall) before pairing either phone. Pair the lyrics phone in **Desk → Phone** and check the moving preview. Leave Spotify open on that phone. Switch to **Desk → Videowall** on the stage.
-2. On a second phone on the same Wi-Fi, open [Stage camera](https://jjmata.github.io/encore/camera/) or scan the Videowall tab’s QR code from a desktop. Select **Get camera code** on the stage and enter those six digits on the second phone. The Phone and Videowall codes are separate.
+1. Start in [dev mode](https://encorekaraoke.club/?dev) or the [Videowall experiment](https://encorekaraoke.club/?test=videowall) before pairing either phone. Pair the lyrics phone in **Desk → Phone** and check the moving preview. Leave Spotify open on that phone. Switch to **Desk → Videowall** on the stage.
+2. On a second phone on the same Wi-Fi, open [Stage camera](https://encorekaraoke.club/camera/) or scan the Videowall tab’s QR code from a desktop. Select **Get camera code** on the stage and enter those six digits on the second phone. The Phone and Videowall codes are separate.
 3. Check the four digits match. Choose **Front** or **Rear**, tap **Start camera** and allow camera access. Aim the phone sideways at the performer and keep its page visible and unlocked. Check the framing in the Desk preview.
 4. Select **Go to mic**, enter VR and look behind you. On desktop, use **Balcony** to see the video wall. Encore skips wall drawing and texture uploads when the wall is out of view. The camera connection keeps receiving video so the screen is ready when you turn around.
 
@@ -96,9 +96,11 @@ The `soundcheck` setting allows explicit test links on hosted builds. Set it to 
 
 ## Traffic measurement
 
-Analytics stays off in both Encore modes. Only [Bloom in production](https://jjmata.github.io/bloom/) loads Google Analytics, and only after you allow analytics cookies. You can play without choosing or decline. Open **? → Reset cookie choice** to turn off measurement and choose again. The preference is stored in your browser.
+Analytics is off by default in both public and dev mode. To enable it on your deployment, set `analyticsSite` to your exact HTTPS directory with a trailing slash and `analyticsId` to your GA4 web stream’s measurement ID in [src/config.js](src/config.js). Rebuild the game. Leaving either setting empty disables measurement.
 
-Bloom measures visits, referral sources and feature use. Each event includes a coarse `bloom_device` category inferred from the browser. Quest includes the headset's regular browser window. Desktop includes PC browsers that may drive a headset. Mobile includes tablets. Unrecognized browsers fall under Other.
+Only the configured directory and its `index.html` can show the consent prompt. Encore loads Google Analytics after you opt in. You can decline or keep playing without choosing. **? → Reset cookie choice** turns off measurement and clears Encore’s analytics cookies.
+
+Each event includes an `encore_device` category inferred from the browser. Quest includes the headset’s regular browser window. Desktop includes PCs that may drive a headset. Mobile includes tablets. Unrecognized browsers fall under Other.
 
 | GA4 event | When it counts |
 | --- | --- |
@@ -107,15 +109,13 @@ Bloom measures visits, referral sources and feature use. Each event includes a c
 | `mic_enabled` | Mic capture and live monitoring start successfully. |
 | `vr_with_mic` | A visible immersive frame renders with a live, enabled, unmuted mic. |
 
-Each event fires at most once per page load. In GA4 Explore, compare **Total users** by **Bloom device** (event-scoped `bloom_device`) and **Event name**. One person on multiple browsers can count more than once. Mic use indicates an enabled microphone, not whether anyone sang.
+Each event fires at most once per page load. For a device breakdown in GA4, register `encore_device` as an event-scoped custom dimension called **Encore device**. In Explore, compare **Total users** by **Encore device** and **Event name**. One person on multiple browsers can count more than once. Mic use indicates an enabled microphone, not whether anyone sang.
 
-Bloom sends no audio, mic levels, song selections or lyrics to Analytics. It strips page query parameters and limits referrers to their origin. Keep enhanced measurement off in the web stream to avoid collecting link clicks and form interactions. [How Google uses data](https://policies.google.com/technologies/partner-sites).
-
-Leave `analyticsSite` empty to disable measurement. Only the configured HTTPS site directory (including the trailing slash) or its index file can load the tag. The cookie path follows this directory. Check the measurement ID in [src/analytics.js](src/analytics.js) and the GA4 web stream before enabling analytics on a different site.
+Encore sends no audio, mic levels, song selections or lyrics to Analytics. It strips page query parameters and limits referrers to their origin. Keep enhanced measurement off in the web stream to avoid collecting link clicks and form interactions. [How Google uses data](https://policies.google.com/technologies/partner-sites).
 
 ## Sunset
 
-[Start at golden hour](https://jjmata.github.io/encore/?stage=sunset) or [preview the final blue dusk](https://jjmata.github.io/encore/?stage=sunset&time=dusk). These query parameters also work on other hosts and in the standalone file.
+[Start at golden hour](https://encorekaraoke.club/?stage=sunset) or [preview the final blue dusk](https://encorekaraoke.club/?stage=sunset&time=dusk). These query parameters also work on other hosts and in the standalone file.
 
 Push the right stick **up for Sunset** or **down for Bloom**. Center the stick between gestures. In the mic mixer the stick adjusts the mix. If you display lyrics you supplied, it pages the lines instead. Hide those lyrics to resume switching. Phone mirroring leaves the switch available. On desktop, press **T** or select the current venue name.
 
@@ -140,7 +140,7 @@ For a headset, open the page over HTTPS in a WebXR browser. Prepare your lyrics 
 
 ## Revisions
 
-Encore continues the original [Bloom development history](https://github.com/jjmata/encore/commit/f897227898861d7c7d541afe24b368dfa69a5c24). The first four playable commits preserve the original stage, Quest support, live microphone and mixing desk builds in order. Each includes the matching source and a standalone game at the same path.
+The [Encore rebrand](https://github.com/jjmata/encore/commit/6edf9818bdbdb68c4cebd0469d2d1baa690a54af) preserved the original project's history. Bloom remains the name of the flower-covered stage. The first four playable commits preserve the original stage, Quest support, live microphone and mixing desk builds in order. Each includes the matching source and a standalone game at the same path.
 
 ## Development
 
@@ -151,7 +151,7 @@ node scripts/build.mjs
 node scripts/check.mjs
 ```
 
-GitHub Pages publishes the root of `main`. Develop on that branch and gate new experiments in [src/lab.js](src/lab.js). Keep the public URL working without a flag. To release an experiment, make the behavior standard, retire its shortcut and update both modes’ tests.
+GitHub Pages publishes the root of `main` at [encorekaraoke.club](https://encorekaraoke.club/). Develop on that branch and gate new experiments in [src/lab.js](src/lab.js). Keep the public URL working without a flag. To release an experiment, make the behavior standard, retire its shortcut and update both modes’ tests.
 
 The check command parses the game, the companion pages and their JavaScript, verifies the build matches the source and runs every `scripts/test-*.mjs` suite. It boots the bundled HTML for both stages in public and dev modes with simulated browser and WebGL APIs. Check changes to headset interaction on Quest as well.
 

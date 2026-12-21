@@ -4,12 +4,12 @@
 window.EncorePhoneLink = function({role='phone', code, onCode, onMatch, onVideo, onEnd, onLive}) {
   if (role !== 'phone' && role !== 'camera') throw Error('Unknown input');
   // A phone sharing its display must never pair to the rear camera wall.
-  const camera = role === 'camera', label = 'encore-dev-' + role;
+  const camera = role === 'camera', label = 'encore-' + role;
   const sending = code !== undefined;
   const number = max => crypto.getRandomValues(new Uint32Array(1))[0] % max;
   if (sending && !/^\d{6}$/.test(code)) throw Error('Invalid pairing code');
   const pin = code || String(100000 + number(900000));
-  const room = (camera ? 'encore-dev-camera-' : 'encore-dev-stage-') + pin;
+  const room = (camera ? 'encore-camera-' : 'encore-stage-') + pin;
   const config = {iceServers:[{urls:'stun:stun.l.google.com:19302'}]};
   const peer = new Peer(sending ? crypto.randomUUID() : room, {secure:true, config});
   const lost = 'Connection lost. Pair again with both devices on the same Wi-Fi.';

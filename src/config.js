@@ -2,5 +2,6 @@
 window.EncoreConfig = {
   baseUrl: '',        // Empty uses the current directory. Override with e.g. https://example.org/play/
   soundcheck: true,   // Allow ?dev and recognized ?test= links on hosted pages.
-  analyticsSite: ''   // Off by default. Only an exact, explicitly configured site may ask for consent.
+  analyticsSite: '',  // Exact HTTPS directory allowed to ask for consent.
+  analyticsId: ''     // GA4 measurement ID. Leave either field empty to disable analytics.
 };

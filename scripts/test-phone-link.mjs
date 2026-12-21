@@ -5,7 +5,13 @@ import { readFileSync } from 'node:fs'
 import { webcrypto as crypto } from 'node:crypto'
 import { Script } from 'node:vm'
 
-const script = new Script(readFileSync(new URL('../phone/link.js', import.meta.url), 'utf8'))
+const read = name => readFileSync(new URL('../' + name, import.meta.url), 'utf8')
+const script = new Script(read('phone/link.js'))
+// All three pages must request the same version of the pairing script.
+const pairingModule = read('src/phone.js').match(/import\('\.\/phone\/(link\.js\?v=\d+)'\)/)?.[1]
+assert.ok(pairingModule, 'the stage must request a versioned pairing script')
+assert.ok(read('phone/index.html').includes('src="' + pairingModule + '"'))
+assert.ok(read('camera/index.html').includes('src="../phone/' + pairingModule + '"'))
 const settle = () => new Promise(resolve => setImmediate(resolve))
 const peers = new Map(), timers = new Set(), sent = [], ice = []
 class Channel extends EventEmitter {
@@ -24,6 +30,7 @@ class Peer extends EventEmitter {
     queueMicrotask(() => this.emit('open', id))
   }
   connect(id, options) {
+    assert.match(options.label, /^encore-(phone|camera)$/)
     const other = peers.get(id)
     const local = new Channel()
     queueMicrotask(() => {
@@ -87,6 +94,8 @@ async function pair(role) {
   const stage = open(undefined, role)
   await settle()
   assert.match(stage.code, /^\d{6}$/)
+  const room = role === 'camera' ? 'encore-camera-' : 'encore-stage-'
+  assert.ok(peers.has(room + stage.code), 'Encore uses separate rooms for each phone role')
   const phone = open(stage.code, role)
   await settle()
   assert.match(stage.match, /^\d{4}$/)

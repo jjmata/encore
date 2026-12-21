@@ -102,7 +102,7 @@
       report.hidden = true;
       show('Cancel','Connecting to the pairing service…');
       try {
-        await Promise.all([import('./phone/peerjs-1.5.5.min.js'), import('./phone/link.js?v=2')]);
+        await Promise.all([import('./phone/peerjs-1.5.5.min.js'), import('./phone/link.js?v=3')]);
         if (generation !== id) return;
         link = window.EncorePhoneLink({
           role,

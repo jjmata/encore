@@ -74,7 +74,7 @@ assert(!markup.includes('data:image/png;base64,'), 'no pre-baked QR images')
 const config = readFileSync(new URL('../src/config.js', import.meta.url), 'utf8')
 const defaults = {}
 new Script(config).runInNewContext({window: defaults})
-assert.deepEqual({...defaults.EncoreConfig}, {baseUrl:'', soundcheck:true, analyticsSite:''})
+assert.deepEqual({...defaults.EncoreConfig}, {baseUrl:'', soundcheck:true, analyticsSite:'', analyticsId:''})
 const game = readFileSync(new URL('../index.html', import.meta.url), 'utf8')
 assert(game.includes(config) && !game.includes('github.io'))
 const tabs = markup.match(/<div id="deskModes"[^>]*>([\s\S]*?)<\/div>/)[1]
@@ -82,7 +82,7 @@ assert.match(tabs, /aria-controls="cameraView">Videowall<\/button>/)
 assert.deepEqual([...tabs.matchAll(/<button\b[^>]*\bid="([^"]+)"/g)].map(m => m[1]),
   ['showPhone', 'showCamera', 'showMusic', 'showCues'], 'Phone comes first in keyboard and display order')
 
-for (const [url, secure] of [['file:///tmp/index.html',true], ['http://example.org/bloom/',false]]) {
+for (const [url, secure] of [['file:///tmp/index.html',true], ['http://example.org/encore/',false]]) {
   const {ui, imports, desk} = stage(url, secure)
   desk.open()
   assert(ui.showPhone.hidden && ui.showCamera.hidden && desk.enabled && !imports.length)
@@ -91,8 +91,9 @@ for (const [url, secure] of [['file:///tmp/index.html',true], ['http://example.o
 }
 
 for (const [url, override, expected] of [
-  ['https://shows.example/', '', 'https://shows.example/'],
-  ['https://jjmata.github.io/encore/?dev&stage=sunset', '', 'https://jjmata.github.io/encore/'],
+  ['https://encorekaraoke.club/', '', 'https://encorekaraoke.club/'],
+  ['https://shows.example/encore/?dev', '', 'https://shows.example/encore/'],
+  ['https://encorekaraoke.club/?dev&stage=sunset', '', 'https://encorekaraoke.club/'],
   ['https://music.example.org/a/b/index.html?test=phone#private', '', 'https://music.example.org/a/b/'],
   ['https://preview.example/', 'https://shows.example:8443/karaoke', 'https://shows.example:8443/karaoke/'],
   ['https://preview.example/', '/test/music/', 'https://preview.example/test/music/'],
@@ -130,7 +131,7 @@ for (const [url, override, expected] of [
   assert.equal(ui.phoneUrl.href, 'http://localhost:8080/phone/')
 }
 for (const first of ['camera', 'phone']) {
-  const {ui, page, monitor, desk, links, draw, imports} = stage('https://jjmata.github.io/encore/?dev')
+  const {ui, page, monitor, desk, links, draw, imports} = stage('https://encorekaraoke.club/?dev')
   const wall = page.EncoreCamera
   desk.open()
   const inputs = {phone:monitor, camera:wall}
@@ -173,7 +174,7 @@ for (const first of ['camera', 'phone']) {
 }
 
 async function matchedStage() {
-  const s = stage('https://jjmata.github.io/encore/')
+  const s = stage('https://encorekaraoke.club/')
   s.desk.open()
   await s.ui.phoneAction.onclick()
   const link = s.links.at(-1)
@@ -230,7 +231,7 @@ for (const action of ['cancel', 'exit', 'video']) {
   assert.doesNotMatch(ui.mirrorReport.textContent, /Private lyric|861\s?473|9264/)
 }
 
-const {ui, page, monitor, desk, links, imports, draw} = stage('https://jjmata.github.io/encore/')
+const {ui, page, monitor, desk, links, imports, draw} = stage('https://encorekaraoke.club/')
 desk.open()
 ui.showCues.onclick()
 ui.cueText.value = 'First line\nSecond line'
@@ -245,7 +246,7 @@ assert(desk.enabled && !monitor.active && !draw().fit)
 const pending = ui.phoneAction.onclick()
 ui.showMusic.onclick()
 await pending
-assert.deepEqual(imports, ['./phone/peerjs-1.5.5.min.js','./phone/link.js?v=2'])
+assert.deepEqual(imports, ['./phone/peerjs-1.5.5.min.js','./phone/link.js?v=3'])
 assert(!links.length && !monitor.phone.pending, 'cancel while loading cannot start a late connection')
 ui.showPhone.onclick()
 await ui.phoneAction.onclick()

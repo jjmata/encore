@@ -11,7 +11,7 @@ const noop = () => {}
 
 async function start(search, venue, dev) {
   let frame, draws = 0
-  const images = new Set(), timers = new Map()
+  const images = new Set(), timers = new Map(), monitorText = []
   const gl = new Proxy({
     TEXTURE0: 0, drawingBufferHeight: 600,
     getShaderParameter: () => true, getProgramParameter: () => true,
@@ -21,7 +21,7 @@ async function start(search, venue, dev) {
   }, { get: (obj, key) => obj[key] ?? noop })
   const ctx = {
     createLinearGradient: () => ({ addColorStop: noop }), measureText: () => ({ width: 100 }),
-    fillText: noop, fillRect: noop
+    fillText(text) { monitorText.push(text) }, fillRect: noop
   }
 
   // Read the real IDs and defaults so missing or exposed controls fail this test.
@@ -66,6 +66,7 @@ async function start(search, venue, dev) {
   assert.equal(ui.venueName.textContent, venue)
   frame(16)
   assert.ok(draws > 1, 'first frame draws the stage and monitor')
+  assert.equal(monitorText[0], 'ENCORE', 'the lyrics monitor carries the game name on both stages')
   assert.equal(!!page.EncoreTests, dev)
   for (const flag of ['videowall', 'mixer', 'pa']) assert.equal(!!page.EncoreTests?.[flag], dev, flag)
   for (const id of ['labBtn', 'showCamera', 'deskMirror']) assert.equal(ui[id].hidden, !dev, id)
