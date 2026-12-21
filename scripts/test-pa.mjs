@@ -5,13 +5,13 @@ import { runInNewContext } from 'node:vm'
 
 const timers = new Set()
 const page = {
-  BloomCam: {mic: {}},
+  EncoreCam: {mic: {}},
   setTimeout(fn) { timers.add(fn); return fn },
   clearTimeout(fn) { timers.delete(fn) }
 }
 page.window = page
 runInNewContext(readFileSync(new URL('../src/ambience.js', import.meta.url), 'utf8'), page)
-const {arena, mixGraph} = page.BloomPA
+const {arena, mixGraph} = page.EncorePA
 function createBuffer(count, length, sampleRate) {
   const channels = Array.from({length: count}, () => new Float32Array(length))
   return {length, sampleRate, getChannelData: i => channels[i]}

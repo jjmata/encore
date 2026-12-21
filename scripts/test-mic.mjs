@@ -80,32 +80,32 @@ async function enterVR({onStage = true, muted, monitor, camera, tests, denyXR, m
       async close() { contexts.delete(this); this.state = 'closed' }
     },
     XRWebGLLayer: class { getViewport() { return {x: 0, y: 0, width: 100, height: 100} } },
-    createBloom: () => ({
+    createEncore: () => ({
       moods: [Array(3).fill([0, 0, 0])], render(vp, eye) { lastView = {vp, eye} }, setMic(value) { lamp = value },
       jumpCrowd: {reset() {}, cue(time, x, z) { hops.push({time, x, z}) }},
       setRhythm(beat, strength) { rhythm.push({beat, strength}) }
     }),
-    BloomStats: {
+    EncoreStats: {
       micEnabled() { stats.micEnabled++ },
       vrEntered() { stats.vrEntered++ },
       vrWithMic() { stats.vrWithMic++ }
     },
-    BloomDesk: {makeDesk: () => ({
+    EncoreDesk: {makeDesk: () => ({
       atMic() {}, paint() {}, enabled: !!lyrics, step(n) { lyrics?.push(n) },
       open() { ui.deskOpens = (ui.deskOpens || 0) + 1 }
     })}
   })
-  if (monitor) page.BloomMonitor = monitor
+  if (monitor) page.EncoreMonitor = monitor
   if (camera) {
-    page.BloomCamera = camera
-    page.createBloomWall = () => camera.renderer
+    page.EncoreCamera = camera
+    page.createEncoreWall = () => camera.renderer
   }
-  if (tests) page.BloomTests = tests
+  if (tests) page.EncoreTests = tests
   page.window = page
   const context = createContext(page)
   for (const script of scripts) await script.runInContext(context)
   // Keep the real spatial pickup, substituting only the Web Audio graph.
-  page.BloomPA.mixGraph = () => { monitoring = true; return graph }
+  page.EncorePA.mixGraph = () => { monitoring = true; return graph }
   assert.equal(requests, 0, 'page load never opens the mic')
   if (onStage) {
     ui.views.children[1].onclick()
@@ -306,7 +306,7 @@ const left = {handedness: 'left'}
 const start = (session, inputSource = right) => emit(session, 'squeezestart', {inputSource})
 const end = (session, inputSource = right) => emit(session, 'squeezeend', {inputSource})
 function height(page, stepsBelowTop) {
-  const {mic} = page.BloomCam
+  const {mic} = page.EncoreCam
   const drop = stepsBelowTop * .1524
   assert(Math.abs(mic.drop - drop) < 1e-6, 'six inches per height step')
   assert(Math.abs(mic.center[1] - (1.5 + mic.ball * Math.sin(mic.slope) - drop)) < 1e-6,
@@ -475,7 +475,7 @@ function height(page, stepsBelowTop) {
   stopped()
   const report = ui.focusReport.textContent
   assert.match(report, /Right grip toggles 2 · Focus losses 2 · Tracking gaps 2/)
-  assert.match(report, /Bloom mic pauses 3/)
+  assert.match(report, /Encore mic pauses 3/)
   assert.match(report, /Device mutes 1/)
 }
 {
@@ -664,7 +664,7 @@ for (const action of ['end', 'hidden', 'grip', 'visible-blurred']) {
   const monitor = {active: true, live: true, fit: {mount: 'mic'}}
   const {page, session, draw, requests, stats, check, view} = await enterVR({onStage: false, monitor})
   const current = view()
-  assert.deepEqual(Array.from(current.eye), Array.from(page.BloomCam.startCamera(1).eye),
+  assert.deepEqual(Array.from(current.eye), Array.from(page.EncoreCam.startCamera(1).eye),
     'phone mode begins at the mic')
   monitor.active = monitor.live = false
   monitor.invalidate()

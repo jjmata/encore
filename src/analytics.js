@@ -37,7 +37,7 @@
       // A blocked or unavailable tag must never interrupt the mic or XR render loop.
       try { gtag('event', name, {bloom_device: device}); } catch {}
     }
-    window.BloomStats = {
+    window.EncoreStats = {
       micEnabled: () => once('mic_enabled'),
       vrEntered: () => once('vr_entered'),
       vrWithMic: () => once('vr_with_mic')

@@ -1,15 +1,15 @@
-# Bloom
+# Encore
 
-Walk through a crescent of flowers, step up to the mic and look out over a full arena. Bloom runs in a WebGL 2 browser, with an optional WebXR mode for headsets.
+[Open the Encore test stage](https://jjmata.github.io/encore-dev/) on desktop or in the Quest browser. Walk through a crescent of flowers, step up to the mic and sing to a crowd that follows your rhythm. Encore runs in a WebGL 2 browser with optional WebXR support.
 
-![The view from the microphone, with the lyrics monitor beside the flower runway](docs/monitor.png)
+![The original Bloom stage seen from the microphone, with the lyrics monitor beside the flower runway](docs/monitor.png)
 
 ## Try it
 
-1. Download [index.html](https://github.com/jjmata/bloom/raw/refs/heads/main/index.html) and open the saved file in your browser. The stage runs offline.
+1. Download [index.html](https://github.com/jjmata/encore-dev/raw/refs/heads/main/index.html) and open the saved file in your browser. The stage runs offline.
 2. Start at low volume. Press **2** to stand at the mic and allow microphone access if asked. Use **[** and **]** to step through the sample lines on the monitor.
 3. Open **Desk → Stage monitor** to paste your own lyrics or import a text file. The white line is the current cue. The pink line comes next.
-4. Open **Mic** to adjust **PA level**, **Arena echo** and **Echo delay**. Your voice plays locally. Bloom never records or uploads it.
+4. Open **Mic** to adjust **PA level**, **Arena echo** and **Echo delay**. Your voice plays locally. Encore never records or uploads it.
 
 **Desk → Listen** loads an official Spotify or Apple Music player from a shared song, album or playlist link. Loading a player stops the mic and audience sound. Leaving Listen closes the player. For a performance, play music separately and use your own cues or mirror the player tab. The player requires an internet connection and may offer only a preview.
 
@@ -19,15 +19,15 @@ In VR, **click the right thumbstick**. The mixer appears just to your right. Mov
 
 Try **Echo delay** while singing. Start at **0 ms** for direct voice only, then try **6 ms** (the default) for a smaller room. **22 ms** restores the original arena timing. The slider sets the first reflection and scales the later echoes and decay with it. **Arena echo** controls how loud the reflections are.
 
-Bloom adjusts the direct voice level without buffering it for compressor look-ahead. The headset, browser and audio devices can still add latency. Changing the slider leaves the mic running and keeps the selected height and mute state.
+Encore adjusts the direct voice level without buffering it for compressor look-ahead. The headset, browser and audio devices can still add latency. Changing the slider leaves the mic running and keeps the selected height and mute state.
 
-On [bloom-dev](https://jjmata.github.io/bloom-dev/), select **Tab mirror** on the stage or in the mixing desk and choose your Spotify tab with the lyrics open. The browser needs a fresh selection each time sharing begins. Changing songs in the same tab keeps the mirror connected. The stage shows the video locally while the music stays in Spotify. Stop sharing to return to your previous lyric line. Protected content may appear blank.
+On [encore-dev](https://jjmata.github.io/encore-dev/), select **Tab mirror** on the stage or in the mixing desk and choose your Spotify tab with the lyrics open. The browser needs a fresh selection each time sharing begins. Changing songs in the same tab keeps the mirror connected. The stage shows the video locally while the music stays in Spotify. Stop sharing to return to your previous lyric line. Protected content may appear blank.
 
 Enter VR or choose **On stage**, **Runway** or **Desk → Go to mic** to start singing. The mic starts automatically. Allow browser access if prompted. If access is blocked, you can still explore the stage. Check site permissions and select **On stage** to retry. Opening **Mic** only shows the mixer.
 
 The **left grip** cycles through five heights. The stand starts at full height and drops 6 inches (15.24 cm) per squeeze, down to 24 inches below the top. The fifth squeeze returns it to full height. The phone, LED ring and voice pickup move together.
 
-Squeeze the **right grip** to mute or unmute. On desktop use **Mute** beside the mic settings or press **Shift + V**. The LED ring glows green when live and red when muted. Changing the mix, adjusting the stand and entering VR with a desktop mic preserve your mute choice. Bloom silences the mic when the page or headset is hidden or tracking is lost. It resumes when you return unless you muted it. Exiting VR releases the mic.
+Squeeze the **right grip** to mute or unmute. On desktop use **Mute** beside the mic settings or press **Shift + V**. The LED ring glows green when live and red when muted. Changing the mix, adjusting the stand and entering VR with a desktop mic preserve your mute choice. Encore silences the mic when the page or headset is hidden or tracking is lost. It resumes when you return unless you muted it. Exiting VR releases the mic.
 
 Tab sharing pauses for up to 15 seconds and resumes if you return in time. Exiting VR ends sharing. Open **?** after VR to see mute toggles and a local report of shared video frames. If Quest stops sending the picture when you hide a window, try **Mirror phone** instead.
 
@@ -35,54 +35,54 @@ Tab sharing pauses for up to 15 seconds and resumes if you return in time. Exiti
 
 Nod steadily three or four times. The pit bounces to your tempo and the stands sway, including the center section behind the front rows. Stop nodding and the crowd keeps time for two beats, then settles over three more.
 
-When Bloom detects a hop, some fans jump while others keep swaying. Nearby sections tend to respond first. A few people jump twice. Repeated jumps draw fewer responses until the crowd recovers. Only try a hop if you have clear space.
+When Encore detects a hop, some fans jump while others keep swaying. Nearby sections tend to respond first. A few people jump twice. Repeated jumps draw fewer responses until the crowd recovers. Only try a hop if you have clear space.
 
-Both reactions run together, even with the mic off. Bloom uses headset pitch and height locally. After leaving VR, open **?** to see the last detected tempo and jump count. Similar head movements can register as hops.
+Both reactions run together, even with the mic off. Encore uses headset pitch and height locally. After leaving VR, open **?** to see the last detected tempo and jump count. Similar head movements can register as hops.
 
 On desktop choose **On stage** or **Runway**, drag up and down to set the beat and press **J** to cue a jump. If the lights are paused, resume them to enable crowd movement.
 
-## Soundcheck on bloom-dev
+## Soundcheck on encore-dev
 
-Open [the test stage](https://jjmata.github.io/bloom-dev/) and select the flask at the top. Each link reloads the page with a single change. Switching tests stops the mic and clears unsaved lyrics. The menu is available on bloom-dev and localhost. The standalone file still opens the regular stage.
+Open [the test stage](https://jjmata.github.io/encore-dev/) and select the flask at the top. Each link reloads the page with a single change. Switching tests stops the mic and clears unsaved lyrics. The menu is available on encore-dev and localhost. The standalone file still opens the regular stage.
 
 | Test | What to try |
 | --- | --- |
-| [Original](https://jjmata.github.io/bloom-dev/?test=original) | Try the standard PA and lyrics. Tab mirror is available here too. |
-| [Mirror phone](https://jjmata.github.io/bloom-dev/?test=phone) | Pair [Safari on your phone](https://jjmata.github.io/bloom-dev/phone/) with the stage, then open the music app. |
-| [Tab mirror](https://jjmata.github.io/bloom-dev/?test=share) | Start at the mic with a dedicated monitor. Choose a tab or window before entering VR. |
+| [Original](https://jjmata.github.io/encore-dev/?test=original) | Try the standard PA and lyrics. Tab mirror is available here too. |
+| [Mirror phone](https://jjmata.github.io/encore-dev/?test=phone) | Pair [Safari on your phone](https://jjmata.github.io/encore-dev/phone/) with the stage, then open the music app. |
+| [Tab mirror](https://jjmata.github.io/encore-dev/?test=share) | Start at the mic with a dedicated monitor. Choose a tab or window before entering VR. |
 
-**Reading the report.** Focus losses count transitions to visible but blurred XR. Tracking gaps count interruptions to pose data while visible. Bloom mic pauses count times the app suspended a live mic. Device mutes count mute events reported by the media track. Zero counts cannot rule out processing or hardware dropouts. The counters reset each session and stay on the page.
+**Reading the report.** Focus losses count transitions to visible but blurred XR. Tracking gaps count interruptions to pose data while visible. Encore mic pauses count times the app suspended a live mic. Device mutes count mute events reported by the media track. Zero counts cannot rule out processing or hardware dropouts. The counters reset each session and stay on the page.
 
 ### Mirror an iPhone to the stage
 
-1. Put both devices on the same Wi-Fi. Open [bloom-dev](https://jjmata.github.io/bloom-dev/) and wait three seconds for **Desk → Phone**. Using a control first skips the prompt. You can open **Desk → Phone** yourself before entering VR.
-2. Scan the QR code on a desktop screen or open [the pairing page](https://jjmata.github.io/bloom-dev/phone/) directly in Safari on your iPhone (iOS 27 or later). Select **Get pairing code** on the stage. Enter the six digits on your phone within three minutes and tap **Pair with stage**.
+1. Put both devices on the same Wi-Fi. Open [encore-dev](https://jjmata.github.io/encore-dev/) and wait three seconds for **Desk → Phone**. Using a control first skips the prompt. You can open **Desk → Phone** yourself before entering VR.
+2. Scan the QR code on a desktop screen or open [the pairing page](https://jjmata.github.io/encore-dev/phone/) directly in Safari on your iPhone (iOS 27 or later). Select **Get pairing code** on the stage. Enter the six digits on your phone within three minutes and tap **Pair with stage**.
 3. Check that both devices show the same four digits. If they differ, cancel. Turn on Focus to hide notifications. The headset can see everything on the shared screen.
 4. Tap **Share screen**, choose **Share Entire Screen** and wait for the countdown. Check that the clock moves in the Desk preview. Select **Go to mic** to see your phone mounted on the stand. Leave Safari open, switch to your music app and open the lyrics. Keep the phone unlocked.
 5. Play the music through the phone or its speakers. Enter VR on Quest. The virtual phone rotates with yours. The right grip still mutes the stage mic. Exit VR, select **Stop mirroring** or stop sharing on the phone to disconnect.
 
-The QR code contains only the pairing page address. Bloom starts pairing when you select **Get pairing code**. The [Mirror phone shortcut](https://jjmata.github.io/bloom-dev/?test=phone) opens Desk directly on **Phone**. Mirroring hides the floor monitor. Stop sharing to return to the previous line of your pasted or imported lyrics.
+The QR code contains only the pairing page address. Encore starts pairing when you select **Get pairing code**. The [Mirror phone shortcut](https://jjmata.github.io/encore-dev/?test=phone) opens Desk directly on **Phone**. Mirroring hides the floor monitor. Stop sharing to return to the previous line of your pasted or imported lyrics.
 
-Once the four digits match, **Go to mic** keeps the phone connected even if Safari is still starting the video. Bloom retries interrupted video frames during VR entry. Stopping the share, exiting VR or leaving VR fully hidden for 15 seconds ends the connection.
+Once the four digits match, **Go to mic** keeps the phone connected even if Safari is still starting the video. Encore retries interrupted video frames during VR entry. Stopping the share, exiting VR or leaving VR fully hidden for 15 seconds ends the connection.
 
 If the phone disappears, exit VR and open **? → Phone mirror** before starting a new pairing. The local report shows video uploads, preview errors, visibility changes and why the feed ended. It contains no pairing codes, images or lyrics.
 
 Some apps may hide content or pause playback during sharing. Check the moving timer on the phone page or a nonprivate screen such as Clock to distinguish an app restriction from a connection problem. If pairing fails, check that the Wi-Fi allows direct connections between devices and start with a fresh code.
 
-The phone requests screen video only. Bloom does not request the phone mic, record the screen or access music accounts. Pairing needs an internet connection. PeerJS Cloud brokers the initial data connection, and Google STUN helps the browsers find each other. After pairing, Bloom disconnects from PeerJS Cloud and negotiates the video over the paired channel. Bloom uses direct WebRTC with no TURN relay. It can fail on isolated networks. Neither the pairing code nor the video is sent to Analytics.
+The phone requests screen video only. Encore does not request the phone mic, record the screen or access music accounts. Pairing needs an internet connection. PeerJS Cloud brokers the initial data connection, and Google STUN helps the browsers find each other. After pairing, Encore disconnects from PeerJS Cloud and negotiates the video over the paired channel. Encore uses direct WebRTC with no TURN relay. It can fail on isolated networks. Neither the pairing code nor the video is sent to Analytics.
 
 ### Add a second phone as a stage camera
 
-1. Pair the lyrics phone first and check the moving preview. Leave Spotify open on that phone. Before entering VR, switch to **Desk → Videowall** on [bloom-dev](https://jjmata.github.io/bloom-dev/).
-2. On a second phone on the same Wi-Fi, open [Stage camera](https://jjmata.github.io/bloom-dev/camera/) or scan the Videowall tab’s QR code from a desktop. Select **Get camera code** on the stage and enter those six digits on the second phone. The Phone and Videowall codes are separate.
+1. Pair the lyrics phone first and check the moving preview. Leave Spotify open on that phone. Before entering VR, switch to **Desk → Videowall** on [encore-dev](https://jjmata.github.io/encore-dev/).
+2. On a second phone on the same Wi-Fi, open [Stage camera](https://jjmata.github.io/encore-dev/camera/) or scan the Videowall tab’s QR code from a desktop. Select **Get camera code** on the stage and enter those six digits on the second phone. The Phone and Videowall codes are separate.
 3. Check the four digits match. Choose **Front** or **Rear**, tap **Start camera** and allow camera access. Aim the phone sideways at the performer and keep its page visible and unlocked. Check the framing in the Desk preview.
-4. Select **Go to mic**, enter VR and look behind you. On desktop, use **Balcony** to see the video wall. Bloom skips wall drawing and texture uploads when the wall is out of view. The camera connection keeps receiving video so the screen is ready when you turn around.
+4. Select **Go to mic**, enter VR and look behind you. On desktop, use **Balcony** to see the video wall. Encore skips wall drawing and texture uploads when the wall is out of view. The camera connection keeps receiving video so the screen is ready when you turn around.
 
 The camera sends video only. Music playback and the Quest microphone work as before. **Stop camera** ends just that feed. Stopping the lyric mirror leaves the camera running. Leaving VR stops both. Open **?** after a session for separate local video reports.
 
 ## Traffic measurement
 
-Only the [GitHub Pages version](https://jjmata.github.io/bloom/) loads Google Analytics, and only after you allow analytics cookies. You can play without choosing or decline. Open **? → Reset cookie choice** to turn off measurement and choose again. The preference is stored in your browser.
+Analytics stays off on the Encore test site. Only [Bloom in production](https://jjmata.github.io/bloom/) loads Google Analytics, and only after you allow analytics cookies. You can play without choosing or decline. Open **? → Reset cookie choice** to turn off measurement and choose again. The preference is stored in your browser.
 
 Bloom measures visits, referral sources and feature use. Each event includes a coarse `bloom_device` category inferred from the browser. Quest includes the headset's regular browser window. Desktop includes PC browsers that may drive a headset. Mobile includes tablets. Unrecognized browsers fall under Other.
 
@@ -117,7 +117,7 @@ For a headset, open the page over HTTPS in a WebXR browser. Prepare your lyrics 
 
 ## Revisions
 
-The first four playable commits preserve the original stage, Quest support, live microphone and mixing desk builds in order. Each includes the matching source and a standalone game at the same path.
+Encore continues the original [Bloom development history](https://github.com/jjmata/encore-dev/commit/f897227898861d7c7d541afe24b368dfa69a5c24). The first four playable commits preserve the original stage, Quest support, live microphone and mixing desk builds in order. Each includes the matching source and a standalone game at the same path.
 
 ## Development
 
@@ -133,16 +133,18 @@ node scripts/test-monitor.mjs
 node scripts/test-desk-phone.mjs
 node scripts/test-phone-link.mjs
 node scripts/test-phone-sender.mjs
+node scripts/test-camera-sender.mjs
+node scripts/test-wall.mjs
 node scripts/test-mirror.mjs
 node scripts/test-screen.mjs
 node scripts/test-rhythm.mjs
 node scripts/test-jump.mjs
 ```
 
-Only hosted phone pairing needs the [phone/](phone/) directory. Its [PeerJS 1.5.5 browser build](phone/peerjs-1.5.5.min.js) comes from the peerjs npm package, distributed under the [MIT license](phone/peerjs-LICENSE.txt). The main stage loads this library only when pairing is requested.
+Hosted screen sharing needs [phone/](phone/). Videowall uses [camera/](camera/) and the shared code in [phone/](phone/). The [PeerJS 1.5.5 browser build](phone/peerjs-1.5.5.min.js) comes from the peerjs npm package, distributed under the [MIT license](phone/peerjs-LICENSE.txt). The main stage loads this library only when pairing is requested.
 
-Commit the source and rebuilt HTML together. To try an older version, select a commit in the [game file history](https://github.com/jjmata/bloom/commits/main/index.html) and download its raw `index.html`.
+Commit the source and rebuilt HTML together. To try an older version, select a commit in the [game file history](https://github.com/jjmata/encore-dev/commits/main/index.html) and download its raw `index.html`.
 
 ## License
 
-Bloom is available under the [MIT License](LICENSE). Third-party players, music and any lyrics you supply remain subject to their respective terms and rights.
+Encore is available under the [MIT License](LICENSE). Third-party players, music and any lyrics you supply remain subject to their respective terms and rights.

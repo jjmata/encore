@@ -173,9 +173,9 @@ window.buildRig = function buildRig({box,tube,light}) {
 };
 
 // Each stand position shares the same base and cable route across the deck.
-window.buildMicStand = function buildMicStand({tube,indicator},drop=BloomCam.mic.drop) {
+window.buildMicStand = function buildMicStand({tube,indicator},drop=EncoreCam.mic.drop) {
   const wire=wireFor(tube);
-  const {z:z0,slope,ball}=BloomCam.mic;
+  const {z:z0,slope,ball}=EncoreCam.mic;
   const column=(ya,yb,r,c,n=18)=>tube([0,ya,z0],[0,yb,z0],r,c,n);
   column(.002,.018,.148,rubber,36);
   column(.018,.028,.146,powder,36);

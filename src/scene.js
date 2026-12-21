@@ -1,9 +1,9 @@
-// BLOOM · geometry is in metres. One reference space for light cues, walks and stereo.
-window.createBloom=function(gl,images){
+// ENCORE · geometry is in metres. One reference space for light cues, walks and stereo.
+window.createEncore=function(gl,images){
 'use strict';
 const {PI,sin,cos,min,max,abs,hypot,atan2}=Math, TAU=2*PI,arc=TAU/3;
-const {norm,cross}=BloomCam;
-const jumpCrowd=window.createBloomJumpCrowd();
+const {norm,cross}=EncoreCam;
+const jumpCrowd=window.createEncoreJumpCrowd();
 const rhythm=new Float32Array(2);
 function setRhythm(beat,strength){rhythm[0]=beat;rhythm[1]=strength}
 let seed=765435;
@@ -294,7 +294,7 @@ function indicator(a,b,r){
  tube(a,b,r,0xffffff,24,9);
 }
 // Prepare every stand height at load time to keep mesh generation out of XR frames.
-const stands=BloomCam.mic.drops.map(drop=>{
+const stands=EncoreCam.mic.drops.map(drop=>{
  buildMicStand({tube,indicator},drop);
  return flush();
 });
@@ -635,7 +635,7 @@ function render(vp,eye,time=0,preset=0,viewportH=gl.drawingBufferHeight,clear=tr
  if(clear){gl.clearColor(.018,.012,.034,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)}
  let u=use(surface);gl.uniform3fv(u.micLight,micLight);gl.uniform1f(u.mode,immersive?1:0);
  gl.uniform1i(u.screen,0);gl.uniform1i(u.foliage,1);gl.uniform1i(u.pit,2);gl.uniform1i(u.meadow,3);
- draw(hard);draw(stands[BloomCam.mic.level]);draw(fixtures);if(eye[1]>19)draw(floorCrowd);else draw(house);draw(garden);
+ draw(hard);draw(stands[EncoreCam.mic.level]);draw(fixtures);if(eye[1]>19)draw(floorCrowd);else draw(house);draw(garden);
  gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);gl.depthMask(false);
  use(beamShader);draw(paths);
  u=use(glow);gl.uniform1f(u.mode,viewportH*.5*hypot(vp[1],vp[5],vp[9]));
@@ -649,7 +649,7 @@ return {render,moods,setMic,setRhythm,jumpCrowd};
 // Draw one complete display per eye, either the mounted phone or the floor monitor.
 window.createCueScreen=function(gl){
  'use strict';
- const {cross,norm}=BloomCam;
+ const {cross,norm}=EncoreCam;
  const add=(a,b,s=1)=>[a[0]+b[0]*s,a[1]+b[1]*s,a[2]+b[2]*s],sub=(a,b)=>add(a,b,-1);
  const dark=[.077,.074,.092],alloy=[.26,.25,.28],rim=[.162,.155,.18],caseColor=[.115,.11,.13];
  let data=null;
@@ -692,7 +692,7 @@ window.createCueScreen=function(gl){
  }
  function handset({width,height}){
   // Clamp to the same shaft as the microphone, just below its LED ring.
-  const z=BloomCam.mic.z,y=1.285,angle=38*Math.PI/180,c=Math.cos(angle),s=Math.sin(angle);
+  const z=EncoreCam.mic.z,y=1.285,angle=38*Math.PI/180,c=Math.cos(angle),s=Math.sin(angle);
   const at=(u,v,d=0)=>[-u,y+v*c+d*s,z-.096+v*s-d*c];
   const pivot=at(0,0,-.032),collar=y-.041;
   const band=(a,b,r,col)=>rod([0,collar+a,z],[0,collar+b,z],r,col,18);
@@ -896,7 +896,7 @@ window.createCueScreen=function(gl){
    if(fit&&!source)return ok; // No empty floor cabinet while waiting for a tab.
    const ratio=kind?(fit.width/fit.height)*(height/width):1;
    gl.useProgram(program);gl.uniformMatrix4fv(vpLoc,false,vp);gl.uniform3fv(eyeLoc,eye);gl.uniform1i(texLoc,4);
-   gl.uniform1f(dropLoc,fit?.mount==='mic'?BloomCam.mic.drop:0);
+   gl.uniform1f(dropLoc,fit?.mount==='mic'?EncoreCam.mic.drop:0);
    gl.uniform2f(fitLoc,Math.max(1,ratio),Math.max(1,1/ratio));
    gl.depthMask(true);gl.enable(gl.DEPTH_TEST);gl.disable(gl.BLEND);gl.disable(gl.CULL_FACE);
    gl.bindVertexArray(vao);gl.drawArrays(gl.TRIANGLES,0,count);gl.bindVertexArray(null);

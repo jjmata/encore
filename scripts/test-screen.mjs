@@ -121,9 +121,9 @@ for (const [width, height] of [[.084, .18], [.18, .084]]) {
   let collar = false
   for (let i = 0; i < mesh.length; i += 11) {
     const [x, y, z] = mesh.subarray(i, i + 3)
-    assert(Math.abs(x) < .11 && y < 1.389 && Math.abs(z - page.BloomCam.mic.z) < .17,
+    assert(Math.abs(x) < .11 && y < 1.389 && Math.abs(z - page.EncoreCam.mic.z) < .17,
       'phone and grip stay on the shaft below the mic light')
-    if (z > page.BloomCam.mic.z) collar = true
+    if (z > page.EncoreCam.mic.z) collar = true
     if (mesh[i+8] < 0) glass.push([x, y, z])
   }
   assert(collar, 'the clamp wraps around the pole')
@@ -132,20 +132,20 @@ for (const [width, height] of [[.084, .18], [.18, .084]]) {
   assert(Math.abs(edge(glass[0], glass[1]) - height) < 1e-5)
   assert(Math.abs(edge(glass[1], glass[2]) - width) < 1e-5)
   for (const drop of [.1524, .3048, .4572, .6096, 0]) {
-    page.BloomCam.mic.cycleHeight()
+    page.EncoreCam.mic.cycleHeight()
     pair(picture, null, phone)
     assert.equal(standDrop, drop, 'the mount moves without replacing the phone video')
     assert.equal(builds, before + 1, 'adjusting height preserves the phone mesh')
   }
 }
-page.BloomCam.mic.cycleHeight()
+page.EncoreCam.mic.cycleHeight()
 pair(video, 'allocate')
 assert.equal(standDrop, 0, 'stand adjustments leave the floor monitor in place')
 assert(minY() < .02, 'a shared lyric tab uses the floor monitor')
 const lastDraw = draws
 pair(null, 'clear')
 assert.equal(draws, lastDraw, 'no empty cabinet before or after sharing')
-for (const drop of page.BloomCam.mic.drops) {
+for (const drop of page.EncoreCam.mic.drops) {
   let ring, base, top = 0
   page.buildMicStand({
     indicator(a, b) { ring = (a[1]+b[1])/2 },

@@ -59,7 +59,7 @@
    g.textAlign=align;g.textBaseline='middle';g.fillStyle=ink;g.fillText(s,x,y,maxwidth);
   }
   g.fillStyle='#ffb4d0';g.fillRect(54,50,12,36);
-  phrase('BLOOM',70,37,290,700,'#ffd0e2','left',87);
+  phrase('ENCORE',70,37,290,700,'#ffd0e2','left',87);
   phrase(N?(number+1)+'   /   '+N:'—',70,36,440,600,'#d2cbd5','right',1224);
   g.fillStyle='#443b49';g.fillRect(54,121,1172,3);
   if(!N)phrase('Add lyrics at the desk',316,68,1140,500,'#c6bfcc');
@@ -73,7 +73,7 @@
  }
  function makeDesk({$,quiet,go,showMix,freeze,redraw}){
   const desk=$('desk'),text=$('cueText'),host=$('playerHost'),link=$('songLink'),on=$('screenOn');
-  const monitor=G.BloomMonitor,camera=G.BloomCamera;
+  const monitor=G.EncoreMonitor,camera=G.EncoreCamera;
   const modes={phoneView:'showPhone',cameraView:'showCamera',listenView:'showMusic',lyricView:'showCues'};
   let mode=$('showPhone').hidden?'listenView':'phoneView';
   let lines=demo.slice(),i=0,card=null,here=false,renderer=null,frame=null;
@@ -219,5 +219,5 @@
    }
   };
  }
- G.BloomDesk={parseLink,demo,cueLines,drawCard,makeDesk};
+ G.EncoreDesk={parseLink,demo,cueLines,drawCard,makeDesk};
 })(globalThis);

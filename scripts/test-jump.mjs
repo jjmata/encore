@@ -5,7 +5,7 @@ import { Script } from 'node:vm'
 
 const page = {window: {}}
 new Script(readFileSync(new URL('../src/jump.js', import.meta.url), 'utf8')).runInNewContext(page)
-const jump = page.window.createBloomJump()
+const jump = page.window.createEncoreJump()
 function hop(t, rise = .12) {
   const flight = Math.sqrt(8 * rise / 9.81)
   if (t >= 0 && t < flight) return 4.905 * t * (flight - t)
@@ -35,7 +35,7 @@ console.log('Passed hop, posture, walking and tracking checks')
 
 // Use a reproducible audience so timing, participation and recovery can be compared.
 let seed = 124
-const crowd = page.window.createBloomJumpCrowd(() => {
+const crowd = page.window.createEncoreJumpCrowd(() => {
   seed = (1664525 * seed + 1013904223) >>> 0
   return seed / 4294967296
 })

@@ -30,7 +30,7 @@ function camera(getUserMedia,wakeLock) {
   const page = Object.assign(new EventTarget(),{
     isSecureContext:true, RTCPeerConnection:class {}, Peer:class {}, MediaStream, document,
     navigator:{mediaDevices:{getUserMedia},wakeLock},
-    BloomPhoneLink(options) {
+    EncorePhoneLink(options) {
       const link = {...options,close() { this.closed = true },share(stream) { sent.push(stream) }}
       links.push(link)
       return link

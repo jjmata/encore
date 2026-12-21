@@ -1,5 +1,5 @@
 // Detect a short hop from physical headset height in metres, before locomotion.
-window.createBloomJump=function(){
+window.createEncoreJump=function(){
  'use strict';
  let last,y,standing,speed,ready,cooldown,start,takeoff,peak,top;
  function reset(){last=start=null}
@@ -47,7 +47,7 @@ window.createBloomJump=function(){
 
 // Twelve wedges each in the pit and stands. Each has four groups with their
 // own timing. Send just their vertical displacements to the GPU for both eyes.
-window.createBloomJumpCrowd=function(random){
+window.createEncoreJumpCrowd=function(random){
  'use strict';
  random??=Math.random;
  const offsets=new Float32Array(24*4);

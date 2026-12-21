@@ -4,7 +4,7 @@
   const pin = $('pin'), connect = $('connect'), start = $('start'), cancel = $('cancel');
   const preview = $('preview'), indicator = $('indicator');
   const supported = window.isSecureContext && navigator.mediaDevices?.getUserMedia &&
-    window.RTCPeerConnection && window.Peer && window.BloomPhoneLink;
+    window.RTCPeerConnection && window.Peer && window.EncorePhoneLink;
   let session = null;
 
   function state(view, message='') {
@@ -66,7 +66,7 @@
     const current = session = {};
     state('pair','Finding your stage…');
     try {
-      current.link = window.BloomPhoneLink({
+      current.link = window.EncorePhoneLink({
         role:'camera', code:pin.value,
         onMatch(value) {
           if (current !== session) return;

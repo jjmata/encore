@@ -1,20 +1,20 @@
 (async()=>{
 'use strict';
 const $=id=>document.getElementById(id), canvas=$('arena'),stage=$('stage'),box=$('manual');
-const C=BloomCam,{sin,cos,hypot,max,min,PI}=Math,clamp=(a,l,h)=>max(l,min(h,a));
+const C=EncoreCam,{sin,cos,hypot,max,min,PI}=Math,clamp=(a,l,h)=>max(l,min(h,a));
 const viewButtons=Array.from($('views').children),lights=Array.from($('swatches').children);
 const tactile=matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>0||/OculusBrowser|Quest|Meta Horizon/i.test(navigator.userAgent||'');
 const status=$('msg');let delay;
 function tell(text){clearTimeout(delay);status.textContent=text;status.hidden=false;delay=setTimeout(()=>status.hidden=true,2100)}
 function fatal(text){$('loading').hidden=false;$('loading').querySelector('span').textContent=text}
 const gl=canvas.getContext('webgl2',{alpha:false,antialias:!/OculusBrowser|Quest/i.test(navigator.userAgent||''),depth:true,powerPreference:'high-performance',preserveDrawingBuffer:false});
-if(!gl){fatal('Bloom needs WebGL 2. Open this file in a browser with hardware acceleration enabled.');return}
+if(!gl){fatal('Encore needs WebGL 2. Open this file in a browser with hardware acceleration enabled.');return}
 let images,scene;
 try{
  images=await Promise.all(['audience.webp','botany.webp','crowd.webp','petals.webp'].map(src=>new Promise((ok,no)=>{
    const img=new Image();img.onload=()=>ok(img);img.onerror=no;img.src=src;
  })));
- scene=createBloom(gl,images);
+ scene=createEncore(gl,images);
 }catch(e){console.error(e);fatal('The stage could not load. Open the complete file in Quest Browser, Chrome or Safari.');return}
 let cam,view=0,clock=1.25,look=0,colors=scene.moods[0].map(q=>q.slice()),playing=!matchMedia('(prefers-reduced-motion:reduce)').matches;
 let walking=false,sound=false,clean=false,stick=null,stickX=0,stickY=0,step=0,amp=0,walkPhase=0;
@@ -28,7 +28,7 @@ function stop(){
 // Entering the stage or VR starts a single mic. The mixer only adjusts it.
 const mix=$('mix'),micButton=$('voice'),muteButton=$('micMute'),level=$('level'),echo=$('echo');
 const echoDelay=$('echoDelay');
-const xrMixer=createBloomXRMixer(gl,[level,echo,echoDelay],setMix);
+const xrMixer=createEncoreXRMixer(gl,[level,echo,echoDelay],setMix);
 let mixStatus='Mic off';
 const micState=$('micState'),range=$('micRange'),readout=$('micDistance');
 let voice=null,waiting=null,muted=false,meter=0,lastText='',lastMeterAt=-1,blocked=false;
@@ -86,7 +86,7 @@ function muteMic(){
 }
 function sampleVoice(now,eye,pitch,head,heading){
  if(!voice)return;
- const p=BloomPA.pickup(eye,cam.yaw,pitch,head,heading);
+ const p=EncorePA.pickup(eye,cam.yaw,pitch,head,heading);
  voice.graph.track(p);
  if(now-lastMeterAt<34&&now>=lastMeterAt)return;
  lastMeterAt=now;
@@ -157,7 +157,7 @@ async function startMic(task){
    if(!await task.resumed)throw new Error('Audio suspended');
    if(waiting!==task)return;
    task.track=track;
-   task.graph=BloomPA.mixGraph(task.ac,capture);
+   task.graph=EncorePA.mixGraph(task.ac,capture);
    voice=task;waiting=null;meter=0;
    // A prompt may return after focus or tracking is lost. Only a focused,
    // tracked XR frame can open the PA, using the performer's current pose.
@@ -169,7 +169,7 @@ async function startMic(task){
      sampleVoice(performance.now(),cam.eye,cam.pitch);
      if(!muted&&!blocked)tell('Mic live · Step back to fade out');
    }
-   window.BloomStats?.micEnabled();
+   window.EncoreStats?.micEnabled();
  }catch(e){
    if(waiting===task||voice===task){
      micOff(micMessage(e));
@@ -187,7 +187,7 @@ document.addEventListener('visibilitychange',()=>{
 });
 setMix();voiceDisplay();
 
-const monitor=window.BloomMonitor,camera=window.BloomCamera;
+const monitor=window.EncoreMonitor,camera=window.EncoreCamera;
 let wall=null;
 if(camera)camera.changed=()=>{
  dirty=true;
@@ -198,7 +198,7 @@ if(camera)camera.changed=()=>{
 function paintWall(vp,eye){
  if(!camera?.live)return;
  try{
-   if(!wall)wall=window.createBloomWall(gl);
+   if(!wall)wall=window.createEncoreWall(gl);
    if(!wall){camera.disconnect('The rear screen is unavailable on this device.');return}
    if(wall.render(vp,eye,camera.source,camera.onUpload,colors)===false)camera.failed();
  }catch(err){
@@ -206,7 +206,7 @@ function paintWall(vp,eye){
    camera.disconnect('The rear screen could not start.');
  }
 }
-const nods=window.createBloomRhythm(),jumps=window.createBloomJump();
+const nods=window.createEncoreRhythm(),jumps=window.createEncoreJump();
 let lastNodBpm=0,jumpCount=0;
 function resetCrowd(){
  nods.reset();scene.setRhythm(0,0);
@@ -219,7 +219,7 @@ function followNods(now,pitch){
  if(session&&bpm)lastNodBpm=bpm;
 }
 if(monitor)monitor.invalidate=()=>{dirty=true};
-const desk=BloomDesk.makeDesk({
+const desk=EncoreDesk.makeDesk({
  $,freeze:stop,redraw:()=>{dirty=true},go:perform=>choose(1,perform),showMix:openMix,
  quiet:()=>{if(voice||waiting)micOff('Mic off while listening.');if(sound)toggleAudio()}
 });
@@ -296,7 +296,7 @@ function update(now){
  pageFrame=requestAnimationFrame(update);
  if(monitor?.live&&!document.hidden)monitor.tick?.();
  if(camera?.live&&!document.hidden)camera.tick();
- if(!alive||document.hidden||box.open||desk.shown||window.BloomTests?.shown){last=now;return}
+ if(!alive||document.hidden||box.open||desk.shown||window.EncoreTests?.shown){last=now;return}
  const dt=clamp((now-last)*.001,.0001,.083);last=now;
  const held=code=>Number(keys.has(code));
  const dx=held('ArrowRight')-held('ArrowLeft'),dy=held('ArrowUp')-held('ArrowDown');
@@ -391,7 +391,7 @@ $('full').onclick=full;
 viewButtons.forEach((b,n)=>b.onclick=()=>choose(n,true));
 lights.forEach((b,i)=>b.onclick=()=>cue(i));
 window.addEventListener('keydown',e=>{
- if(e.metaKey||e.ctrlKey||e.altKey||session||desk.shown||window.BloomTests?.shown)return;
+ if(e.metaKey||e.ctrlKey||e.altKey||session||desk.shown||window.EncoreTests?.shown)return;
  if(!mix.open&&!box.open&&!e.repeat){
   if(e.code==='KeyB'){e.preventDefault();desk.open();return}
   if(desk.enabled&&(e.code==='BracketLeft'||e.code==='BracketRight')){
@@ -427,19 +427,19 @@ $('labBtn').addEventListener('click',stop);
 document.addEventListener('visibilitychange',()=>{stop();dirty=true;last=performance.now();if(sound)hall.set(!document.hidden||!!session)});
 window.addEventListener('resize',()=>{if(!session)layout()});
 canvas.onwebglcontextlost=e=>{e.preventDefault();wall=null;if(voice||waiting)micOff();alive=false;fatal('Restoring stage lighting…')};
-canvas.onwebglcontextrestored=()=>{scene=createBloom(gl,images);desk.restore();xrMixer.restore();alive=dirty=true;$('loading').hidden=true};
-layout();choose(monitor?.active||window.BloomTests?.phone?1:0);$('loading').hidden=true;
+canvas.onwebglcontextrestored=()=>{scene=createEncore(gl,images);desk.restore();xrMixer.restore();alive=dirty=true;$('loading').hidden=true};
+layout();choose(monitor?.active||window.EncoreTests?.phone?1:0);$('loading').hidden=true;
 pageFrame=requestAnimationFrame(update);
 // Let the stage appear first. A visitor who already started playing or
 // opened a control should never have a delayed dialog take over.
-if(window.BloomTests&&!window.BloomTests.share&&monitor?.phone){
+if(window.EncoreTests&&!window.EncoreTests.share&&monitor?.phone){
  const intro=new AbortController();
  const cancel=()=>{clearTimeout(timer);intro.abort()};
  const timer=setTimeout(()=>{
   cancel();
   if(!alive||document.hidden||busy||session||voice||waiting||monitor.active)return;
-  if(!desk.shown&&!box.open&&!mix.open&&!window.BloomTests.shown)desk.open();
- },window.BloomTests.phone?0:3000);
+  if(!desk.shown&&!box.open&&!mix.open&&!window.EncoreTests.shown)desk.open();
+ },window.EncoreTests.phone?0:3000);
  for(const event of ['pointerdown','keydown','click','pagehide']){
   window.addEventListener(event,cancel,{capture:true,signal:intro.signal});
  }
@@ -532,7 +532,7 @@ function endVR(s){
  if(details&&xrCount){
   const {toggles,blurs,gaps,pauses,deviceMutes}=xrAudio;
   details.textContent='Right grip toggles '+toggles+' · Focus losses '+blurs+
-   ' · Tracking gaps '+gaps+' · Bloom mic pauses '+pauses+' · Device mutes '+deviceMutes;
+   ' · Tracking gaps '+gaps+' · Encore mic pauses '+pauses+' · Device mutes '+deviceMutes;
   details.hidden=false;
  }
  xrAudio=null;
@@ -690,11 +690,11 @@ function paintXR(now,frame){
    // Request once, only after a successful VR launch. Keep rendering while
    // the browser prompts and leave the stage usable if permission is denied.
    if(waiting?.forVR)startMic(waiting);
-   window.BloomStats?.vrEntered();
+   window.EncoreStats?.vrEntered();
   }
   if(!xrMicSeen&&voice&&!muted&&!blocked&&voice.track.enabled&&
      !voice.track.muted&&voice.track.readyState==='live'){
-   xrMicSeen=true;window.BloomStats?.vrWithMic();
+   xrMicSeen=true;window.EncoreStats?.vrWithMic();
   }
   xrCount++;xrLast=now;
   seenEyes=max(seenEyes,pose.views.length);seenPads=max(seenPads,pads);

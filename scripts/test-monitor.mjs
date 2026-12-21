@@ -7,7 +7,7 @@ const scripts = ['lab.js','mirror.js','monitor.js','phone.js','tab.js','desk.js'
   const source = readFileSync(new URL('../src/' + filename, import.meta.url), 'utf8')
   return new Script(source.replace(/\bimport\(/g, 'loadModule('), {filename})
 })
-function load(test, mediaDevices, site = 'https://jjmata.github.io/bloom-dev/') {
+function load(test, mediaDevices, site = 'https://jjmata.github.io/encore-dev/') {
   const ui = {}, links = []
   const el = () => Object.assign(new EventTarget(), {
     classList: {toggle() {}}, append() {}, remove() {}, setAttribute() {}, querySelector: el,
@@ -23,33 +23,34 @@ function load(test, mediaDevices, site = 'https://jjmata.github.io/bloom-dev/') 
     document: {getElementById: $, createElement: el, querySelectorAll: () => []},
     navigator: {mediaDevices}, RTCPeerConnection: class {},
     async loadModule() {},
-    BloomPhoneLink(actions) { links.push(actions); return {close() {}} }
+    EncorePhoneLink(actions) { links.push(actions); return {close() {}} }
   })
   page.window = page
   const ctx = createContext(page)
   for (const script of scripts) script.runInContext(ctx)
   let moves = 0
-  const desk = page.BloomDesk.makeDesk({
+  const desk = page.EncoreDesk.makeDesk({
     $, go() { moves++; desk.atMic(true) }, redraw() {}, freeze() {}
   })
-  return {page, ui, monitor: page.BloomMonitor, desk, links, get moves() { return moves }}
+  return {page, ui, monitor: page.EncoreMonitor, desk, links, get moves() { return moves }}
 }
 const never = {getDisplayMedia() { assert.fail('Unexpected capture') }}
 for (const site of ['file:///tmp/index.html','https://jjmata.github.io/bloom/']) {
   for (const name of ['share','nod','jump','phone']) {
     const {page, ui} = load(name, never, site)
-    assert.equal(page.BloomTests, undefined)
+    assert.equal(page.EncoreTests, undefined)
     assert(ui.monitorTools.hidden && ui.deskMirror.hidden)
   }
 }
 for (const name of ['frame','singer','timed','unknown','original','nod','jump','phone']) {
   const {page, ui, monitor} = load(name, never)
   const test = name === 'phone' ? name : 'original'
-  assert.equal(page.BloomTests.choice, test)
+  assert.equal(page.EncoreTests.choice, test)
   assert.equal(monitor.active, false)
   assert.equal(ui.monitorTools.hidden, test === 'phone')
   assert.equal(ui.deskMirror.hidden, test === 'phone')
 }
+assert.equal(load('phone', never, 'https://jjmata.github.io/encore-dev/index.html').page.EncoreTests.choice, 'phone')
 const unsupported = load('share', {}).ui
 assert(unsupported.shareButton.hidden)
 assert.match(unsupported.shareStatus.textContent, /manual lyrics/)

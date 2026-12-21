@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#110d18">
 <meta name="referrer" content="no-referrer">
-<title>Bloom · Stage camera</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 50 50'%3E%3Ctext font-size='43' y='41'%3E%F0%9F%8C%B8%3C/text%3E%3C/svg%3E">
+<title>Encore · Stage camera</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%22-22%20-22%2044%2044%22%3E%3Crect%20x=%22-22%22%20y=%22-22%22%20width=%2244%22%20height=%2244%22%20rx=%2210%22%20fill=%22%23110d18%22/%3E%3Cpath%20fill=%22%23ffc5de%22%20stroke=%22none%22%20d=%22M0-16C1.6-5.7%203.6-2%2012%200%203.6%202%201.6%205.7%200%2016-1.6%205.7-3.6%202-12%200-3.6-2-1.6-5.7%200-16Z%22/%3E%20%3Cpath%20fill=%22none%22%20stroke=%22%23ffc5de%22%20stroke-width=%221.7%22%20stroke-linecap=%22round%22%20d=%22M-19%200h4M15%200h4M-13-13l6%206M7%207l6%206M-13%2013l6-6M7-7l6-6M-7-17l2%205M5%2012l2%205M7-17l-2%205M-5%2012l-2%205M-17-7l5%202M12%205l5%202M-17%207l5-2M12-5l5-2%22/%3E%3C/svg%3E">
 <style>
 *{box-sizing:border-box}
 [hidden]{display:none!important}
@@ -63,8 +63,9 @@ main.active{width:min(100%,760px)}
 <body>
 <main id="camera">
  <header><svg viewBox="-21 -21 42 42" aria-hidden="true">
-  <ellipse id="petal" rx="5.4" ry="19"/><use href="#petal" transform="rotate(30)"/><use href="#petal" transform="rotate(60)"/><use href="#petal" transform="rotate(90)"/><use href="#petal" transform="rotate(120)"/><use href="#petal" transform="rotate(150)"/><circle r="3.7"/>
- </svg>Bloom</header>
+ <path fill="currentColor" stroke="none" d="M0-16C1.6-5.7 3.6-2 12 0 3.6 2 1.6 5.7 0 16-1.6 5.7-3.6 2-12 0-3.6-2-1.6-5.7 0-16Z"/>
+ <path fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" d="M-19 0h4M15 0h4M-13-13l6 6M7 7l6 6M-13 13l6-6M7-7l6-6M-7-17l2 5M5 12l2 5M7-17l-2 5M-5 12l-2 5M-17-7l5 2M12 5l5 2M-17 7l5-2M12-5l5-2"/>
+ </svg>Encore</header>
  <form id="pair">
   <h1>Stage camera</h1>
   <p>Show the performer on the big screen. On <a href="../">your stage</a>, select <strong>Desk → Videowall → Get camera code</strong>. Use the same Wi-Fi on both devices.</p>
@@ -93,7 +94,7 @@ main.active{width:min(100%,760px)}
  </section>
  <p role="status" id="status" hidden></p>
  <button type="button" id="cancel" hidden>Cancel</button>
- <footer>Bloom sends camera video only. No microphone or screen access. Pairing uses PeerJS Cloud. Video travels directly to your stage.</footer>
+ <footer>Encore sends camera video only. No microphone or screen access. Pairing uses PeerJS Cloud. Video travels directly to your stage.</footer>
  <noscript>Open this page in a browser with JavaScript enabled.</noscript>
 </main>
 <script src="../phone/peerjs-1.5.5.min.js"></script>

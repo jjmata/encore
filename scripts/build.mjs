@@ -1,4 +1,4 @@
-// Build Bloom as one portable file. Run from any directory with Node.js.
+// Build Encore as one portable file. Run from any directory with Node.js.
 import { readFileSync, writeFileSync } from 'node:fs'
 import { Script } from 'node:vm'
 import { strict as assert } from 'node:assert'
@@ -21,8 +21,8 @@ function inlineScript(_, name) {
 }
 
 const html = source('index.html')
-  .replace('<link rel="stylesheet" href="bloom.css">', () =>
-    '<style>' + source('bloom.css') + '</style>')
+  .replace('<link rel="stylesheet" href="encore.css">', () =>
+    '<style>' + source('encore.css') + '</style>')
   .replace(/<script src="([\w-]+\.js)"><\/script>/g, inlineScript)
 
 assert.ok(html.includes('<style>'), 'Missing stylesheet')

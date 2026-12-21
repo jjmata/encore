@@ -2,13 +2,13 @@
 (() => {
   'use strict';
   const dev = location.origin === 'https://jjmata.github.io' &&
-    (location.pathname === '/bloom-dev/' || location.pathname === '/bloom-dev/index.html');
+    (location.pathname === '/encore-dev/' || location.pathname === '/encore-dev/index.html');
   if (!dev && !['localhost','127.0.0.1','[::1]'].includes(location.hostname)) return;
   const $ = id => document.getElementById(id);
   const menu = $('testMenu');
   const requested = new URLSearchParams(location.search).get('test');
   const choice = ['share', 'phone'].includes(requested) ? requested : 'original';
-  window.BloomTests = {
+  window.EncoreTests = {
     choice, phone: choice === 'phone', share: choice === 'share',
     get shown() { return menu.open; }
   };

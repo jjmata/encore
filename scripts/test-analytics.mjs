@@ -35,11 +35,12 @@ function visit({url = site, ua = '', touches = 0, choice = 'usage', blocked = fa
   return {window, elements, tags, listeners}
 }
 
-for (const url of ['file:///tmp/Bloom.html', 'https://fork.github.io/bloom/',
+for (const url of ['file:///tmp/Encore.html', 'https://fork.github.io/bloom/',
+    'https://jjmata.github.io/encore-dev/', 'https://jjmata.github.io/encore-dev/index.html?test=phone',
     'http://localhost:8080/bloom/', site + 'src/', site + '../other/']) {
   const {tags, window} = visit({url})
   assert.equal(tags.length, 0)
-  assert.equal(window.BloomStats, undefined)
+  assert.equal(window.EncoreStats, undefined)
 }
 
 for (const [ua, device, touches] of [
@@ -60,9 +61,9 @@ for (const [ua, device, touches] of [
   assert.equal(config.page_location, site)
   assert.equal(config.page_referrer, 'https://source.example')
   for (let i = 0; i < 3; i++) {
-    window.BloomStats.micEnabled()
-    window.BloomStats.vrEntered()
-    window.BloomStats.vrWithMic()
+    window.EncoreStats.micEnabled()
+    window.EncoreStats.vrEntered()
+    window.EncoreStats.vrWithMic()
   }
   const events = window.dataLayer.filter(([command]) => command === 'event')
   assert.deepEqual(Array.from(events, e => e[1]), ['page_view', 'mic_enabled', 'vr_entered', 'vr_with_mic'])
@@ -73,18 +74,18 @@ for (const [ua, device, touches] of [
 for (const options of [{choice: 'allow'}, {choice: null}, {choice: 'decline'}, {blocked: true}]) {
   const {window, elements, tags, listeners} = visit(options)
   assert.equal(tags.length, 0)
-  assert.equal(window.BloomStats, undefined)
+  assert.equal(window.EncoreStats, undefined)
   assert.equal(elements.visits.hidden, options.choice === 'decline')
   elements.resetVisits.onclick()
   elements.allowVisits.onclick()
   assert.equal(tags.length, 1)
   const queued = window.dataLayer.length
   elements.resetVisits.onclick()
-  window.BloomStats.micEnabled()
+  window.EncoreStats.micEnabled()
   assert.equal(window.dataLayer.length, queued)
   elements.allowVisits.onclick()
   listeners.storage({key: 'bloom.analytics.v1', newValue: 'decline'})
-  window.BloomStats.vrEntered()
+  window.EncoreStats.vrEntered()
   assert.equal(window.dataLayer.length, queued)
   assert.equal(tags.length, 1)
 }

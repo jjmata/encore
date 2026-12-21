@@ -67,6 +67,6 @@
     window.addEventListener('pagehide', () => monitor.stop());
     return monitor;
   }
-  window.BloomMonitor = receiver('Phone');
-  window.BloomCamera = receiver('Stage camera');
+  window.EncoreMonitor = receiver('Phone');
+  window.EncoreCamera = receiver('Stage camera');
 })();

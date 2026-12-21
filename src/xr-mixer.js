@@ -103,7 +103,7 @@ function makeRenderer(gl){
    gl.generateMipmap(t);gl.activeTexture(gl.TEXTURE0+3);
   },
   draw(view,anchor){
-   const mul=G.BloomCam.multiply;
+   const mul=G.EncoreCam.multiply;
    const modelView=mul(view.transform.inverse.matrix,anchor);
    gl.useProgram(program);
    gl.uniformMatrix4fv(mvp,false,mul(view.projectionMatrix,modelView));
@@ -115,7 +115,7 @@ function makeRenderer(gl){
  };
 }
 
-G.createBloomXRMixer=function(gl,sliders,apply){
+G.createEncoreXRMixer=function(gl,sliders,apply){
  let controller=null,pressed=false,waitCenter=false,direction=0,next=0,since=0;
  let anchor=null,selected=0,renderer=null,dirty=true,lastStatus='';
  function reset(){

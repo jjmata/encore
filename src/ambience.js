@@ -1,4 +1,4 @@
-// Bloom's sound field is synthesized locally, only after the listener opts in.
+// Encore's sound field is synthesized locally, only after the listener opts in.
 (() => {
   'use strict';
   const hz = 22050, tau = Math.PI * 2;
@@ -198,7 +198,7 @@
  'use strict';
  const {min,max,hypot,cos,sin,exp,sqrt}=Math;
  const clamp=(v,lo,hi)=>max(lo,min(hi,v));
- const rig=BloomCam.mic;
+ const rig=EncoreCam.mic;
  // Split the first reflections, then diffuse the decay into the upper stands.
  // Keeping delay taps in the impulse response avoids a recirculating delay line.
  function arena(ac,firstMs=22){
@@ -331,5 +331,5 @@
      cut(){clearTimeout(swap);input.disconnect();master.gain.cancelScheduledValues(ac.currentTime);master.gain.value=0;analyser.disconnect()}
    };
  }
- window.BloomPA={arena,pickup,mixGraph};
+ window.EncorePA={arena,pickup,mixGraph};
 })();

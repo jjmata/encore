@@ -60,5 +60,5 @@ const mic={
 };
 const topY=1.5+mic.ball*sin(mic.slope);
 mic.center=[0,topY,mic.z-mic.ball*cos(mic.slope)];
-G.BloomCam={mic,norm,cross,view,multiply,projection,startCamera,onStage,step,look};
+G.EncoreCam={mic,norm,cross,view,multiply,projection,startCamera,onStage,step,look};
 })(globalThis);

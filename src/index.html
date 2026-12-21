@@ -2,22 +2,22 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Bloom · Mixing desk &amp; stage</title>
+<title>Encore · Mixing desk &amp; stage</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#08060c">
-<meta name="description" content="Explore a crescent of flowers, in the light of a full arena.">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 50 50'%3E%3Ctext font-size='43' y='41'%3E%F0%9F%8C%B8%3C/text%3E%3C/svg%3E">
-<link rel="stylesheet" href="bloom.css">
+<meta name="description" content="Sing on a flower-covered stage in Encore, a karaoke game for desktop and VR.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%22-22%20-22%2044%2044%22%3E%3Crect%20x=%22-22%22%20y=%22-22%22%20width=%2244%22%20height=%2244%22%20rx=%2210%22%20fill=%22%23110d18%22/%3E%3Cpath%20fill=%22%23ffc5de%22%20stroke=%22none%22%20d=%22M0-16C1.6-5.7%203.6-2%2012%200%203.6%202%201.6%205.7%200%2016-1.6%205.7-3.6%202-12%200-3.6-2-1.6-5.7%200-16Z%22/%3E%20%3Cpath%20fill=%22none%22%20stroke=%22%23ffc5de%22%20stroke-width=%221.7%22%20stroke-linecap=%22round%22%20d=%22M-19%200h4M15%200h4M-13-13l6%206M7%207l6%206M-13%2013l6-6M7-7l6-6M-7-17l2%205M5%2012l2%205M7-17l-2%205M-5%2012l-2%205M-17-7l5%202M12%205l5%202M-17%207l5-2M12-5l5-2%22/%3E%3C/svg%3E">
+<link rel="stylesheet" href="encore.css">
 </head>
 <body>
 <main id="stage">
 <canvas id="arena" aria-label="Flower-covered arena stage. Drag to look around. Use WASD to walk." tabindex="0"></canvas>
 <div id="shade"></div>
 <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
-<symbol id="iris" viewBox="-20 -20 40 40">
- <g stroke="currentColor" fill="none" stroke-width="1.15">
- <ellipse rx="5.35" ry="18.6"/><ellipse rx="5.35" ry="18.6" transform="rotate(30)"/><ellipse rx="5.35" ry="18.6" transform="rotate(60)"/><ellipse rx="5.35" ry="18.6" transform="rotate(90)"/><ellipse rx="5.35" ry="18.6" transform="rotate(120)"/><ellipse rx="5.35" ry="18.6" transform="rotate(150)"/>
- </g><circle r="3.7" fill="currentColor"/></symbol>
+<symbol id="encoreMark" viewBox="-20 -20 40 40">
+ <path fill="currentColor" stroke="none" d="M0-16C1.6-5.7 3.6-2 12 0 3.6 2 1.6 5.7 0 16-1.6 5.7-3.6 2-12 0-3.6-2-1.6-5.7 0-16Z"/>
+ <path fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" d="M-19 0h4M15 0h4M-13-13l6 6M7 7l6 6M-13 13l6-6M7-7l6-6M-7-17l2 5M5 12l2 5M7-17l-2 5M-5 12l-2 5M-17-7l5 2M12 5l5 2M-17 7l5-2M12-5l5-2"/>
+</symbol>
 <symbol id="soundOff" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3z M16 10l5 5m-5 0 5-5"/></symbol>
 <symbol id="soundOn" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3z M16 9q3 3 0 6m3-9q6 6 0 12"/></symbol>
 <symbol id="expand" viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></symbol>
@@ -33,8 +33,8 @@
 <symbol id="controlsIcon" viewBox="0 0 24 24"><path d="M5 3v4m0 4v10m7-18v10m0 4v4m7-18v5m0 4v9"/><rect x="2.5" y="7" width="5" height="4" rx="1"/><rect x="9.5" y="13" width="5" height="4" rx="1"/><rect x="16.5" y="8" width="5" height="4" rx="1"/></symbol>
 </defs></svg>
 <div class="top hud">
- <h1><svg><use href="#iris"/></svg>Bloom</h1>
- <button id="labBtn" class="disc" hidden aria-controls="testMenu" aria-haspopup="dialog" aria-label="Bloom tests" title="Bloom tests"><svg viewBox="0 0 24 24"><path d="M8 3h8m-6 0v6l-6 10q-1 2 2 2h12q3 0 2-2L14 9V3M8 13h8"/></svg><span id="testName">Tests</span></button>
+ <h1><svg><use href="#encoreMark"/></svg>Encore</h1>
+ <button id="labBtn" class="disc" hidden aria-controls="testMenu" aria-haspopup="dialog" aria-label="Encore tests" title="Encore tests"><svg viewBox="0 0 24 24"><path d="M8 3h8m-6 0v6l-6 10q-1 2 2 2h12q3 0 2-2L14 9V3M8 13h8"/></svg><span id="testName">Tests</span></button>
  <div class="icons">
   <button id="vr" class="disc" hidden aria-label="Enter VR with microphone" title="Enter VR with microphone"><svg><use href="#vrIcon"/></svg><span id="xrLabel">Enter VR + mic</span></button>
   <button class="disc" id="deskBtn" title="Mixing desk (B)" aria-label="Mixing desk" aria-haspopup="dialog" aria-controls="desk"><svg><use href="#controlsIcon"/></svg><span>Desk</span></button>
@@ -71,12 +71,12 @@
  <span>Allow <a href="https://policies.google.com/technologies/partner-sites" target="_blank" rel="noopener noreferrer">Google Analytics</a> cookies to count visits by device, VR entries and mic use? No audio is sent.</span>
  <button id="declineVisits">Decline</button><button id="allowVisits">Allow</button>
 </aside>
-<div id="loading" role="status"><svg><use href="#iris"/></svg><span>Lighting the stage…</span></div>
+<div id="loading" role="status"><svg><use href="#encoreMark"/></svg><span>Lighting the stage…</span></div>
 <div id="msg" role="status" hidden></div>
 <dialog id="testMenu" aria-labelledby="testTitle">
  <header class="row"><h2 id="testTitle">Soundcheck</h2><button class="disc" id="labClose" aria-label="Close tests">×</button></header>
  <p>Switching tests reloads the stage and clears unsaved lyrics.</p>
- <nav aria-label="Bloom tests">
+ <nav aria-label="Encore tests">
   <a id="try-original" href="?test=original"><strong>Original</strong><span>Current stage, PA and lyrics. Start here for comparison.</span></a>
   <a id="try-phone" href="?test=phone"><strong>Mirror phone</strong><span>Pair with Safari on iOS 27 or later. Read lyrics on the phone clipped below the mic.</span></a>
   <a id="try-share" href="?test=share"><strong>Tab mirror</strong><span>Start at the mic with a dedicated screen for Spotify or another tab.</span></a>
@@ -157,8 +157,8 @@
   </div>
   <div id="phoneControls" class="pairControls">
    <div id="phoneDisplay" class="pairDisplay">
-    <img id="phoneQr" hidden data-url="https://jjmata.github.io/bloom-dev/phone/" alt="Scan to open Bloom’s phone pairing page" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAUgAAAFIAQAAAAAab1qeAAAAOGVYSWZNTQAqAAAACAABh2kABAAAAAEAAAAaAAAAAAACoAIABAAAAAEAAAFIoAMABAAAAAEAAAFIAAAAAJf3AZEAAAKnSURBVGgF7dXRcqswEIPhvP9Lp6tfu8bNFIfLXoicAWOLTOeLzHm9nx6vp8F3kk+oohSls0Aacvbx6j9Qevl4v1/6Y+qmXoGcNNahv9SnuU/ypMQvW2Bm1MBe/V/L5pnkIyX56UMt6SDVBJh5fQslTfK5EmaSxQ5emtqUm2eST5Sckb+9XG3fMKOFbrLMk6RiS8V3vZU1y2dOw9rrV0mTLIGjEm/M8fx17ZUln+Rq0+b0oVRa66hUHddrc1tYQw+SvFXq+rZQxarO2t+aULd1+KIVf6SepFT+UBq9BoIKNpEtST2bpP0ksco1LrLlEPHF5gZuTyiTJJBPlCisjEHrc6NKku/oEzdJytY0HnwoYdkB/CrFbWNOP2tOlknabyg+lfqtqFeCuBXrwUDW8zX0vC9JnpRaSo5oim/GSC7PJBE4Kbl4H4DtqlZyWJVQkl0qQWg4RnVvq7pQTAI15Vhl6enmqWeTlM9BiY1N4JKEUk8Nf39D/xiwak0DsycprWE0S9swiw8FVSZJmuPquEFHJaWpGwXsOyt2uUc+yQI5K9FCpfSZi/Yyt9Szhiqppq6I1usuyXLZlejmOGmJ9WaypM9gLtEkoaJUu5IBp3qsQFWu+qcxQ1/9OOSdcizJXclqa+dqMEAfnkl+U6p16y3E6mCNNc/C6udM9Px6SvNJbv30VtaEHa97NnaSgFwqRyXapX65kRrwvuRNqVPfz3qS3o63SgPGppWf9jqkvrk8k6RUS/JGiV3OXhel0njqZ/jdTxakbfQkobpRwtJUnJ3Ft4aqpiXbMslvSoPm2qmaq56zNDPNm+SfStO9buBsaNC0VscFSEuTbMjqnIE2pSqdeseSBh5rsIU0JJckEPdKoH077b/COZvk2cerUYrSWSANOfv8h330A+e6RqZTunKcAAAAAElFTkSuQmCC" class="pairQr">
-    <div id="phoneArt" class="pairArt" aria-hidden="true"><svg><use href="#iris"/></svg></div>
+    <img id="phoneQr" hidden data-url="https://jjmata.github.io/encore-dev/phone/" alt="Scan to open Encore’s phone pairing page" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAUgAAAFIAQAAAAAab1qeAAAB2ElEQVR42u2aMZYkMQhDpX1z/ytrAwH2ZIUnVSVd3a3oPzACTOHj8w9RRhlllFGe5wcA6HdRhAiBwHkBoPDc8IRM1UBNtlBqeIfnQkkSAEUQfoXuf0LpSUkIEEDHJEPpT0pBUMcjBIXS2/lZ5OhCVOVIonCYhud3nhOSFEXN553y4fmZp875CRyk9z/h+e2hDZEoNtmJTIG2oYz/XCnLagoCwarvKgsqkw6lTb4TDlBWzJat9++Kn18q67zsAsQraFG/h9Iq3+XuyJ8CJlrVZMPzs1LtQVkVaeYh6OM0lDb1vc7MTnidiq9p5cPze76zydLZzsr9gRxKa6UoW0+CjbLO0VBa5/tMlzwC7V7zNJ7huemPZoas+Wa4p18Kz1V/5HR3DarOnawYDaWtX9KV5yyO5hpKL/sjQm3hNSPQ08yH59IvSWA3nKoJCGtaX2Eanpv+iPZIgsSe0Nl8Eqnv2/hUl53acFBkd569RgrPrf8crm4yOd1m/NLb/ZAzmjfErkfJ97f7IZjD8rpoo1Da74uJuckwa826c5N+81lZd2vo2ZLqgkMovd8PMT3vPqq0E9kfLev7LI3xa4p8Zp/huVOSZB+hunZxNvqZhzz6z1CKMsooo/ys/A9vK+yc4vczIAAAAABJRU5ErkJggg==" class="pairQr">
+    <div id="phoneArt" class="pairArt" aria-hidden="true"><svg><use href="#encoreMark"/></svg></div>
     <div id="phoneDigits" class="pairDigits" hidden>
      <div id="phoneCaption" class="pairCaption"></div>
      <output id="phoneNumber" class="pairNumber" aria-labelledby="phoneCaption"></output>
@@ -189,8 +189,8 @@
   </div>
   <div id="cameraControls" class="pairControls">
    <div id="cameraDisplay" class="pairDisplay">
-    <img id="cameraQr" hidden data-url="https://jjmata.github.io/bloom-dev/camera/" alt="Scan to open Bloom’s stage camera" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAUgAAAFIAQAAAAAab1qeAAABhElEQVR42u3aS5KDMAxF0bf/TSspQB87gVjO9NKd6qI5ZGBcsiQjWz2ERCKRyFnqPN4nOn7tPFNeQbZkGdoD2ImmK8hlWcf9HPGLX1eQW/KY1ebzGvmnHOjjyCOfZXpTvfEuhiAfZa5c88/9Goe8lZE8+fzVl5wLuS5jkMOff66AK2RLSlZCq5ki6OqKvciWzAgQaWr5EkM2ZUmjVBNWLwSQPTmMsK9ZlpkBsiXNw6nHVtVMwIZMALkkPaBmHpWr2TjyyJ/Sp7Hqg/AiwJBb0jyJivVfyE0Z422lW2oZIJA9WfOqK/NXvRfZkpbhNdp7ngyMmT9yTcZViwDrFT9yU8YDsKmhj2zK/IevWnWbZKpMkT9llFJlIkc7f8xpkQsyWnhZCMRz0LhTj1yQeRKFaHTwM0FArsrxzQdfqUqtj+zJaOf7TUPb1JBdOW59xpP47JwgG7LuLalsQCH3ZG0/ZZFlX9+RQD7JUpeWnU/p481G5IrM0Jolfn6E7EneOkYikci2fAFK5/7fN2L1NQAAAABJRU5ErkJggg==" class="pairQr">
-    <div id="cameraArt" class="pairArt" aria-hidden="true"><svg><use href="#iris"/></svg></div>
+    <img id="cameraQr" hidden data-url="https://jjmata.github.io/encore-dev/camera/" alt="Scan to open Encore’s stage camera" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAUgAAAFIAQAAAAAab1qeAAAB3UlEQVR42u2awY4kMQhD7dH+/y97DgYqcwvZq6ulVquL0xNgcELh8vlBIhOZyEQm8nv+AQD9WxQhAgIhipo34bnhCZmqmqYgCKL6TXiueIJmSsBJ6VTV9yY8nyIFEKoM7WoPpXV+VpYKAl35hKhQeuQ55CxIAEX/qVDa8+SXodU863OUfHjePH9rutW9MKbe/y8/BYGa3skaogw9PO/neeFsoxRpkG6nmZce9L06Z1Oc0qdo3OF53z8tQiM+vXYW1+yb+0jBC5HneMnLkb71KJTuIwmAFAnQGUtnaalTKC0jJdQcXxokgyXIlqlQ2sxLKiOkliIC1ClR4bnKz2qVFECyyt161BUfStf5KQNFWyBseznz5+O+ycOto3gMoWMzhedK3yGJbYbgjx/K1Psu0qVOT6El7hh5yvy5z08PTKJ3y/ly80y978+PnJfum63uqgab/X0fWafEPvMQeYz3zLz0dN5BaZwR1zrb/wzP5fyJMj9Ux/Dlg2gW+vB8uB/S06Y1nqcyhefD/ZBehtS+J45D+PDc3w/B2POwM199IH7yWyTFrnEP89IIfSit74dUcVOdlOJ3KSw89/dDptprjG9fOTxX/tLoOw9513e5Ifn5eD8klBKZyEQm8vb5BXd++Jq6yO+OAAAAAElFTkSuQmCC" class="pairQr">
+    <div id="cameraArt" class="pairArt" aria-hidden="true"><svg><use href="#encoreMark"/></svg></div>
     <div id="cameraDigits" class="pairDigits" hidden>
      <div id="cameraCaption" class="pairCaption"></div>
      <output id="cameraNumber" class="pairNumber" aria-labelledby="cameraCaption"></output>
@@ -256,7 +256,7 @@
  <div class="actions"><button id="freeze">Pause lights</button><button id="hide">Hide controls</button></div>
  <section id="visitSettings" hidden>
   <p>Google Analytics cookies · <strong id="visitStatus"></strong></p>
-  <p>With your permission, Bloom measures visits, referral sources, device category, VR entry and mic activation, including mic use in VR. Your audio, lyrics and song choices stay out of Analytics. <a href="https://policies.google.com/technologies/partner-sites" target="_blank" rel="noopener noreferrer">How Google uses data</a></p>
+  <p>With your permission, Encore measures visits, referral sources, device category, VR entry and mic activation, including mic use in VR. Your audio, lyrics and song choices stay out of Analytics. <a href="https://policies.google.com/technologies/partner-sites" target="_blank" rel="noopener noreferrer">How Google uses data</a></p>
   <button id="resetVisits">Reset cookie choice</button>
  </section>
 </dialog>

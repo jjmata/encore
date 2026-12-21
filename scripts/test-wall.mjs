@@ -47,8 +47,8 @@ const gl = new Proxy({
   deleteVertexArray:v => released.push(v), deleteBuffer:b => released.push(b)
 }, {get:(o,k) => o[k] ?? (() => {})})
 
-const C = page.BloomCam
-const wall = page.createBloomWall(gl)
+const C = page.EncoreCam
+const wall = page.createEncoreWall(gl)
 const eye = [.045,1.63,-9.665]
 const toward = C.look(eye,[0,6.17,-17.33],82)
 const vp = cam => C.multiply(C.projection(cam.fov,1.2),C.view(cam.eye,cam.yaw,cam.pitch))
@@ -117,7 +117,7 @@ assert(render(video))
 assert.equal(draws,prior)
 released.length = 0
 gl.createTexture = () => null
-assert.equal(page.createBloomWall(gl), null, 'setup failure is visible to the camera owner')
+assert.equal(page.createEncoreWall(gl), null, 'setup failure is visible to the camera owner')
 assert.equal(warnings, 1)
 assert.equal(active,3)
 assert.equal(vao,null)

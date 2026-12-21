@@ -1,6 +1,6 @@
 // A flown LED wall in front of the rear curtain. Its only input is the camera
 // receiver. The lyric display and the XR mixer keep texture units 4 and 5.
-window.createBloomWall = function(gl) {
+window.createEncoreWall = function(gl) {
   'use strict';
   const x=9, y=5.0625, center=6.17, z=-17.33; // 18 m, 16:9. The lighting rail is at 11.98 m.
   const t=gl.TEXTURE_2D;

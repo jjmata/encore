@@ -76,7 +76,7 @@ function open(code, role) {
   page.window = page
   script.runInNewContext(page)
   const state = {videos:[], ends:[]}
-  state.link = page.BloomPhoneLink({code, role,
+  state.link = page.EncorePhoneLink({code, role,
     onCode(value) { state.code = value }, onMatch(value) { state.match = value },
     onVideo(stream) { state.videos.push(stream) }, onEnd(msg) { state.ends.push(msg) },
     onLive() { state.live = true }

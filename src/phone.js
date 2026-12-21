@@ -4,7 +4,7 @@
   'use strict';
   if (!window.isSecureContext || location.protocol === 'file:' || !window.RTCPeerConnection) return;
   const $ = id => document.getElementById(id);
-  const lyrics = window.BloomMonitor, wall = window.BloomCamera;
+  const lyrics = window.EncoreMonitor, wall = window.EncoreCamera;
 
   function setup(monitor, role) {
     const camera = role === 'camera';
@@ -77,7 +77,7 @@
       try {
         await Promise.all([import('./phone/peerjs-1.5.5.min.js'), import('./phone/link.js?v=2')]);
         if (generation !== id) return;
-        link = window.BloomPhoneLink({
+        link = window.EncorePhoneLink({
           role,
           onCode(pin) {
             if (generation !== id) return;

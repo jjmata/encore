@@ -11,7 +11,7 @@ function phone(picker) {
     document:{getElementById:id => elements[id] ||= {value:''}},
     isSecureContext:true, Peer:class {}, RTCPeerConnection:class {},
     clearInterval, setInterval, navigator:{mediaDevices:{getDisplayMedia:picker}},
-    BloomPhoneLink(options) {
+    EncorePhoneLink(options) {
       calls.requested++
       calls.callbacks = options
       return {close(){calls.closed++}, share(stream){calls.sent.push(stream)}}

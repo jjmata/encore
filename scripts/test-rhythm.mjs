@@ -5,7 +5,7 @@ import { Script } from 'node:vm'
 
 const page = {window: {}}
 new Script(readFileSync(new URL('../src/rhythm.js', import.meta.url), 'utf8')).runInNewContext(page)
-const rhythm = page.window.createBloomRhythm()
+const rhythm = page.window.createEncoreRhythm()
 const nod = (time, bpm) => -.3 - .05 * Math.cos(time * bpm * Math.PI / 30)
 for (const fps of [24, 36, 72, 90, 120]) {
   for (const bpm of [50, 84, 120, 150, 180]) {

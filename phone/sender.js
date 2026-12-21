@@ -4,7 +4,7 @@
   const pin = $('pin'), connect = $('connect'), share = $('share'), cancel = $('cancel');
   let link = null, clock;
   const supported = window.isSecureContext && navigator.mediaDevices?.getDisplayMedia &&
-    window.RTCPeerConnection && window.Peer && window.BloomPhoneLink;
+    window.RTCPeerConnection && window.Peer && window.EncorePhoneLink;
   function state(view, message='') {
     for (const name of ['pair','check','live']) $(name).hidden = view !== name;
     cancel.hidden = view === 'pair' && !link;
@@ -29,7 +29,7 @@
     e.preventDefault();
     if (link || !supported || !/^\d{6}$/.test(pin.value)) return;
     try {
-      link = window.BloomPhoneLink({
+      link = window.EncorePhoneLink({
         code:pin.value,
         onMatch(value) {
           pin.value = '';

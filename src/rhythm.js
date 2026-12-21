@@ -1,5 +1,5 @@
 // One beat per nod. Only pitch (radians, positive up) and elapsed seconds are used.
-window.createBloomRhythm=function(){
+window.createEncoreRhythm=function(){
  'use strict';
  const state={beat:0,strength:0,bpm:0};
  let last,pitch,high,low,trough,previous,interval,period,locked,correction;

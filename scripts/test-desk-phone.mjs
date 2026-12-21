@@ -36,7 +36,7 @@ function stage(url = 'https://jjmata.github.io/bloom/', secure = true) {
     performance: {now: () => now}, clearTimeout, setTimeout, RTCPeerConnection: class {},
     document: {getElementById: $, createElement: element, querySelectorAll: () => []},
     async loadModule(path) { imports.push(path) },
-    BloomPhoneLink(callbacks) {
+    EncorePhoneLink(callbacks) {
       const link = {...callbacks, close() { this.closed = true }}
       links.push(link)
       return link
@@ -53,7 +53,7 @@ function stage(url = 'https://jjmata.github.io/bloom/', secure = true) {
   page.window = page
   const context = createContext(page)
   for (const script of scripts) script.runInContext(context)
-  const desk = page.BloomDesk.makeDesk({$, freeze() {}, redraw() {}, go(perform) { ui.perform = perform; desk.atMic(true) }})
+  const desk = page.EncoreDesk.makeDesk({$, freeze() {}, redraw() {}, go(perform) { ui.perform = perform; desk.atMic(true) }})
   desk.atMic(true)
   function draw({failUpload = false} = {}) {
     rejectUpload = failUpload
@@ -62,7 +62,7 @@ function stage(url = 'https://jjmata.github.io/bloom/', secure = true) {
     assert.equal(draws.length, count + 1, 'exactly one display per view')
     return draws.at(-1)
   }
-  return {ui, page, monitor: page.BloomMonitor, desk, links, imports, draw, advance(ms) { now += ms }}
+  return {ui, page, monitor: page.EncoreMonitor, desk, links, imports, draw, advance(ms) { now += ms }}
 }
 
 function stream(extra = []) {
@@ -73,8 +73,8 @@ function stream(extra = []) {
 const markup = readFileSync(new URL('../src/index.html', import.meta.url), 'utf8')
 const qrUrl = markup.match(/<img id="phoneQr"[^>]*data-url="([^"]+)"[^>]*src="data:image\/png;base64,/)[1]
 const cameraUrl = markup.match(/<img id="cameraQr"[^>]*data-url="([^"]+)"[^>]*src="data:image\/png;base64,/)[1]
-assert.equal(cameraUrl, 'https://jjmata.github.io/bloom-dev/camera/')
-assert.equal(qrUrl, 'https://jjmata.github.io/bloom-dev/phone/')
+assert.equal(cameraUrl, 'https://jjmata.github.io/encore-dev/camera/')
+assert.equal(qrUrl, 'https://jjmata.github.io/encore-dev/phone/')
 const tabs = markup.match(/<div id="deskModes"[^>]*>([\s\S]*?)<\/div>/)[1]
 assert.match(tabs, /aria-controls="cameraView">Videowall<\/button>/)
 assert.deepEqual([...tabs.matchAll(/<button\b[^>]*\bid="([^"]+)"/g)].map(m => m[1]),
@@ -88,7 +88,7 @@ for (const [url, secure] of [['file:///tmp/index.html',true], ['http://example.o
   assert(!ui.listenView.hidden && ui.phoneView.hidden && ui.lyricView.hidden)
 }
 
-for (const path of ['bloom/', 'bloom-dev/', 'bloom-dev/index.html?test=phone']) {
+for (const path of ['bloom/', 'encore-dev/', 'encore-dev/index.html?test=phone']) {
   const url = 'https://jjmata.github.io/' + path
   const {ui, imports, links, desk} = stage(url)
   desk.open()
@@ -107,8 +107,8 @@ for (const path of ['bloom/', 'bloom-dev/', 'bloom-dev/index.html?test=phone']) 
 }
 
 for (const first of ['camera', 'phone']) {
-  const {ui, page, monitor, desk, links, draw, imports} = stage('https://jjmata.github.io/bloom-dev/')
-  const wall = page.BloomCamera
+  const {ui, page, monitor, desk, links, draw, imports} = stage('https://jjmata.github.io/encore-dev/')
+  const wall = page.EncoreCamera
   desk.open()
   const inputs = {phone:monitor, camera:wall}
   const outgoing = {}, channels = {}
@@ -150,7 +150,7 @@ for (const first of ['camera', 'phone']) {
 }
 
 async function matchedStage() {
-  const s = stage('https://jjmata.github.io/bloom-dev/')
+  const s = stage('https://jjmata.github.io/encore-dev/')
   s.desk.open()
   await s.ui.phoneAction.onclick()
   const link = s.links.at(-1)
@@ -207,7 +207,7 @@ for (const action of ['cancel', 'exit', 'video']) {
   assert.doesNotMatch(ui.mirrorReport.textContent, /Private lyric|861\s?473|9264/)
 }
 
-const {ui, page, monitor, desk, links, imports, draw} = stage('https://jjmata.github.io/bloom-dev/')
+const {ui, page, monitor, desk, links, imports, draw} = stage('https://jjmata.github.io/encore-dev/')
 desk.open()
 ui.showCues.onclick()
 ui.cueText.value = 'First line\nSecond line'
