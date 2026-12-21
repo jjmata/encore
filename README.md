@@ -90,6 +90,8 @@ The camera sends video only. Music playback and the Quest microphone work as bef
 
 Serve the root `index.html`, [phone/](phone/) and [camera/](camera/) from the same directory on any HTTPS host. The default build works at a domain root or in a subdirectory. Pairing links and QR codes use the directory of the current page and omit query parameters and fragments. No external QR service is used.
 
+For link previews, serve [encore-stage.jpg](encore-stage.jpg) alongside the game. The build uses `CNAME` for absolute preview URLs on all three pages. To host elsewhere, set `ENCORE_PUBLIC_URL` to your public HTTPS directory (for example, `https://example.org/live/`) when building and checking. Edit each page’s title and description above the generated preview block. These settings leave pairing links unchanged.
+
 To point the phone and camera at another public installation, edit `window.EncoreConfig` in [src/config.js](src/config.js) and rebuild. For a standalone deployment, the same block is near the top of the built HTML. For example, set `baseUrl` to `'https://example.org/live/'` to pair at `/live/phone/` and `/live/camera/`. Leave it empty for automatic detection. An invalid or insecure override falls back to the current directory. A localhost preview needs a public HTTPS override for scannable codes.
 
 The `soundcheck` setting allows explicit test links on hosted builds. Set it to `false` to ignore all experiments. Unknown tests use the public settings. Anyone with the link can try these features. Opening the single file offline keeps the regular stage available without pairing or tests.

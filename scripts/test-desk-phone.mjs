@@ -76,7 +76,9 @@ const defaults = {}
 new Script(config).runInNewContext({window: defaults})
 assert.deepEqual({...defaults.EncoreConfig}, {baseUrl:'', soundcheck:true, analyticsSite:'', analyticsId:''})
 const game = readFileSync(new URL('../index.html', import.meta.url), 'utf8')
-assert(game.includes(config) && !game.includes('github.io'))
+// Only the static link preview may name a particular deployment host.
+const stageMarkup = game.replace(/<!-- Share preview -->[\s\S]*?<!-- End share preview -->/, '')
+assert(stageMarkup.includes(config) && !stageMarkup.includes('github.io'))
 const tabs = markup.match(/<div id="deskModes"[^>]*>([\s\S]*?)<\/div>/)[1]
 assert.match(tabs, /aria-controls="cameraView">Videowall<\/button>/)
 assert.deepEqual([...tabs.matchAll(/<button\b[^>]*\bid="([^"]+)"/g)].map(m => m[1]),
