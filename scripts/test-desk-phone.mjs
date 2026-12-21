@@ -3,13 +3,13 @@ import { strict as assert } from 'node:assert'
 import { readFileSync } from 'node:fs'
 import { Script, createContext } from 'node:vm'
 
-const scripts = ['mirror.js','monitor.js','phone.js','desk.js'].map(filename => {
+const scripts = ['vendor/qrcode.js','mirror.js','monitor.js','phone.js','desk.js'].map(filename => {
   const source = readFileSync(new URL('../src/' + filename, import.meta.url), 'utf8')
   // Substitute the two module fetches only. The transport has its own paired-browser test.
   return new Script(source.replace(/\bimport\(/g,'loadModule('), {filename})
 })
 
-function stage(url = 'https://jjmata.github.io/bloom/', secure = true) {
+function stage(url = 'https://shows.example/', secure = true, baseUrl = '') {
   const ui = {}, links = [], imports = [], draws = []
   let now = 0, rejectUpload = false
   function element() {
@@ -28,11 +28,9 @@ function stage(url = 'https://jjmata.github.io/bloom/', secure = true) {
   const $ = id => ui[id] ||= element()
   $('showPhone').hidden = true
   $('showCamera').hidden = true
-  $('cameraQr').dataset = {url: cameraUrl}
   $('mirrorReport').hidden = true
-  $('phoneQr').dataset = {url: qrUrl}
   const page = Object.assign(new EventTarget(), {
-    URL, location: new URL(url), isSecureContext: secure, navigator: {},
+    EncoreConfig: {baseUrl}, URL, location: new URL(url), isSecureContext: secure, navigator: {},
     performance: {now: () => now}, clearTimeout, setTimeout, RTCPeerConnection: class {},
     document: {getElementById: $, createElement: element, querySelectorAll: () => []},
     async loadModule(path) { imports.push(path) },
@@ -71,10 +69,14 @@ function stream(extra = []) {
 }
 
 const markup = readFileSync(new URL('../src/index.html', import.meta.url), 'utf8')
-const qrUrl = markup.match(/<img id="phoneQr"[^>]*data-url="([^"]+)"[^>]*src="data:image\/png;base64,/)[1]
-const cameraUrl = markup.match(/<img id="cameraQr"[^>]*data-url="([^"]+)"[^>]*src="data:image\/png;base64,/)[1]
-assert.equal(cameraUrl, 'https://jjmata.github.io/encore-dev/camera/')
-assert.equal(qrUrl, 'https://jjmata.github.io/encore-dev/phone/')
+assert(!markup.includes('github.io'), 'the stage must work on any host')
+assert(!markup.includes('data:image/png;base64,'), 'no pre-baked QR images')
+const config = readFileSync(new URL('../src/config.js', import.meta.url), 'utf8')
+const defaults = {}
+new Script(config).runInNewContext({window: defaults})
+assert.deepEqual({...defaults.EncoreConfig}, {baseUrl:'', soundcheck:true, analyticsSite:''})
+const game = readFileSync(new URL('../index.html', import.meta.url), 'utf8')
+assert(game.includes(config) && !game.includes('github.io'))
 const tabs = markup.match(/<div id="deskModes"[^>]*>([\s\S]*?)<\/div>/)[1]
 assert.match(tabs, /aria-controls="cameraView">Videowall<\/button>/)
 assert.deepEqual([...tabs.matchAll(/<button\b[^>]*\bid="([^"]+)"/g)].map(m => m[1]),
@@ -88,14 +90,28 @@ for (const [url, secure] of [['file:///tmp/index.html',true], ['http://example.o
   assert(!ui.listenView.hidden && ui.phoneView.hidden && ui.lyricView.hidden)
 }
 
-for (const path of ['bloom/', 'encore-dev/', 'encore-dev/index.html?test=phone']) {
-  const url = 'https://jjmata.github.io/' + path
-  const {ui, imports, links, desk} = stage(url)
+for (const [url, override, expected] of [
+  ['https://shows.example/', '', 'https://shows.example/'],
+  ['https://jjmata.github.io/encore-dev/', '', 'https://jjmata.github.io/encore-dev/'],
+  ['https://music.example.org/a/b/index.html?test=phone#private', '', 'https://music.example.org/a/b/'],
+  ['https://preview.example/', 'https://shows.example:8443/karaoke', 'https://shows.example:8443/karaoke/'],
+  ['https://preview.example/', '/test/music/', 'https://preview.example/test/music/'],
+  ['https://preview.example/', 'https://shows.example/index.html?private#private', 'https://shows.example/'],
+  ['https://preview.example/', 'http://example.org/', 'https://preview.example/'],
+  ['https://preview.example/', 'https://[broken', 'https://preview.example/']
+]) {
+  const {ui, imports, links, desk, page} = stage(url, true, override)
   desk.open()
-  assert.equal(ui.phoneUrl.href, new URL('phone/', url).href)
-  assert.equal(ui.cameraUrl.href, new URL('camera/', url).href)
-  assert.equal(ui.cameraQr.hidden, ui.cameraUrl.href !== cameraUrl)
-  assert.equal(ui.phoneQr.hidden, ui.phoneUrl.href !== qrUrl, 'never show a QR for a different site')
+  for (const role of ['phone','camera']) {
+    const href = expected + role + '/'
+    assert.equal(ui[role+'Url'].href, href)
+    const img = ui[role+'Qr']
+    assert(!img.hidden)
+    const qr = page.qrcode(0, 'Q')
+    qr.addData(href)
+    qr.make()
+    assert.equal(img.src, qr.createDataURL(8, 32), 'QR must encode the same URL as the manual link')
+  }
   assert.equal(ui.scanHint.hidden, ui.phoneQr.hidden)
   assert(!ui.showPhone.hidden && !ui.phoneView.hidden && ui.listenView.hidden && ui.lyricView.hidden)
   assert.equal(ui.showPhone['aria-pressed'], 'true', 'Phone is selected on first open')
@@ -106,6 +122,11 @@ for (const path of ['bloom/', 'encore-dev/', 'encore-dev/index.html?test=phone']
   assert(!ui.listenView.hidden && ui.phoneView.hidden, 'reopening respects the last manual selection')
 }
 
+{
+  const {ui} = stage('http://localhost:8080/')
+  assert(ui.phoneQr.hidden && ui.cameraQr.hidden && ui.scanHint.hidden && ui.cameraScanHint.hidden)
+  assert.equal(ui.phoneUrl.href, 'http://localhost:8080/phone/')
+}
 for (const first of ['camera', 'phone']) {
   const {ui, page, monitor, desk, links, draw, imports} = stage('https://jjmata.github.io/encore-dev/')
   const wall = page.EncoreCamera

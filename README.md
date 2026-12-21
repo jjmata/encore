@@ -43,7 +43,7 @@ On desktop choose **On stage** or **Runway**, drag up and down to set the beat a
 
 ## Soundcheck on encore-dev
 
-Open [the test stage](https://jjmata.github.io/encore-dev/) and select the flask at the top. Each link reloads the page with a single change. Switching tests stops the mic and clears unsaved lyrics. The menu is available on encore-dev and localhost. The standalone file still opens the regular stage.
+Open [the test stage](https://jjmata.github.io/encore-dev/) and select the flask at the top. Each link reloads the page with a single change. Switching tests stops the mic and clears unsaved lyrics. Hosted builds with soundcheck enabled show the menu. The standalone file still opens the regular stage.
 
 | Test | What to try |
 | --- | --- |
@@ -80,6 +80,14 @@ The phone requests screen video only. Encore does not request the phone mic, rec
 
 The camera sends video only. Music playback and the Quest microphone work as before. **Stop camera** ends just that feed. Stopping the lyric mirror leaves the camera running. Leaving VR stops both. Open **?** after a session for separate local video reports.
 
+## Hosting Encore
+
+Serve the root `index.html`, [phone/](phone/) and [camera/](camera/) from the same directory on any HTTPS host. The default build works at a domain root or in a subdirectory. Pairing links and QR codes use the directory of the current page and omit query parameters and fragments. No external QR service is used.
+
+To point the phone and camera at another public installation, edit `window.EncoreConfig` in [src/config.js](src/config.js) and rebuild. For a standalone deployment, the same block is near the top of the built HTML. For example, set `baseUrl` to `'https://example.org/live/'` to pair at `/live/phone/` and `/live/camera/`. Leave it empty for automatic detection. An invalid or insecure override falls back to the current directory. A localhost preview needs a public HTTPS override for scannable codes.
+
+The `soundcheck` flag enables the test menu and automatic Desk prompt on hosted builds. Set it to `false` to turn both off. Opening the single file offline keeps the regular stage available without pairing or tests.
+
 ## Traffic measurement
 
 Analytics stays off on the Encore test site. Only [Bloom in production](https://jjmata.github.io/bloom/) loads Google Analytics, and only after you allow analytics cookies. You can play without choosing or decline. Open **? → Reset cookie choice** to turn off measurement and choose again. The preference is stored in your browser.
@@ -97,7 +105,7 @@ Each event fires at most once per page load. In GA4 Explore, compare **Total use
 
 Bloom sends no audio, mic levels, song selections or lyrics to Analytics. It strips page query parameters and limits referrers to their origin. Keep enhanced measurement off in the web stream to avoid collecting link clicks and form interactions. [How Google uses data](https://policies.google.com/technologies/partner-sites).
 
-Downloads, local previews and forks skip the tag. If you move the public site, update the URL and cookie path in [src/analytics.js](src/analytics.js) and the GA4 web stream.
+Leave `analyticsSite` empty to disable measurement. Only the configured HTTPS site directory (including the trailing slash) or its index file can load the tag. The cookie path follows this directory. Check the measurement ID in [src/analytics.js](src/analytics.js) and the GA4 web stream before enabling analytics on a different site.
 
 ## Controls
 
@@ -144,6 +152,8 @@ node scripts/test-jump.mjs
 Hosted screen sharing needs [phone/](phone/). Videowall uses [camera/](camera/) and the shared code in [phone/](phone/). The [PeerJS 1.5.5 browser build](phone/peerjs-1.5.5.min.js) comes from the peerjs npm package, distributed under the [MIT license](phone/peerjs-LICENSE.txt). The main stage loads this library only when pairing is requested.
 
 Commit the source and rebuilt HTML together. To try an older version, select a commit in the [game file history](https://github.com/jjmata/encore-dev/commits/main/index.html) and download its raw `index.html`.
+
+The standalone build includes [qrcode-generator 2.0.4](src/vendor/qrcode.js) by Kazuhiko Arase. Its MIT license is included with the code.
 
 ## License
 

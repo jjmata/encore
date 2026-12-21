@@ -7,6 +7,7 @@
 <meta name="theme-color" content="#08060c">
 <meta name="description" content="Sing on a flower-covered stage in Encore, a karaoke game for desktop and VR.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%22-22%20-22%2044%2044%22%3E%3Crect%20x=%22-22%22%20y=%22-22%22%20width=%2244%22%20height=%2244%22%20rx=%2210%22%20fill=%22%23110d18%22/%3E%3Cpath%20fill=%22%23ffc5de%22%20stroke=%22none%22%20d=%22M0-16C1.6-5.7%203.6-2%2012%200%203.6%202%201.6%205.7%200%2016-1.6%205.7-3.6%202-12%200-3.6-2-1.6-5.7%200-16Z%22/%3E%20%3Cpath%20fill=%22none%22%20stroke=%22%23ffc5de%22%20stroke-width=%221.7%22%20stroke-linecap=%22round%22%20d=%22M-19%200h4M15%200h4M-13-13l6%206M7%207l6%206M-13%2013l6-6M7-7l6-6M-7-17l2%205M5%2012l2%205M7-17l-2%205M-5%2012l-2%205M-17-7l5%202M12%205l5%202M-17%207l5-2M12-5l5-2%22/%3E%3C/svg%3E">
+<script src="config.js"></script>
 <link rel="stylesheet" href="encore.css">
 </head>
 <body>
@@ -157,7 +158,7 @@
   </div>
   <div id="phoneControls" class="pairControls">
    <div id="phoneDisplay" class="pairDisplay">
-    <img id="phoneQr" hidden data-url="https://jjmata.github.io/encore-dev/phone/" alt="Scan to open Encore’s phone pairing page" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAUgAAAFIAQAAAAAab1qeAAAB2ElEQVR42u2aMZYkMQhDpX1z/ytrAwH2ZIUnVSVd3a3oPzACTOHj8w9RRhlllFGe5wcA6HdRhAiBwHkBoPDc8IRM1UBNtlBqeIfnQkkSAEUQfoXuf0LpSUkIEEDHJEPpT0pBUMcjBIXS2/lZ5OhCVOVIonCYhud3nhOSFEXN553y4fmZp875CRyk9z/h+e2hDZEoNtmJTIG2oYz/XCnLagoCwarvKgsqkw6lTb4TDlBWzJat9++Kn18q67zsAsQraFG/h9Iq3+XuyJ8CJlrVZMPzs1LtQVkVaeYh6OM0lDb1vc7MTnidiq9p5cPze76zydLZzsr9gRxKa6UoW0+CjbLO0VBa5/tMlzwC7V7zNJ7huemPZoas+Wa4p18Kz1V/5HR3DarOnawYDaWtX9KV5yyO5hpKL/sjQm3hNSPQ08yH59IvSWA3nKoJCGtaX2Eanpv+iPZIgsSe0Nl8Eqnv2/hUl53acFBkd569RgrPrf8crm4yOd1m/NLb/ZAzmjfErkfJ97f7IZjD8rpoo1Da74uJuckwa826c5N+81lZd2vo2ZLqgkMovd8PMT3vPqq0E9kfLev7LI3xa4p8Zp/huVOSZB+hunZxNvqZhzz6z1CKMsooo/ys/A9vK+yc4vczIAAAAABJRU5ErkJggg==" class="pairQr">
+    <img id="phoneQr" hidden alt="Scan to open Encore’s phone pairing page" class="pairQr">
     <div id="phoneArt" class="pairArt" aria-hidden="true"><svg><use href="#encoreMark"/></svg></div>
     <div id="phoneDigits" class="pairDigits" hidden>
      <div id="phoneCaption" class="pairCaption"></div>
@@ -189,7 +190,7 @@
   </div>
   <div id="cameraControls" class="pairControls">
    <div id="cameraDisplay" class="pairDisplay">
-    <img id="cameraQr" hidden data-url="https://jjmata.github.io/encore-dev/camera/" alt="Scan to open Encore’s stage camera" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAUgAAAFIAQAAAAAab1qeAAAB3UlEQVR42u2awY4kMQhD7dH+/y97DgYqcwvZq6ulVquL0xNgcELh8vlBIhOZyEQm8nv+AQD9WxQhAgIhipo34bnhCZmqmqYgCKL6TXiueIJmSsBJ6VTV9yY8nyIFEKoM7WoPpXV+VpYKAl35hKhQeuQ55CxIAEX/qVDa8+SXodU863OUfHjePH9rutW9MKbe/y8/BYGa3skaogw9PO/neeFsoxRpkG6nmZce9L06Z1Oc0qdo3OF53z8tQiM+vXYW1+yb+0jBC5HneMnLkb71KJTuIwmAFAnQGUtnaalTKC0jJdQcXxokgyXIlqlQ2sxLKiOkliIC1ClR4bnKz2qVFECyyt161BUfStf5KQNFWyBseznz5+O+ycOto3gMoWMzhedK3yGJbYbgjx/K1Psu0qVOT6El7hh5yvy5z08PTKJ3y/ly80y978+PnJfum63uqgab/X0fWafEPvMQeYz3zLz0dN5BaZwR1zrb/wzP5fyJMj9Ux/Dlg2gW+vB8uB/S06Y1nqcyhefD/ZBehtS+J45D+PDc3w/B2POwM199IH7yWyTFrnEP89IIfSit74dUcVOdlOJ3KSw89/dDptprjG9fOTxX/tLoOw9513e5Ifn5eD8klBKZyEQm8vb5BXd++Jq6yO+OAAAAAElFTkSuQmCC" class="pairQr">
+    <img id="cameraQr" hidden alt="Scan to open Encore’s stage camera" class="pairQr">
     <div id="cameraArt" class="pairArt" aria-hidden="true"><svg><use href="#encoreMark"/></svg></div>
     <div id="cameraDigits" class="pairDigits" hidden>
      <div id="cameraCaption" class="pairCaption"></div>
@@ -262,6 +263,7 @@
 </dialog>
 </main>
 <script src="analytics.js"></script>
+<script src="vendor/qrcode.js"></script>
 <script src="lab.js"></script><script src="mirror.js"></script><script src="monitor.js"></script><script src="phone.js"></script><script src="tab.js"></script>
 <script src="camera.js"></script><script src="rig.js"></script><script src="scene.js"></script><script src="wall.js"></script><script src="ambience.js"></script><script src="desk.js"></script><script src="rhythm.js"></script><script src="jump.js"></script><script src="xr-mixer.js"></script><script src="walk.js"></script>
 </body>

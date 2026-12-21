@@ -23,7 +23,7 @@ function inlineScript(_, name) {
 const html = source('index.html')
   .replace('<link rel="stylesheet" href="encore.css">', () =>
     '<style>' + source('encore.css') + '</style>')
-  .replace(/<script src="([\w-]+\.js)"><\/script>/g, inlineScript)
+  .replace(/<script src="((?:vendor\/)?[\w-]+\.js)"><\/script>/g, inlineScript)
 
 assert.ok(html.includes('<style>'), 'Missing stylesheet')
 assert.ok(!/<script\b[^>]*\bsrc=/.test(html), 'Unbundled script')

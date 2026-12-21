@@ -6,6 +6,34 @@
   const $ = id => document.getElementById(id);
   const lyrics = window.EncoreMonitor, wall = window.EncoreCamera;
 
+  function pairingBase() {
+    const here = new URL('./', location.href);
+    const override = window.EncoreConfig?.baseUrl?.trim();
+    if (!override) return here;
+    try {
+      const url = new URL(override, here);
+      if (url.protocol !== 'https:' || url.username || url.password) return here;
+      url.search = url.hash = '';
+      url.pathname = url.pathname.replace(/\/index\.html$/, '/');
+      if (!url.pathname.endsWith('/')) url.pathname += '/';
+      return url;
+    } catch { return here }
+  }
+  const base = pairingBase();
+
+  function renderCode(img, address) {
+    // A phone would resolve a loopback link to itself. Keep the manual link
+    // available for local previews and when a URL exceeds QR capacity.
+    if (address.protocol !== 'https:' || ['localhost','127.0.0.1','[::1]'].includes(address.hostname)) return false;
+    try {
+      const code = window.qrcode(0, 'Q');
+      code.addData(address.href);
+      code.make();
+      img.src = code.createDataURL(8, 32);
+      return true;
+    } catch { return false }
+  }
+
   function setup(monitor, role) {
     const camera = role === 'camera';
     const el = part => $(role + part);
@@ -16,9 +44,8 @@
     const hint = $(camera ? 'cameraScanHint' : 'scanHint');
     const start = camera ? 'Get camera code' : 'Get pairing code';
     const instruction = camera ? 'Start camera' : 'Share screen';
-    const address = new URL(role + '/', location.href);
-    // On a different host show that host's link instead of a mismatched QR.
-    const qr = el('Qr'), canScan = qr.dataset?.url === address.href;
+    const address = new URL(role + '/', base);
+    const qr = el('Qr'), canScan = renderCode(qr, address);
     target.href = address.href;
     target.textContent = address.host + address.pathname;
     tab.hidden = false;

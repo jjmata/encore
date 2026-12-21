@@ -6,15 +6,15 @@ import { Script } from 'node:vm'
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8')
 const source = readFileSync(new URL('../src/analytics.js', import.meta.url), 'utf8')
 const script = new Script(source)
-const site = 'https://jjmata.github.io/bloom/'
+const site = 'https://music.example.org/stages/live/'
 assert.equal(html.split(source).length, 2)
 
-function visit({url = site, ua = '', touches = 0, choice = 'usage', blocked = false} = {}) {
+function visit({url = site, analyticsSite = site, ua = '', touches = 0, choice = 'usage', blocked = false} = {}) {
   const elements = {}, tags = [], listeners = {}
   const window = {
     addEventListener(name, listener) { listeners[name] = listener },
     navigator: {userAgent: ua, maxTouchPoints: touches},
-    URL, location: new URL(url),
+    EncoreConfig: {analyticsSite}, URL, location: new URL(url),
     document: {
       referrer: 'https://source.example/path?private',
       getElementById(id) {
@@ -35,6 +35,7 @@ function visit({url = site, ua = '', touches = 0, choice = 'usage', blocked = fa
   return {window, elements, tags, listeners}
 }
 
+assert.equal(visit({analyticsSite:''}).tags.length, 0, 'analytics are off by default')
 for (const url of ['file:///tmp/Encore.html', 'https://fork.github.io/bloom/',
     'https://jjmata.github.io/encore-dev/', 'https://jjmata.github.io/encore-dev/index.html?test=phone',
     'http://localhost:8080/bloom/', site + 'src/', site + '../other/']) {
@@ -59,6 +60,7 @@ for (const [ua, device, touches] of [
   const config = window.dataLayer.find(([command]) => command === 'config')[2]
   assert.equal(config.send_page_view, false)
   assert.equal(config.page_location, site)
+  assert.equal(config.cookie_path, '/stages/live/')
   assert.equal(config.page_referrer, 'https://source.example')
   for (let i = 0; i < 3; i++) {
     window.EncoreStats.micEnabled()

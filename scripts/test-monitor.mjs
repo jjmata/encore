@@ -7,7 +7,7 @@ const scripts = ['lab.js','mirror.js','monitor.js','phone.js','tab.js','desk.js'
   const source = readFileSync(new URL('../src/' + filename, import.meta.url), 'utf8')
   return new Script(source.replace(/\bimport\(/g, 'loadModule('), {filename})
 })
-function load(test, mediaDevices, site = 'https://jjmata.github.io/encore-dev/') {
+function load(test, mediaDevices, site = 'https://preview.example.org/shows/', soundcheck = true) {
   const ui = {}, links = []
   const el = () => Object.assign(new EventTarget(), {
     classList: {toggle() {}}, append() {}, remove() {}, setAttribute() {}, querySelector: el,
@@ -19,7 +19,7 @@ function load(test, mediaDevices, site = 'https://jjmata.github.io/encore-dev/')
   for (const key of ['monitorTools', 'deskMirror', 'showPhone']) $(key).hidden = true
   const page = Object.assign(new EventTarget(), {
     clearTimeout, setTimeout, performance, URL, URLSearchParams, isSecureContext: true,
-    location: new URL(test ? site + '?test=' + test : site),
+    EncoreConfig: {soundcheck}, location: new URL(test ? site + '?test=' + test : site),
     document: {getElementById: $, createElement: el, querySelectorAll: () => []},
     navigator: {mediaDevices}, RTCPeerConnection: class {},
     async loadModule() {},
@@ -35,9 +35,9 @@ function load(test, mediaDevices, site = 'https://jjmata.github.io/encore-dev/')
   return {page, ui, monitor: page.EncoreMonitor, desk, links, get moves() { return moves }}
 }
 const never = {getDisplayMedia() { assert.fail('Unexpected capture') }}
-for (const site of ['file:///tmp/index.html','https://jjmata.github.io/bloom/']) {
+for (const [site, enabled] of [['file:///tmp/index.html', true], ['https://example.org/', false]]) {
   for (const name of ['share','nod','jump','phone']) {
-    const {page, ui} = load(name, never, site)
+    const {page, ui} = load(name, never, site, enabled)
     assert.equal(page.EncoreTests, undefined)
     assert(ui.monitorTools.hidden && ui.deskMirror.hidden)
   }
@@ -51,6 +51,7 @@ for (const name of ['frame','singer','timed','unknown','original','nod','jump','
   assert.equal(ui.deskMirror.hidden, test === 'phone')
 }
 assert.equal(load('phone', never, 'https://jjmata.github.io/encore-dev/index.html').page.EncoreTests.choice, 'phone')
+assert.equal(load('share', never, 'https://example.org/').page.EncoreTests.choice, 'share')
 const unsupported = load('share', {}).ui
 assert(unsupported.shareButton.hidden)
 assert.match(unsupported.shareStatus.textContent, /manual lyrics/)
