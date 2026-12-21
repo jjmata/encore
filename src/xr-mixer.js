@@ -138,7 +138,7 @@ G.createEncoreXRMixer=function(gl,sliders,apply){
   if(source!==controller){
    reset();controller=source;pressed=down;waitCenter=down||size>.28;
   }
-  if(down&&!pressed){
+  if(G.EncoreTests?.mixer&&down&&!pressed){
    anchor=anchor?null:place(head);
    direction=0;dirty=waitCenter=true;
   }

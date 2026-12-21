@@ -10,16 +10,16 @@ const scripts = ['lab.js','mirror.js','monitor.js','phone.js','tab.js','desk.js'
 function load(test, mediaDevices, site = 'https://preview.example.org/shows/', soundcheck = true) {
   const ui = {}, links = []
   const el = () => Object.assign(new EventTarget(), {
-    classList: {toggle() {}}, append() {}, remove() {}, setAttribute() {}, querySelector: el,
+    classList: {toggle() {}}, append() {}, remove() {}, setAttribute() {}, querySelector: el, querySelectorAll: () => [],
     showModal() { this.open = true },
     close() { this.open = false; this.dispatchEvent(new Event('close')) },
     async play() {}, pause() {}
   })
   const $ = id => ui[id] ||= el()
-  for (const key of ['monitorTools', 'deskMirror', 'showPhone']) $(key).hidden = true
+  for (const key of ['labBtn', 'monitorTools', 'deskMirror', 'showPhone', 'showCamera']) $(key).hidden = true
   const page = Object.assign(new EventTarget(), {
     clearTimeout, setTimeout, performance, URL, URLSearchParams, isSecureContext: true,
-    EncoreConfig: {soundcheck}, location: new URL(test ? site + '?test=' + test : site),
+    EncoreConfig: {soundcheck}, location: new URL(site + (test.startsWith('?') ? test : test ? '?test=' + test : '')),
     document: {getElementById: $, createElement: el, querySelectorAll: () => []},
     navigator: {mediaDevices}, RTCPeerConnection: class {},
     async loadModule() {},
@@ -36,22 +36,41 @@ function load(test, mediaDevices, site = 'https://preview.example.org/shows/', s
 }
 const never = {getDisplayMedia() { assert.fail('Unexpected capture') }}
 for (const [site, enabled] of [['file:///tmp/index.html', true], ['https://example.org/', false]]) {
-  for (const name of ['share','nod','jump','phone']) {
+  for (const name of ['?dev','share','nod','jump','phone','videowall','mixer','pa']) {
     const {page, ui} = load(name, never, site, enabled)
     assert.equal(page.EncoreTests, undefined)
     assert(ui.monitorTools.hidden && ui.deskMirror.hidden)
   }
 }
-for (const name of ['frame','singer','timed','unknown','original','nod','jump','phone']) {
-  const {page, ui, monitor} = load(name, never)
-  const test = name === 'phone' ? name : 'original'
-  assert.equal(page.EncoreTests.choice, test)
-  assert.equal(monitor.active, false)
-  assert.equal(ui.monitorTools.hidden, test === 'phone')
-  assert.equal(ui.deskMirror.hidden, test === 'phone')
+for (const name of ['', 'frame', 'singer', 'timed', 'unknown', 'nod', 'jump', 'dev', 'toString',
+    '?dev=0', '?dev=false', '?devil', '?stage=sunset&time=dusk', '?test=']) {
+  const {page, ui, monitor, desk} = load(name, never)
+  assert.equal(page.EncoreTests, undefined, name)
+  assert.equal(page.EncoreCamera, undefined)
+  assert(!monitor.active && ui.labBtn.hidden && ui.monitorTools.hidden && ui.deskMirror.hidden)
+  assert(ui.showCamera.hidden && !ui.showCamera.onclick && !ui.cameraAction)
+  desk.open()
+  assert(!ui.phoneView.hidden && ui.cameraView.hidden && ui.phoneAction.onclick)
 }
-assert.equal(load('phone', never, 'https://jjmata.github.io/encore-dev/index.html').page.EncoreTests.choice, 'phone')
-assert.equal(load('share', never, 'https://example.org/').page.EncoreTests.choice, 'share')
+for (const [name, choice] of [['?dev', 'dev'], ['?stage=sunset&dev', 'dev'], ['?dev=1', 'dev'],
+    ['?test=%76ideowall', 'videowall'], ['original', 'original'], ['pa', 'pa'], ['mixer', 'mixer'],
+    ['videowall', 'videowall'], ['phone', 'phone'], ['share', 'share']]) {
+  const {page, ui, monitor, desk} = load(name, never)
+  const dev = choice === 'dev', tab = choice === 'share'
+  assert.equal(page.EncoreTests.choice, choice)
+  assert.equal(ui.labBtn.hidden, false)
+  for (const flag of ['videowall', 'mixer', 'pa']) {
+    assert.equal(page.EncoreTests[flag], dev || choice === flag, name + ' ' + flag)
+  }
+  assert.equal(!!page.EncoreCamera?.phone, dev || choice === 'videowall')
+  assert.equal(ui.showCamera.hidden, !page.EncoreCamera)
+  assert.equal(monitor.active, tab)
+  assert.equal(ui.monitorTools.hidden, !dev && !tab)
+  assert.equal(ui.deskMirror.hidden, !dev && !tab)
+  desk.open()
+  assert.equal(ui.cameraView.hidden, choice !== 'videowall')
+  assert.equal(ui.phoneView.hidden, tab || choice === 'videowall')
+}
 const unsupported = load('share', {}).ui
 assert(unsupported.shareButton.hidden)
 assert.match(unsupported.shareStatus.textContent, /manual lyrics/)
@@ -118,7 +137,7 @@ for (const event of ['ended','button','failed','pagehide','exit']) {
 }
 
 // Each source yields to the other only after a deliberate stop.
-const main = load('', devices)
+const main = load('?dev', devices)
 assert(!main.desk.manualLyrics, 'sample lyrics leave venue selection available')
 const savedLyrics = 'One line\nAnother line'
 main.ui.cueText.value = savedLyrics

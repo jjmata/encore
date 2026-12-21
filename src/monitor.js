@@ -68,5 +68,5 @@
     return monitor;
   }
   window.EncoreMonitor = receiver('Phone');
-  window.EncoreCamera = receiver('Stage camera');
+  if (window.EncoreTests?.videowall) window.EncoreCamera = receiver('Stage camera');
 })();

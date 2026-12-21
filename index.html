@@ -11,7 +11,7 @@
 // Deployment settings. This block is also near the top of the standalone HTML.
 window.EncoreConfig = {
   baseUrl: '',        // Empty uses the current directory. Override with e.g. https://example.org/play/
-  soundcheck: true,   // Show the test menu and open the Desk on hosted dev builds.
+  soundcheck: true,   // Allow ?dev and recognized ?test= links on hosted pages.
   analyticsSite: ''   // Off by default. Only an exact, explicitly configured site may ask for consent.
 };
 
@@ -408,13 +408,17 @@ dd{margin:0;text-align:right;color:var(--pink)}
 <div id="msg" role="status" hidden></div>
 <dialog id="testMenu" aria-labelledby="testTitle">
  <header class="row"><h2 id="testTitle">Soundcheck</h2><button class="disc" id="labClose" aria-label="Close tests">×</button></header>
- <p>Switching tests reloads the stage and clears unsaved lyrics.</p>
+ <p>Switching tests reloads the stage, stops the mic and clears unsaved lyrics.</p>
  <nav aria-label="Encore tests">
-  <a id="try-original" href="?test=original"><strong>Original</strong><span>Current stage, PA and lyrics. Start here for comparison.</span></a>
+  <a id="try-dev" href="?dev"><strong>All experiments</strong><span>Try every feature together. Phone setup opens after three seconds.</span></a>
+  <a id="try-original" href="?test=original"><strong>Original</strong><span>Compare with the public stage and its usual mic sound.</span></a>
+  <a id="try-videowall" href="?test=videowall"><strong>Videowall</strong><span>Put a second phone’s camera on the big screen.</span></a>
+  <a id="try-mixer" href="?test=mixer"><strong>VR mixer</strong><span>Click the right stick in VR to adjust your mic.</span></a>
+  <a id="try-pa" href="?test=pa"><strong>PA</strong><span>Try a faster vocal response and a 6 ms first reflection.</span></a>
   <a id="try-phone" href="?test=phone"><strong>Mirror phone</strong><span>Pair with Safari on iOS 27 or later. Read lyrics on the phone clipped below the mic.</span></a>
   <a id="try-share" href="?test=share"><strong>Tab mirror</strong><span>Start at the mic with a dedicated screen for Spotify or another tab.</span></a>
+  <a href="?"><strong>Leave Soundcheck</strong><span>Return to the public game.</span></a>
  </nav>
- <p>The mic starts automatically in VR. Push the right stick up for Sunset or down for Bloom. Click it to adjust the mix. Squeeze the left grip to change mic height and the right grip to mute or unmute. Green means live and red means muted.</p>
 </dialog>
 <dialog id="desk" aria-labelledby="deskTitle">
  <header class="row">
@@ -484,7 +488,7 @@ dd{margin:0;text-align:right;color:var(--pink)}
    <div id="phoneLive" hidden>
     <h3>Your phone is on stage</h3>
     <p>Open lyrics in your music app. Leave Safari running and your phone unlocked.</p>
-    <p>Use the left grip to adjust the phone height. To put yourself on the big screen, pair a second device in <strong>Videowall</strong>.</p>
+    <p>Use the left grip to adjust the phone height.<span data-test="videowall" hidden> To put yourself on the big screen, pair a second device in <strong>Videowall</strong>.</span></p>
     <p id="phoneMicNote">The mic starts when you enter VR or select Go to mic. Exiting VR ends sharing.</p>
    </div>
   </div>
@@ -550,11 +554,11 @@ dd{margin:0;text-align:right;color:var(--pink)}
  <input id="level" type="range" min="0" max="100" value="62">
  <label for="echo" class="row">Arena echo <output id="echoVal">36%</output></label>
  <input id="echo" type="range" min="0" max="100" value="36">
- <label for="echoDelay" class="row">Echo delay <output id="echoDelayVal">6 ms</output></label>
- <input id="echoDelay" type="range" min="0" max="22" step="1" value="6" aria-describedby="echoHint">
+ <label for="echoDelay" class="row">Echo delay <output id="echoDelayVal">22 ms</output></label>
+ <input id="echoDelay" type="range" min="0" max="22" step="1" value="22" aria-describedby="echoHint">
  <p id="echoHint">Time to the first reflection. Set to 0 for direct voice only. Your device may still add delay.</p>
  <p id="micState" role="status">The mic starts when you enter VR or step on stage.</p>
- <p class="xrMic">In VR, click the right stick to open or close the mixer. Move it up or down to select a slider and sideways to adjust it. The right grip mutes and the left grip changes height.</p>
+ <p class="xrMic" data-test="mixer" hidden>In VR, click the right stick to open or close the mixer. Move it up or down to select a slider and sideways to adjust it. The right grip mutes and the left grip changes height.</p>
 </dialog>
 <dialog id="manual">
  <div class="row"><h2>Stage controls</h2><button id="close" aria-label="Close" class="disc">×</button></div>
@@ -568,7 +572,7 @@ dd{margin:0;text-align:right;color:var(--pink)}
  <p id="mirrorReport" hidden></p>
  <p id="cameraReport" hidden></p>
  <p id="monitorHelp" hidden></p>
- <dl><dt>Left stick</dt><dd>Walk</dd><dt>Click right stick</dt><dd>Open or close mic mixer</dd><dt>In the mixer</dt><dd>Up / down to select, left / right to adjust</dd><dt>Right stick sideways</dt><dd>Turn 30°</dd><dt>Right stick up / down</dt><dd>Sunset / Bloom, or scroll your lyrics when displayed</dd><dt>Left trigger</dt><dd>Mic / runway</dd><dt>Right trigger</dt><dd>Change lighting</dd><dt>Left grip</dt><dd>Cycle five mic heights</dd><dt>Right grip</dt><dd>Mute or unmute mic</dd></dl>
+ <dl><dt>Left stick</dt><dd>Walk</dd><dt data-test="mixer" hidden>Click right stick</dt><dd data-test="mixer" hidden>Open or close mic mixer</dd><dt data-test="mixer" hidden>In the mixer</dt><dd data-test="mixer" hidden>Up / down to select, left / right to adjust</dd><dt>Right stick sideways</dt><dd>Turn 30°</dd><dt>Right stick up / down</dt><dd>Sunset / Bloom, or scroll your lyrics when displayed</dd><dt>Left trigger</dt><dd>Mic / runway</dd><dt>Right trigger</dt><dd>Change lighting</dd><dt>Left grip</dt><dd>Cycle five mic heights</dd><dt>Right grip</dt><dd>Mute or unmute mic</dd></dl>
  </section>
  <p>Select <strong>On stage</strong> for the microphone or <strong>Runway</strong> to walk out into the crowd. Both start the mic automatically.</p>
  <dl>
@@ -3034,21 +3038,38 @@ var qrcode = function() {
 
 </script>
 <script>
-// Each soundcheck starts from a fresh page. No experiment carries into the next.
+// Only an explicit URL opts this page into Soundcheck. Nothing is persisted.
 (() => {
   'use strict';
   if (!window.EncoreConfig?.soundcheck || !['http:', 'https:'].includes(location.protocol)) return;
+  const query = new URLSearchParams(location.search);
+  const dev = ['', '1', 'true'].includes(query.get('dev'));
+  const choice = dev ? 'dev' : query.get('test');
+  if (!dev && !['original', 'phone', 'share', 'videowall', 'mixer', 'pa'].includes(choice)) return;
+
   const $ = id => document.getElementById(id);
   const menu = $('testMenu');
-  const requested = new URLSearchParams(location.search).get('test');
-  const choice = ['share', 'phone'].includes(requested) ? requested : 'original';
-  window.EncoreTests = {
-    choice, phone: choice === 'phone', share: choice === 'share',
+  const tests = window.EncoreTests = {
+    choice, dev,
+    videowall: dev || choice === 'videowall',
+    mixer: dev || choice === 'mixer',
+    pa: dev || choice === 'pa',
+    // The dedicated shortcuts change the starting view. In dev both sources
+    // are available, so the user can choose one without reloading.
+    phone: choice === 'phone', share: choice === 'share',
     get shown() { return menu.open; }
   };
+  for (const el of document.querySelectorAll('[data-test]')) el.hidden = !tests[el.dataset.test];
+
+  // Keep the requested stage and lighting when comparing versions.
+  for (const item of menu.querySelectorAll('a')) {
+    const url = new URL(item.href);
+    for (const key of ['stage', 'time']) if (query.has(key)) url.searchParams.set(key, query.get(key));
+    item.href = url.href;
+  }
   const link = $('try-' + choice);
   link.setAttribute('aria-current','page');
-  $('testName').textContent = choice === 'original' ? 'Tests' : link.querySelector('strong').textContent;
+  $('testName').textContent = dev ? 'Dev' : link.querySelector('strong').textContent;
   $('labBtn').hidden = false;
   $('labBtn').onclick = () => { menu.showModal(); link.focus(); };
   $('labClose').onclick = () => menu.close();
@@ -3360,7 +3381,7 @@ window.createMirrorFeed = function(config) {
     return monitor;
   }
   window.EncoreMonitor = receiver('Phone');
-  window.EncoreCamera = receiver('Stage camera');
+  if (window.EncoreTests?.videowall) window.EncoreCamera = receiver('Stage camera');
 })();
 
 </script><script>
@@ -3448,7 +3469,7 @@ window.createMirrorFeed = function(config) {
       el('Live').hidden = !live;
       el('View').classList.toggle('connected', live);
       tab.classList.toggle('phoneLive', live);
-      $('deskBtn').classList.toggle('phoneLive', wall.live || (lyrics.live && lyrics.owner === lyrics.phone));
+      $('deskBtn').classList.toggle('phoneLive', wall?.live || (lyrics.live && lyrics.owner === lyrics.phone));
       button.classList.toggle('push', !live && !pairing);
       monitor.syncTabs?.();
     }
@@ -3506,7 +3527,7 @@ window.createMirrorFeed = function(config) {
     reset();
   }
   setup(lyrics, 'phone');
-  setup(wall, 'camera');
+  if (wall) setup(wall, 'camera');
 })();
 
 </script><script>
@@ -3514,7 +3535,7 @@ window.createMirrorFeed = function(config) {
 (() => {
   'use strict';
   const tests = window.EncoreTests;
-  if (!tests || tests.phone) return;
+  if (!tests?.dev && !tests?.share) return;
   const $ = id => document.getElementById(id);
   const monitor = window.EncoreMonitor, devices = navigator.mediaDevices;
   const tools = $('monitorTools'), button = $('shareButton'), deskButton = $('deskMirror');
@@ -3567,7 +3588,7 @@ window.createMirrorFeed = function(config) {
   }
   if (!supported) {
     button.hidden = true;
-    reset('This browser cannot share a tab or window with Encore. Choose Original in Tests to use manual lyrics.');
+    reset('This browser cannot share a tab or window with Encore. Choose Original in Soundcheck to use manual lyrics.');
     return;
   }
   tools.addEventListener('keydown', e => {
@@ -5853,25 +5874,33 @@ window.createEncoreWall = function(gl) {
    }
    const mono=gain(1.5);mono.channelCount=1;mono.channelCountMode='explicit';
    const lo=eq('lowshelf',170),hi=eq('highshelf',5700);
-   // Measure loudness on a parallel branch. Only the gain control is
-   // smoothed, so the singer never waits for a compressor look-ahead buffer.
-   const rectifier=ac.createWaveShaper(),control=ac.createWaveShaper();
-   const magnitude=new Float32Array(4097),reduction=new Float32Array(4097);
-   const makeup=2.8,compressed=gain(makeup);
-   for(let i=0;i<magnitude.length;i++){
-     const a=magnitude[i]=Math.abs(i/2048-1);
-     reduction[i]=makeup*((1+(a/.05)**4)**((1/3.5-1)/4)-1);
-   }
-   rectifier.curve=magnitude;control.curve=reduction;
    const distance=gain(0),send=gain(0),sum=gain(1),master=gain(0);
    const vocal=input.connect(mono).connect(eq('highpass',78,0,-2.5)).connect(eq('peaking',285,-2.2,1.05))
      .connect(eq('peaking',3050,2.65,.8));
-   vocal.connect(rectifier).connect(eq('lowpass',18,0,-6)).connect(control).connect(compressed.gain);
-   vocal.connect(compressed).connect(lo).connect(hi).connect(distance);
+   // Apply dynamics before distance so stepping away still lowers the volume.
+   let dynamics;
+   if(window.EncoreTests?.pa){
+     // Measure loudness in parallel to avoid compressor look-ahead on the vocal.
+     const rectifier=ac.createWaveShaper(),control=ac.createWaveShaper();
+     const magnitude=new Float32Array(4097),reduction=new Float32Array(4097);
+     const makeup=2.8;
+     for(let i=0;i<magnitude.length;i++){
+       const a=magnitude[i]=Math.abs(i/2048-1);
+       reduction[i]=makeup*((1+(a/.05)**4)**((1/3.5-1)/4)-1);
+     }
+     rectifier.curve=magnitude;control.curve=reduction;
+     dynamics=gain(makeup);
+     vocal.connect(rectifier).connect(eq('lowpass',18,0,-6)).connect(control).connect(dynamics.gain);
+   }else{
+     dynamics=ac.createDynamicsCompressor();
+     dynamics.threshold.value=-25;dynamics.knee.value=13;dynamics.ratio.value=3.5;
+     dynamics.attack.value=.004;dynamics.release.value=.145;
+   }
+   vocal.connect(dynamics).connect(lo).connect(hi).connect(distance);
    distance.connect(sum);
    const roomInput=distance.connect(eq('highpass',175,0,-3)).connect(eq('lowpass',5300,0,-3));
    send.connect(sum);
-   // Bounded, near-linear soft knee for unexpected peaks. No delay on the direct path.
+   // Bounded, near-linear soft knee for unexpected peaks.
    const ceiling=ac.createWaveShaper(),curve=new Float32Array(4097);
    for(let i=0;i<curve.length;i++){
      const x=i/2048-1,a=Math.abs(x);
@@ -6009,6 +6038,7 @@ window.createEncoreWall = function(gl) {
   const monitor=G.EncoreMonitor,camera=G.EncoreCamera;
   const modes={phoneView:'showPhone',cameraView:'showCamera',listenView:'showMusic',lyricView:'showCues'};
   let mode=$('showPhone').hidden?'listenView':'phoneView';
+  if(G.EncoreTests?.choice==='videowall'&&!$('showCamera').hidden)mode='cameraView';
   let lines=demo.slice(),i=0,card=null,here=false,renderer=null,frame=null;
   function cuesEnabled(){return !monitor?.active&&on.checked&&lines.length>0}
   function updateBar(){
@@ -6117,7 +6147,7 @@ window.createEncoreWall = function(gl) {
   window.addEventListener('pagehide',eject);
   $('loadPlayer').onclick=load;
   link.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();load()}});
-  for(const [id,button] of Object.entries(modes))$(button).onclick=()=>switchMode(id);
+  for(const [id,button] of Object.entries(modes))if(!$(button).hidden)$(button).onclick=()=>switchMode(id);
   $('toMic').onclick=()=>{
    goingToMic=true;
    close();go(true);
@@ -6470,7 +6500,7 @@ G.createEncoreXRMixer=function(gl,sliders,apply){
   if(source!==controller){
    reset();controller=source;pressed=down;waitCenter=down||size>.28;
   }
-  if(down&&!pressed){
+  if(G.EncoreTests?.mixer&&down&&!pressed){
    anchor=anchor?null:place(head);
    direction=0;dirty=waitCenter=true;
   }
@@ -6538,6 +6568,8 @@ function stop(){
 // Entering the stage or VR starts a single mic. The mixer only adjusts it.
 const mix=$('mix'),micButton=$('voice'),muteButton=$('micMute'),level=$('level'),echo=$('echo');
 const echoDelay=$('echoDelay');
+const tests=window.EncoreTests;
+if(tests?.pa)echoDelay.value='6';
 const xrMixer=createEncoreXRMixer(gl,[level,echo,echoDelay],setMix);
 let mixStatus='Mic off';
 const micState=$('micState'),range=$('micRange'),readout=$('micDistance');
@@ -6839,7 +6871,7 @@ function update(now){
  pageFrame=requestAnimationFrame(update);
  if(monitor?.live&&!document.hidden)monitor.tick?.();
  if(camera?.live&&!document.hidden)camera.tick();
- if(!alive||document.hidden||box.open||desk.shown||window.EncoreTests?.shown){last=now;return}
+ if(!alive||document.hidden||box.open||desk.shown||tests?.shown){last=now;return}
  const dt=clamp((now-last)*.001,.0001,.083);last=now;
  const held=code=>Number(keys.has(code));
  const dx=held('ArrowRight')-held('ArrowLeft'),dy=held('ArrowUp')-held('ArrowDown');
@@ -6935,7 +6967,7 @@ if(venueButton)venueButton.onclick=toggleVenue;
 viewButtons.forEach((b,n)=>b.onclick=()=>choose(n,true));
 lights.forEach((b,i)=>b.onclick=()=>cue(i));
 window.addEventListener('keydown',e=>{
- if(e.metaKey||e.ctrlKey||e.altKey||session||desk.shown||window.EncoreTests?.shown)return;
+ if(e.metaKey||e.ctrlKey||e.altKey||session||desk.shown||tests?.shown)return;
  if(!mix.open&&!box.open&&!e.repeat){
   if(e.code==='KeyB'){e.preventDefault();desk.open();return}
   if(e.code==='KeyT'){e.preventDefault();toggleVenue();return}
@@ -6974,18 +7006,18 @@ window.addEventListener('resize',()=>{if(!session)layout()});
 canvas.onwebglcontextlost=e=>{e.preventDefault();wall=null;if(voice||waiting)micOff();alive=false;fatal('Restoring stage lighting…')};
 canvas.onwebglcontextrestored=()=>{scene=createEncore(gl,images);scene.setVenue(venue,dusk);desk.restore();xrMixer.restore();alive=dirty=true;$('loading').hidden=true};
 setVenue(query.get('stage')==='sunset'?'sunset':'bloom');
-layout();choose(venue==='sunset'||monitor?.active||window.EncoreTests?.phone?1:0);$('loading').hidden=true;
+layout();choose(venue==='sunset'||monitor?.active||tests?.phone?1:0);$('loading').hidden=true;
 pageFrame=requestAnimationFrame(update);
 // Let the stage appear first. A visitor who already started playing or
 // opened a control should never have a delayed dialog take over.
-if(window.EncoreTests&&!window.EncoreTests.share&&monitor?.phone){
+if(monitor?.phone&&(tests?.dev||tests?.phone||tests?.choice==='videowall')){
  const intro=new AbortController();
  const cancel=()=>{clearTimeout(timer);intro.abort()};
  const timer=setTimeout(()=>{
   cancel();
   if(!alive||document.hidden||busy||session||voice||waiting||monitor.active)return;
-  if(!desk.shown&&!box.open&&!mix.open&&!window.EncoreTests.shown)desk.open();
- },window.EncoreTests.phone?0:3000);
+  if(!desk.shown&&!box.open&&!mix.open&&!tests.shown)desk.open();
+ },tests.dev?3000:0);
  for(const event of ['pointerdown','keydown','click','pagehide']){
   window.addEventListener(event,cancel,{capture:true,signal:intro.signal});
  }

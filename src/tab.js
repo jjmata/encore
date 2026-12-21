@@ -2,7 +2,7 @@
 (() => {
   'use strict';
   const tests = window.EncoreTests;
-  if (!tests || tests.phone) return;
+  if (!tests?.dev && !tests?.share) return;
   const $ = id => document.getElementById(id);
   const monitor = window.EncoreMonitor, devices = navigator.mediaDevices;
   const tools = $('monitorTools'), button = $('shareButton'), deskButton = $('deskMirror');
@@ -55,7 +55,7 @@
   }
   if (!supported) {
     button.hidden = true;
-    reset('This browser cannot share a tab or window with Encore. Choose Original in Tests to use manual lyrics.');
+    reset('This browser cannot share a tab or window with Encore. Choose Original in Soundcheck to use manual lyrics.');
     return;
   }
   tools.addEventListener('keydown', e => {

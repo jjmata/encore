@@ -257,25 +257,33 @@
    }
    const mono=gain(1.5);mono.channelCount=1;mono.channelCountMode='explicit';
    const lo=eq('lowshelf',170),hi=eq('highshelf',5700);
-   // Measure loudness on a parallel branch. Only the gain control is
-   // smoothed, so the singer never waits for a compressor look-ahead buffer.
-   const rectifier=ac.createWaveShaper(),control=ac.createWaveShaper();
-   const magnitude=new Float32Array(4097),reduction=new Float32Array(4097);
-   const makeup=2.8,compressed=gain(makeup);
-   for(let i=0;i<magnitude.length;i++){
-     const a=magnitude[i]=Math.abs(i/2048-1);
-     reduction[i]=makeup*((1+(a/.05)**4)**((1/3.5-1)/4)-1);
-   }
-   rectifier.curve=magnitude;control.curve=reduction;
    const distance=gain(0),send=gain(0),sum=gain(1),master=gain(0);
    const vocal=input.connect(mono).connect(eq('highpass',78,0,-2.5)).connect(eq('peaking',285,-2.2,1.05))
      .connect(eq('peaking',3050,2.65,.8));
-   vocal.connect(rectifier).connect(eq('lowpass',18,0,-6)).connect(control).connect(compressed.gain);
-   vocal.connect(compressed).connect(lo).connect(hi).connect(distance);
+   // Apply dynamics before distance so stepping away still lowers the volume.
+   let dynamics;
+   if(window.EncoreTests?.pa){
+     // Measure loudness in parallel to avoid compressor look-ahead on the vocal.
+     const rectifier=ac.createWaveShaper(),control=ac.createWaveShaper();
+     const magnitude=new Float32Array(4097),reduction=new Float32Array(4097);
+     const makeup=2.8;
+     for(let i=0;i<magnitude.length;i++){
+       const a=magnitude[i]=Math.abs(i/2048-1);
+       reduction[i]=makeup*((1+(a/.05)**4)**((1/3.5-1)/4)-1);
+     }
+     rectifier.curve=magnitude;control.curve=reduction;
+     dynamics=gain(makeup);
+     vocal.connect(rectifier).connect(eq('lowpass',18,0,-6)).connect(control).connect(dynamics.gain);
+   }else{
+     dynamics=ac.createDynamicsCompressor();
+     dynamics.threshold.value=-25;dynamics.knee.value=13;dynamics.ratio.value=3.5;
+     dynamics.attack.value=.004;dynamics.release.value=.145;
+   }
+   vocal.connect(dynamics).connect(lo).connect(hi).connect(distance);
    distance.connect(sum);
    const roomInput=distance.connect(eq('highpass',175,0,-3)).connect(eq('lowpass',5300,0,-3));
    send.connect(sum);
-   // Bounded, near-linear soft knee for unexpected peaks. No delay on the direct path.
+   // Bounded, near-linear soft knee for unexpected peaks.
    const ceiling=ac.createWaveShaper(),curve=new Float32Array(4097);
    for(let i=0;i<curve.length;i++){
      const x=i/2048-1,a=Math.abs(x);

@@ -3,7 +3,7 @@ import { strict as assert } from 'node:assert'
 import { readFileSync } from 'node:fs'
 import { Script, createContext } from 'node:vm'
 
-const scripts = ['vendor/qrcode.js','mirror.js','monitor.js','phone.js','desk.js'].map(filename => {
+const scripts = ['vendor/qrcode.js','lab.js','mirror.js','monitor.js','phone.js','desk.js'].map(filename => {
   const source = readFileSync(new URL('../src/' + filename, import.meta.url), 'utf8')
   // Substitute the two module fetches only. The transport has its own paired-browser test.
   return new Script(source.replace(/\bimport\(/g,'loadModule('), {filename})
@@ -14,7 +14,7 @@ function stage(url = 'https://shows.example/', secure = true, baseUrl = '') {
   let now = 0, rejectUpload = false
   function element() {
     return Object.assign(new EventTarget(), {
-      classList: {toggle() {}}, setAttribute(name, value) { this[name] = value },
+      classList: {toggle() {}}, querySelectorAll: () => [], querySelector: element, setAttribute(name, value) { this[name] = value },
       showModal() { this.open = true },
       close() { this.open = false; this.dispatchEvent(new Event('close')) },
       append(child) { this.child = child }, replaceChildren() {}, remove() { this.removed = true },
@@ -30,7 +30,7 @@ function stage(url = 'https://shows.example/', secure = true, baseUrl = '') {
   $('showCamera').hidden = true
   $('mirrorReport').hidden = true
   const page = Object.assign(new EventTarget(), {
-    EncoreConfig: {baseUrl}, URL, location: new URL(url), isSecureContext: secure, navigator: {},
+    EncoreConfig: {baseUrl, soundcheck: true}, URL, URLSearchParams, location: new URL(url), isSecureContext: secure, navigator: {},
     performance: {now: () => now}, clearTimeout, setTimeout, RTCPeerConnection: class {},
     document: {getElementById: $, createElement: element, querySelectorAll: () => []},
     async loadModule(path) { imports.push(path) },
@@ -92,7 +92,7 @@ for (const [url, secure] of [['file:///tmp/index.html',true], ['http://example.o
 
 for (const [url, override, expected] of [
   ['https://shows.example/', '', 'https://shows.example/'],
-  ['https://jjmata.github.io/encore-dev/', '', 'https://jjmata.github.io/encore-dev/'],
+  ['https://jjmata.github.io/encore/?dev&stage=sunset', '', 'https://jjmata.github.io/encore/'],
   ['https://music.example.org/a/b/index.html?test=phone#private', '', 'https://music.example.org/a/b/'],
   ['https://preview.example/', 'https://shows.example:8443/karaoke', 'https://shows.example:8443/karaoke/'],
   ['https://preview.example/', '/test/music/', 'https://preview.example/test/music/'],
@@ -102,7 +102,9 @@ for (const [url, override, expected] of [
 ]) {
   const {ui, imports, links, desk, page} = stage(url, true, override)
   desk.open()
-  for (const role of ['phone','camera']) {
+  const dev = new URL(url).searchParams.has('dev')
+  assert.equal(ui.showCamera.hidden, !dev)
+  for (const role of dev ? ['phone', 'camera'] : ['phone']) {
     const href = expected + role + '/'
     assert.equal(ui[role+'Url'].href, href)
     const img = ui[role+'Qr']
@@ -123,12 +125,12 @@ for (const [url, override, expected] of [
 }
 
 {
-  const {ui} = stage('http://localhost:8080/')
+  const {ui} = stage('http://localhost:8080/?dev')
   assert(ui.phoneQr.hidden && ui.cameraQr.hidden && ui.scanHint.hidden && ui.cameraScanHint.hidden)
   assert.equal(ui.phoneUrl.href, 'http://localhost:8080/phone/')
 }
 for (const first of ['camera', 'phone']) {
-  const {ui, page, monitor, desk, links, draw, imports} = stage('https://jjmata.github.io/encore-dev/')
+  const {ui, page, monitor, desk, links, draw, imports} = stage('https://jjmata.github.io/encore/?dev')
   const wall = page.EncoreCamera
   desk.open()
   const inputs = {phone:monitor, camera:wall}
@@ -171,7 +173,7 @@ for (const first of ['camera', 'phone']) {
 }
 
 async function matchedStage() {
-  const s = stage('https://jjmata.github.io/encore-dev/')
+  const s = stage('https://jjmata.github.io/encore/')
   s.desk.open()
   await s.ui.phoneAction.onclick()
   const link = s.links.at(-1)
@@ -228,7 +230,7 @@ for (const action of ['cancel', 'exit', 'video']) {
   assert.doesNotMatch(ui.mirrorReport.textContent, /Private lyric|861\s?473|9264/)
 }
 
-const {ui, page, monitor, desk, links, imports, draw} = stage('https://jjmata.github.io/encore-dev/')
+const {ui, page, monitor, desk, links, imports, draw} = stage('https://jjmata.github.io/encore/')
 desk.open()
 ui.showCues.onclick()
 ui.cueText.value = 'First line\nSecond line'

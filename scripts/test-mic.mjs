@@ -3,7 +3,7 @@ import { strict as assert } from 'node:assert'
 import { readFileSync } from 'node:fs'
 import { Script, createContext } from 'node:vm'
 
-const scripts = ['camera.js', 'ambience.js', 'rhythm.js', 'jump.js', 'xr-mixer.js', 'walk.js'].map(filename =>
+const scripts = ['config.js', 'lab.js', 'camera.js', 'ambience.js', 'rhythm.js', 'jump.js', 'xr-mixer.js', 'walk.js'].map(filename =>
   new Script(readFileSync(new URL('../src/' + filename, import.meta.url), 'utf8'), {filename}))
 const target = fields => Object.assign(new EventTarget(), fields)
 const emit = (to, type, fields) => to.dispatchEvent(Object.assign(new Event(type), fields))
@@ -14,7 +14,7 @@ const sliders = Object.fromEntries([...markup.matchAll(/<input id="(\w+)" type="
   .map(([,id,attrs]) => [id, Object.fromEntries([...attrs.matchAll(/(min|max|step|value)="(\d+)"/g)]
     .map(([,key,value]) => [key,value]))]))
 
-async function enterVR({onStage = true, muted, monitor, camera, tests, denyXR, micError, waitForMic, delayTracking, desktop, lyrics, search = ''} = {}) {
+async function enterVR({onStage = true, muted, monitor, camera, denyXR, micError, waitForMic, delayTracking, desktop, lyrics, search = ''} = {}) {
   let now = 0, nextFrame, requests = 0, monitoring = false
   const rhythm = [], hops = [], venues = []
   const stats = {vrEntered: 0, micEnabled: 0, vrWithMic: 0}
@@ -46,16 +46,17 @@ async function enterVR({onStage = true, muted, monitor, camera, tests, denyXR, m
   }
   const ui = {}
   const page = target({
-    console, AbortController, URLSearchParams, location: {search}, innerWidth: 900, innerHeight: 600, devicePixelRatio: 1,
+    console, AbortController, URL, URLSearchParams, location: new URL('https://stage.example/game/' + search), innerWidth: 900, innerHeight: 600, devicePixelRatio: 1,
     performance: {now: () => now}, matchMedia: () => ({matches: false}),
     requestAnimationFrame() {}, cancelAnimationFrame() {},
     setTimeout(fn, ms) { timers.set(fn, now + ms); return fn },
     clearTimeout: fn => timers.delete(fn),
     document: target({
+      querySelectorAll: () => [],
       getElementById(id) {
         return ui[id] ||= target({...sliders[id], children: id==='views' ? Array.from({length:4},()=>target({setAttribute(){}})) : [],
           showModal() { this.open = true }, close() { this.open = false }, style: {}, firstElementChild: {style: {}},
-          getContext: () => gl, setAttribute() {}, querySelector() { return this.firstElementChild }})
+          getContext: () => gl, setAttribute() {}, querySelectorAll: () => [], querySelector() { return this.firstElementChild }})
       }
     }),
     navigator: {
@@ -102,7 +103,6 @@ async function enterVR({onStage = true, muted, monitor, camera, tests, denyXR, m
     page.EncoreCamera = camera
     page.createEncoreWall = () => camera.renderer
   }
-  if (tests) page.EncoreTests = tests
   page.window = page
   const context = createContext(page)
   for (const script of scripts) await script.runInContext(context)
@@ -255,7 +255,7 @@ assert.doesNotMatch(markup, /micToggle|micCut|Enable mic|Turn off mic/i)
 }
 for (const onStage of [false, true]) {
   const {ui, graph, requests, check, session} = await enterVR({onStage})
-  assert.deepEqual(graph.mix, [62, 36, 6])
+  assert.deepEqual(graph.mix, [62, 36, 22])
   for (const ms of [0, 1, 22, 6]) {
     ui.echoDelay.value = String(ms)
     ui.echoDelay.oninput()
@@ -371,11 +371,29 @@ function height(page, stepsBelowTop) {
   emit(session, 'end')
 }
 {
+  // A stick click on the public stage must never capture the next venue gesture.
+  for (const search of ['', '?test=original', '?test=pa', '?test=videowall', '?test=unknown']) {
+    const {session, draw, graph, venues} = await enterVR({search})
+    const stick = {pressed: false}, axes = [0, 0, 0, 0]
+    session.inputSources = [{handedness: 'right', gamepad: {mapping: 'xr-standard', buttons: [{}, {}, {}, stick], axes}}]
+    draw()
+    stick.pressed = true
+    draw()
+    stick.pressed = false
+    draw()
+    axes[3] = -1
+    draw()
+    assert.deepEqual(venues, ['bloom', 'sunset'], search)
+    assert.deepEqual(graph.mix, [62, 36, search === '?test=pa' ? 6 : 22])
+    emit(session, 'end')
+  }
+}
+{
   // Exercise the right stick with a paired phone, including the transition
   // between the mic mixer and regular stage controls.
   let stops = 0
   const monitor = {active:true, live:true, fit:{mount:'mic'}, stop() { stops++ }}
-  const {page, ui, session, draw, venues, view, visible, requests, check} = await enterVR({monitor})
+  const {page, ui, session, draw, venues, view, visible, requests, check} = await enterVR({monitor, search:'?test=mixer'})
   const click = {pressed:false}, axes = [0, 0, 0, 0]
   const pad = {handedness:'right', gamepad:{mapping:'xr-standard', buttons:[{}, {}, {}, click], axes}}
   session.inputSources = [pad]
@@ -431,7 +449,7 @@ function height(page, stepsBelowTop) {
 {
   // Simulate Quest stick input and check the values reaching the PA.
   const lyrics = []
-  const {page, ui, session, draw, view, graph, requests, check, visible, venues} = await enterVR({onStage: false, lyrics})
+  const {page, ui, session, draw, view, graph, requests, check, visible, venues} = await enterVR({onStage: false, lyrics, search: '?dev'})
   const stick = {pressed: false, value: 0}
   const axes = [0, 0, 0, 0]
   const pad = {handedness: 'right', gamepad: {mapping: 'xr-standard', buttons: [{}, {}, {}, stick], axes}}
@@ -749,8 +767,10 @@ for (const action of ['end', 'hidden', 'grip', 'visible-blurred']) {
 }
 {
   // Launching the stage can offer pairing, but cannot start capture or interrupt a player.
-  for (const scenario of ['idle', 'shortcut', 'click', 'manual', 'settings', 'hidden', 'unsupported', 'share', 'production']) {
-    const tests = scenario === 'production' ? undefined : {share: scenario === 'share', phone: scenario === 'shortcut'}
+  const launches = {production: '', shortcut: '?test=phone', camera: '?test=videowall',
+    share: '?test=share', original: '?test=original', mixer: '?test=mixer', pa: '?test=pa'}
+  for (const scenario of ['idle', 'click', 'manual', 'settings', 'hidden', 'unsupported', ...Object.keys(launches)]) {
+    const search = launches[scenario] ?? '?dev'
     const monitor = {phone: scenario !== 'unsupported'}
     const desktop = (page, ui, {advance, requests}) => {
       if (scenario === 'click') emit(page, 'pointerdown')
@@ -758,7 +778,7 @@ for (const action of ['end', 'hidden', 'grip', 'visible-blurred']) {
       if (scenario === 'settings') ui.voice.onclick()
       if (scenario === 'hidden') page.document.hidden = true
       advance(0)
-      const early = scenario === 'shortcut' || scenario === 'manual'
+      const early = ['shortcut', 'camera', 'manual'].includes(scenario)
       assert.equal(ui.deskOpens || 0, Number(early), scenario)
       advance(2999)
       assert.equal(ui.deskOpens || 0, Number(early), scenario)
@@ -769,9 +789,9 @@ for (const action of ['end', 'hidden', 'grip', 'visible-blurred']) {
       assert.equal(ui.deskOpens || 0, expected, 'no second prompt')
       assert.equal(requests(), 0, 'the pairing prompt never requests a mic')
     }
-    await enterVR({onStage:false, denyXR:true, tests, monitor, desktop})
+    await enterVR({onStage:false, denyXR:true, search, monitor, desktop})
   }
-  const {draw, session, ui} = await enterVR({onStage:false, tests:{}, monitor:{phone:{}}})
+  const {draw, session, ui} = await enterVR({onStage:false, search:'?dev', monitor:{phone:{}}})
   for (let i = 0; i < 190; i++) draw()
   assert(!ui.deskOpens, 'no pairing prompt after entering VR')
   emit(session, 'end')
@@ -882,7 +902,7 @@ for (const action of ['end', 'hidden', 'grip', 'visible-blurred']) {
       dispose(){events.push('released')}
     }
   }
-  const {session, visible, draw, requests, check} = await enterVR({monitor,camera})
+  const {session, visible, draw, requests, check} = await enterVR({monitor,camera,search:'?test=videowall'})
   assert.deepEqual(events.splice(0),['visible','lyrics','camera','upload'])
   marker.fail=true
   draw()

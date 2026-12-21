@@ -28,6 +28,8 @@ function stop(){
 // Entering the stage or VR starts a single mic. The mixer only adjusts it.
 const mix=$('mix'),micButton=$('voice'),muteButton=$('micMute'),level=$('level'),echo=$('echo');
 const echoDelay=$('echoDelay');
+const tests=window.EncoreTests;
+if(tests?.pa)echoDelay.value='6';
 const xrMixer=createEncoreXRMixer(gl,[level,echo,echoDelay],setMix);
 let mixStatus='Mic off';
 const micState=$('micState'),range=$('micRange'),readout=$('micDistance');
@@ -329,7 +331,7 @@ function update(now){
  pageFrame=requestAnimationFrame(update);
  if(monitor?.live&&!document.hidden)monitor.tick?.();
  if(camera?.live&&!document.hidden)camera.tick();
- if(!alive||document.hidden||box.open||desk.shown||window.EncoreTests?.shown){last=now;return}
+ if(!alive||document.hidden||box.open||desk.shown||tests?.shown){last=now;return}
  const dt=clamp((now-last)*.001,.0001,.083);last=now;
  const held=code=>Number(keys.has(code));
  const dx=held('ArrowRight')-held('ArrowLeft'),dy=held('ArrowUp')-held('ArrowDown');
@@ -425,7 +427,7 @@ if(venueButton)venueButton.onclick=toggleVenue;
 viewButtons.forEach((b,n)=>b.onclick=()=>choose(n,true));
 lights.forEach((b,i)=>b.onclick=()=>cue(i));
 window.addEventListener('keydown',e=>{
- if(e.metaKey||e.ctrlKey||e.altKey||session||desk.shown||window.EncoreTests?.shown)return;
+ if(e.metaKey||e.ctrlKey||e.altKey||session||desk.shown||tests?.shown)return;
  if(!mix.open&&!box.open&&!e.repeat){
   if(e.code==='KeyB'){e.preventDefault();desk.open();return}
   if(e.code==='KeyT'){e.preventDefault();toggleVenue();return}
@@ -464,18 +466,18 @@ window.addEventListener('resize',()=>{if(!session)layout()});
 canvas.onwebglcontextlost=e=>{e.preventDefault();wall=null;if(voice||waiting)micOff();alive=false;fatal('Restoring stage lighting…')};
 canvas.onwebglcontextrestored=()=>{scene=createEncore(gl,images);scene.setVenue(venue,dusk);desk.restore();xrMixer.restore();alive=dirty=true;$('loading').hidden=true};
 setVenue(query.get('stage')==='sunset'?'sunset':'bloom');
-layout();choose(venue==='sunset'||monitor?.active||window.EncoreTests?.phone?1:0);$('loading').hidden=true;
+layout();choose(venue==='sunset'||monitor?.active||tests?.phone?1:0);$('loading').hidden=true;
 pageFrame=requestAnimationFrame(update);
 // Let the stage appear first. A visitor who already started playing or
 // opened a control should never have a delayed dialog take over.
-if(window.EncoreTests&&!window.EncoreTests.share&&monitor?.phone){
+if(monitor?.phone&&(tests?.dev||tests?.phone||tests?.choice==='videowall')){
  const intro=new AbortController();
  const cancel=()=>{clearTimeout(timer);intro.abort()};
  const timer=setTimeout(()=>{
   cancel();
   if(!alive||document.hidden||busy||session||voice||waiting||monitor.active)return;
-  if(!desk.shown&&!box.open&&!mix.open&&!window.EncoreTests.shown)desk.open();
- },window.EncoreTests.phone?0:3000);
+  if(!desk.shown&&!box.open&&!mix.open&&!tests.shown)desk.open();
+ },tests.dev?3000:0);
  for(const event of ['pointerdown','keydown','click','pagehide']){
   window.addEventListener(event,cancel,{capture:true,signal:intro.signal});
  }

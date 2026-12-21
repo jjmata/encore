@@ -82,7 +82,7 @@
       el('Live').hidden = !live;
       el('View').classList.toggle('connected', live);
       tab.classList.toggle('phoneLive', live);
-      $('deskBtn').classList.toggle('phoneLive', wall.live || (lyrics.live && lyrics.owner === lyrics.phone));
+      $('deskBtn').classList.toggle('phoneLive', wall?.live || (lyrics.live && lyrics.owner === lyrics.phone));
       button.classList.toggle('push', !live && !pairing);
       monitor.syncTabs?.();
     }
@@ -140,5 +140,5 @@
     reset();
   }
   setup(lyrics, 'phone');
-  setup(wall, 'camera');
+  if (wall) setup(wall, 'camera');
 })();

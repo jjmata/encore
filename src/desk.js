@@ -76,6 +76,7 @@
   const monitor=G.EncoreMonitor,camera=G.EncoreCamera;
   const modes={phoneView:'showPhone',cameraView:'showCamera',listenView:'showMusic',lyricView:'showCues'};
   let mode=$('showPhone').hidden?'listenView':'phoneView';
+  if(G.EncoreTests?.choice==='videowall'&&!$('showCamera').hidden)mode='cameraView';
   let lines=demo.slice(),i=0,card=null,here=false,renderer=null,frame=null;
   function cuesEnabled(){return !monitor?.active&&on.checked&&lines.length>0}
   function updateBar(){
@@ -184,7 +185,7 @@
   window.addEventListener('pagehide',eject);
   $('loadPlayer').onclick=load;
   link.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();load()}});
-  for(const [id,button] of Object.entries(modes))$(button).onclick=()=>switchMode(id);
+  for(const [id,button] of Object.entries(modes))if(!$(button).hidden)$(button).onclick=()=>switchMode(id);
   $('toMic').onclick=()=>{
    goingToMic=true;
    close();go(true);
