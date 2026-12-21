@@ -17,7 +17,8 @@ function stage(url = 'https://shows.example/', secure = true, baseUrl = '') {
       classList: {toggle() {}}, querySelectorAll: () => [], querySelector: element, setAttribute(name, value) { this[name] = value },
       showModal() { this.open = true },
       close() { this.open = false; this.dispatchEvent(new Event('close')) },
-      append(child) { this.child = child }, replaceChildren() {}, remove() { this.removed = true },
+      append(child) { this.child = child }, replaceChildren(child) { this.child = child }, remove() { this.removed = true },
+      focus() { this.focused = true },
       async play() { this.paused = false }, pause() { this.paused = true },
       getContext: () => ({
         createLinearGradient: () => ({addColorStop() {}}), fillRect() {}, fillText() {},
@@ -28,6 +29,7 @@ function stage(url = 'https://shows.example/', secure = true, baseUrl = '') {
   const $ = id => ui[id] ||= element()
   $('showPhone').hidden = true
   $('showCamera').hidden = true
+  $('showYoutube').hidden = $('youtubePlayer').hidden = true
   $('mirrorReport').hidden = true
   const page = Object.assign(new EventTarget(), {
     EncoreConfig: {baseUrl, soundcheck: true}, URL, URLSearchParams, location: new URL(url), isSecureContext: secure, navigator: {},
@@ -51,7 +53,7 @@ function stage(url = 'https://shows.example/', secure = true, baseUrl = '') {
   page.window = page
   const context = createContext(page)
   for (const script of scripts) script.runInContext(context)
-  const desk = page.EncoreDesk.makeDesk({$, freeze() {}, redraw() {}, go(perform) { ui.perform = perform; desk.atMic(true) }})
+  const desk = page.EncoreDesk.makeDesk({$, freeze() {}, redraw() {}, quiet() { ui.quiet = true }, go(perform) { ui.perform = perform; desk.atMic(true) }})
   desk.atMic(true)
   function draw({failUpload = false} = {}) {
     rejectUpload = failUpload
@@ -82,7 +84,61 @@ assert(stageMarkup.includes(config) && !stageMarkup.includes('github.io'))
 const tabs = markup.match(/<div id="deskModes"[^>]*>([\s\S]*?)<\/div>/)[1]
 assert.match(tabs, /aria-controls="cameraView">Videowall<\/button>/)
 assert.deepEqual([...tabs.matchAll(/<button\b[^>]*\bid="([^"]+)"/g)].map(m => m[1]),
-  ['showPhone', 'showCamera', 'showMusic', 'showCues'], 'Phone comes first in keyboard and display order')
+  ['showPhone', 'showCamera', 'showMusic', 'showYoutube', 'showCues'], 'Phone comes first in keyboard and display order')
+
+{
+  const {ui, page, links, imports, desk, monitor, draw} = stage('https://shows.example/play/?test=youtube')
+  const id = 'PLC77007E23FF423C6'
+  const url = 'https://www.youtube.com/playlist?list=' + id
+  const parse = page.EncoreDesk.youtubePlaylist
+  for (const raw of [url, url+'&si=token', 'https://youtu.be/abcdefghijk?list='+id,
+      'https://m.youtube.com/watch?v=abcdefghijk&list='+id, 'https://music.youtube.com/playlist?list='+id]) {
+    assert.equal(parse(raw),id)
+  }
+  for (const raw of [url.replace('https:','http:'), url.replace('.com','.com.example'), url.replace('www.', 'me@'),
+      url.replace('playlist','other'), url+'&list=PL1234567890', url+'%26x', url.replace(id,'RD1234567890'),
+      'https://www.youtube.com/watch?v=abcdefghijk', '<iframe>', null]) assert.equal(parse(raw),null)
+  desk.open()
+  assert(!ui.showYoutube.hidden && !ui.youtubeView.hidden && ui.phoneView.hidden)
+  assert(!links.length && !imports.length && !ui.youtubePlayer.child)
+  ui.youtubeLink.value = 'bad'
+  ui.youtubePair.onclick()
+  ui.youtubePreview.onclick()
+  assert(!ui.quiet && !imports.length && ui.youtubePlayer.hidden && ui.youtubeLink.focused)
+  ui.youtubeLink.value = url+'&si=token'
+  ui.youtubeLink.oninput()
+  assert(!ui.youtubePlayer.child && ui.youtubeOpen.href === url)
+  ui.youtubePreview.onclick()
+  assert.equal(ui.youtubePlayer.child.src,'https://www.youtube-nocookie.com/embed?listType=playlist&list='+id+'&playsinline=1')
+  assert(ui.quiet && !ui.youtubePlayer.hidden)
+  ui.deskClose.onclick()
+  assert(!ui.youtubePlayer.child && ui.youtubePlayer.hidden)
+  desk.open()
+  ui.youtubePreview.onclick()
+  ui.youtubePair.onclick()
+  assert(!ui.youtubePlayer.child && !ui.phoneView.hidden && monitor.phone.pending)
+  assert.equal(ui.phoneUrl.href,'https://shows.example/play/phone/')
+  await new Promise(resolve => setImmediate(resolve))
+  const link = links.at(-1)
+  assert.equal(link.playlist,id)
+  link.onMatch('1234')
+  link.onVideo(stream())
+  ui.toMic.onclick()
+  monitor.xrState('visible')
+  assert(!desk.enabled && monitor.live)
+  for (const width of [720,1600]) {
+    Object.assign(monitor.source,{videoWidth:width,videoHeight:900,readyState:4})
+    monitor.tick()
+    assert.equal(draw().fit,monitor.wideFit,'playlist keeps the wide screen in both orientations')
+  }
+  monitor.stop()
+  assert(link.closed && desk.enabled && !ui.phoneMount.hidden)
+  desk.open()
+  await ui.phoneAction.onclick()
+  assert.equal(links.at(-1).playlist,undefined)
+  assert.equal(monitor.phone.fit.mount,'mic')
+  ui.deskClose.onclick()
+}
 
 for (const [url, secure] of [['file:///tmp/index.html',true], ['http://example.org/encore/',false]]) {
   const {ui, imports, desk} = stage(url, secure)
@@ -248,7 +304,7 @@ assert(desk.enabled && !monitor.active && !draw().fit)
 const pending = ui.phoneAction.onclick()
 ui.showMusic.onclick()
 await pending
-assert.deepEqual(imports, ['./phone/peerjs-1.5.5.min.js','./phone/link.js?v=3'])
+assert.deepEqual(imports, ['./phone/peerjs-1.5.5.min.js','./phone/link.js?v=4'])
 assert(!links.length && !monitor.phone.pending, 'cancel while loading cannot start a late connection')
 ui.showPhone.onclick()
 await ui.phoneAction.onclick()

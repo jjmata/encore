@@ -87,6 +87,7 @@
   <a id="try-mixer" href="?test=mixer"><strong>VR mixer</strong><span>Click the right stick in VR to adjust your mic.</span></a>
   <a id="try-pa" href="?test=pa"><strong>PA</strong><span>Try a faster vocal response and a 6 ms first reflection.</span></a>
   <a id="try-phone" href="?test=phone"><strong>Mirror phone</strong><span>Pair with Safari on iOS 27 or later. Read lyrics on the phone clipped below the mic.</span></a>
+  <a id="try-youtube" href="?test=youtube"><strong>YouTube</strong><span>Preview a playlist in Desk or pair a phone to watch it on the wide stage monitor.</span></a>
   <a id="try-share" href="?test=share"><strong>Tab mirror</strong><span>Start at the mic with a dedicated screen for Spotify or another tab.</span></a>
   <a href="?"><strong>Leave Soundcheck</strong><span>Return to the public game.</span></a>
  </nav>
@@ -100,6 +101,7 @@
   <button id="showPhone" hidden aria-pressed="false" aria-controls="phoneView">Phone</button>
   <button id="showCamera" hidden aria-pressed="false" aria-controls="cameraView">Videowall</button>
   <button id="showMusic" aria-pressed="false" aria-controls="listenView">Listen</button>
+  <button id="showYoutube" hidden aria-pressed="false" aria-controls="youtubeView">YouTube</button>
   <button id="showCues" aria-pressed="false" aria-controls="lyricView">Stage monitor</button>
  </div>
  <section id="listenView" hidden>
@@ -126,6 +128,28 @@
    <p id="playNote">Play the song in your music app, then enter VR or select Go to mic. The mic starts automatically.</p>
   </div>
  </section>
+ <section id="youtubeView" hidden aria-labelledby="showYoutube">
+  <div class="deskStrip">
+   <h3>Sing with YouTube</h3>
+   <p>Copy a playlist link from YouTube. A video link with the playlist attached works too.</p>
+   <label for="youtubeLink">Playlist URL</label>
+   <input id="youtubeLink" type="url" placeholder="https://www.youtube.com/playlist?list=…" autocomplete="off" spellcheck="false" maxlength="2400" aria-describedby="youtubeStatus">
+   <div class="youtubeActions previewTools">
+    <button id="youtubePreview">Preview here</button>
+    <button id="youtubePair" class="push">Pair for stage</button>
+   </div>
+   <p id="youtubeStatus" role="status"></p>
+  </div>
+  <div>
+   <div class="row"><h3>Desk preview</h3><a id="youtubeOpen" hidden target="_blank" rel="noopener noreferrer">Open YouTube <svg><use href="#launchIcon"/></svg></a></div>
+   <div id="youtubeEmpty">
+    <svg viewBox="0 0 96 70" aria-hidden="true"><rect x="2" y="2" width="92" height="60" rx="10"/><path fill="currentColor" stroke="none" d="M41 19 61 32 41 45Z"/><path d="M14 68h68"/></svg>
+    <span>Preview a playlist before pairing.</span>
+   </div>
+   <div id="youtubePlayer" hidden></div>
+   <p>Preview turns off stage audio and closes when you leave this tab. Some videos only play on YouTube.</p>
+  </div>
+ </section>
  <section id="lyricView" hidden>
   <div class="deskStrip">
    <div class="row"><label for="cueText">Lyrics</label><button id="demoCues">Try sample</button></div>
@@ -148,18 +172,18 @@
  <section id="phoneView" hidden aria-labelledby="showPhone">
   <div class="deskStrip">
    <div id="phoneSteps" class="pairSteps">
-    <h3>Mirror your phone</h3>
-    <p>Show Spotify lyrics below the mic. Music stays on your phone or speakers.</p>
+    <h3 id="phoneHeading">Mirror your phone</h3>
+    <p id="phoneSetup">Show Spotify lyrics below the mic. Music stays on your phone or speakers.</p>
     <ol>
      <li>Use the same Wi-Fi as the stage. On your iPhone, <span id="scanHint" hidden>scan the QR code or </span>open this link in Safari.<br><a id="phoneUrl" class="pairUrl" target="_blank" rel="noopener noreferrer"></a></li>
-     <li>Select <strong>Get pairing code</strong> here. Enter the six digits on your phone.</li>
+     <li><span id="phoneGetCode">Select <strong>Get pairing code</strong> here. </span>Enter the six digits on the device you’re pairing.</li>
      <li>Check that the four digits match on both screens, then tap <strong>Share screen</strong>.</li>
     </ol>
    </div>
    <div id="phoneLive" hidden>
     <h3>Your phone is on stage</h3>
-    <p>Open lyrics in your music app. Leave Safari running and your phone unlocked.</p>
-    <p>Use the left grip to adjust the phone height.<span data-test="videowall" hidden> To put yourself on the big screen, pair a second device in <strong>Videowall</strong>.</span></p>
+    <p id="phonePlayback">Open lyrics in your music app. Leave Safari running and your phone unlocked.</p>
+    <p id="phoneMount">Use the left grip to adjust the phone height.<span data-test="videowall" hidden> To put yourself on the big screen, pair a second device in <strong>Videowall</strong>.</span></p>
     <p id="phoneMicNote">The mic starts when you enter VR or select Go to mic. Exiting VR ends sharing.</p>
    </div>
   </div>

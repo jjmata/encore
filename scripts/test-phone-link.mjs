@@ -77,21 +77,21 @@ class RTCPeerConnection {
   }
   close() { this.closed = true }
 }
-function open(code, role) {
+function open(code, role, playlist) {
   const page = {crypto, Peer, RTCPeerConnection, MediaStream,
     setTimeout(fn) { timers.add(fn); return fn }, clearTimeout(fn) { timers.delete(fn) }}
   page.window = page
   script.runInNewContext(page)
   const state = {videos:[], ends:[]}
-  state.link = page.EncorePhoneLink({code, role,
-    onCode(value) { state.code = value }, onMatch(value) { state.match = value },
+  state.link = page.EncorePhoneLink({code, role, playlist,
+    onCode(value) { state.code = value }, onMatch(value, youtube) { state.match = value; state.youtube = youtube },
     onVideo(stream) { state.videos.push(stream) }, onEnd(msg) { state.ends.push(msg) },
-    onLive() { state.live = true }
+    onLive(id) { state.live = true; state.playlist = id }
   })
   return state
 }
-async function pair(role) {
-  const stage = open(undefined, role)
+async function pair(role, playlist) {
+  const stage = open(undefined, role, playlist)
   await settle()
   assert.match(stage.code, /^\d{6}$/)
   const room = role === 'camera' ? 'encore-camera-' : 'encore-stage-'
@@ -103,6 +103,23 @@ async function pair(role) {
   assert.equal(peers.size, 0, 'paired devices retire their public IDs')
   assert.equal(stage.videos.length, 0, 'pairing alone never sends a picture')
   return {stage, phone}
+}
+{
+  const id = 'PLC77007E23FF423C6'
+  assert.throws(() => open(undefined,'camera',id), /Invalid playlist/)
+  assert.throws(() => open(undefined,'phone',id+'&foo=1'), /Invalid playlist/)
+  const {stage, phone} = await pair('phone',id)
+  assert.equal(phone.youtube,true)
+  assert.equal(phone.playlist,undefined)
+  const stream = new MediaStream()
+  await phone.link.share(stream)
+  await settle()
+  assert.equal(phone.playlist,id)
+  assert.equal(stage.playlist,undefined)
+  assert.equal(stage.videos[0].getAudioTracks().length,0)
+  stage.link.close()
+  await settle()
+  assert.equal(stream.getTracks()[0].readyState,'ended')
 }
 {
   const stage = open(undefined,'camera')

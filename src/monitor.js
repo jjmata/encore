@@ -68,5 +68,6 @@
     return monitor;
   }
   window.EncoreMonitor = receiver('Phone');
+  window.EncoreMonitor.wideFit = {x:-.94, y:.94, z:-8.33, width:1.30, height:.74, tilt:22, yaw:35};
   if (window.EncoreTests?.videowall) window.EncoreCamera = receiver('Stage camera');
 })();

@@ -9,7 +9,7 @@ const html = read('index.html')
 assert.match(html, /Desk → Videowall → Get camera code/)
 assert.match(html, /<video [^>]*muted playsinline/)
 assert.match(html, /id="front"[^>]* checked/)
-assert.match(html, /src="\.\.\/phone\/link.js\?v=3"/)
+assert.match(html, /src="\.\.\/phone\/link.js\?v=4"/)
 assert.doesNotMatch(read('sender.js'), /getDisplayMedia/)
 const settle = () => new Promise(resolve => setImmediate(resolve))
 function track(kind='video') {

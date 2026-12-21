@@ -5,13 +5,14 @@
   const query = new URLSearchParams(location.search);
   const dev = ['', '1', 'true'].includes(query.get('dev'));
   const choice = dev ? 'dev' : query.get('test');
-  if (!dev && !['original', 'phone', 'share', 'videowall', 'mixer', 'pa'].includes(choice)) return;
+  if (!dev && !['original', 'phone', 'share', 'videowall', 'mixer', 'pa', 'youtube'].includes(choice)) return;
 
   const $ = id => document.getElementById(id);
   const menu = $('testMenu');
   const tests = window.EncoreTests = {
     choice, dev,
     videowall: dev || choice === 'videowall',
+    youtube: dev || choice === 'youtube',
     mixer: dev || choice === 'mixer',
     pa: dev || choice === 'pa',
     // The dedicated shortcuts change the starting view. In dev both sources

@@ -13,7 +13,7 @@
   const hint = dedicated ? 'Choose the Spotify tab if available. Protected content may appear blank.' : '';
   let request = 0, pending = false, phoneHint;
   const owner = {
-    fit: {x:-.94, y:.94, z:-8.33, width:1.30, height:.74, tilt:22, yaw:35},
+    fit: monitor.wideFit,
     preview: $('mirrorPreview'),
     report(text) { report.textContent = text; report.hidden = false },
     ended(reason) {

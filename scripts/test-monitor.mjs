@@ -16,7 +16,7 @@ function load(test, mediaDevices, site = 'https://preview.example.org/shows/', s
     async play() {}, pause() {}
   })
   const $ = id => ui[id] ||= el()
-  for (const key of ['labBtn', 'monitorTools', 'deskMirror', 'showPhone', 'showCamera']) $(key).hidden = true
+  for (const key of ['labBtn', 'monitorTools', 'deskMirror', 'showPhone', 'showCamera', 'showYoutube', 'youtubePlayer']) $(key).hidden = true
   const page = Object.assign(new EventTarget(), {
     clearTimeout, setTimeout, performance, URL, URLSearchParams, isSecureContext: true,
     EncoreConfig: {soundcheck}, location: new URL(site + (test.startsWith('?') ? test : test ? '?test=' + test : '')),
@@ -36,10 +36,10 @@ function load(test, mediaDevices, site = 'https://preview.example.org/shows/', s
 }
 const never = {getDisplayMedia() { assert.fail('Unexpected capture') }}
 for (const [site, enabled] of [['file:///tmp/index.html', true], ['https://example.org/', false]]) {
-  for (const name of ['?dev','share','nod','jump','phone','videowall','mixer','pa']) {
+  for (const name of ['?dev','share','nod','jump','phone','videowall','mixer','pa','youtube']) {
     const {page, ui} = load(name, never, site, enabled)
     assert.equal(page.EncoreTests, undefined)
-    assert(ui.monitorTools.hidden && ui.deskMirror.hidden)
+    assert(ui.monitorTools.hidden && ui.deskMirror.hidden && ui.showYoutube.hidden && !ui.showYoutube.onclick)
   }
 }
 for (const name of ['', 'frame', 'singer', 'timed', 'unknown', 'nod', 'jump', 'dev', 'toString',
@@ -54,12 +54,12 @@ for (const name of ['', 'frame', 'singer', 'timed', 'unknown', 'nod', 'jump', 'd
 }
 for (const [name, choice] of [['?dev', 'dev'], ['?stage=sunset&dev', 'dev'], ['?dev=1', 'dev'],
     ['?test=%76ideowall', 'videowall'], ['original', 'original'], ['pa', 'pa'], ['mixer', 'mixer'],
-    ['videowall', 'videowall'], ['phone', 'phone'], ['share', 'share']]) {
+    ['videowall', 'videowall'], ['phone', 'phone'], ['share', 'share'], ['youtube', 'youtube']]) {
   const {page, ui, monitor, desk} = load(name, never)
   const dev = choice === 'dev', tab = choice === 'share'
   assert.equal(page.EncoreTests.choice, choice)
   assert.equal(ui.labBtn.hidden, false)
-  for (const flag of ['videowall', 'mixer', 'pa']) {
+  for (const flag of ['videowall', 'mixer', 'pa', 'youtube']) {
     assert.equal(page.EncoreTests[flag], dev || choice === flag, name + ' ' + flag)
   }
   assert.equal(!!page.EncoreCamera?.phone, dev || choice === 'videowall')
@@ -69,7 +69,9 @@ for (const [name, choice] of [['?dev', 'dev'], ['?stage=sunset&dev', 'dev'], ['?
   assert.equal(ui.deskMirror.hidden, !dev && !tab)
   desk.open()
   assert.equal(ui.cameraView.hidden, choice !== 'videowall')
-  assert.equal(ui.phoneView.hidden, tab || choice === 'videowall')
+  assert.equal(ui.showYoutube.hidden, !dev && choice !== 'youtube')
+  if (page.EncoreTests.youtube) assert.equal(ui.youtubeView.hidden, choice !== 'youtube')
+  assert.equal(ui.phoneView.hidden, tab || choice === 'videowall' || choice === 'youtube')
 }
 const unsupported = load('share', {}).ui
 assert(unsupported.shareButton.hidden)

@@ -1,11 +1,14 @@
 'use strict';
 // One short-lived rendezvous, then one private channel between the two browsers.
 // Only the paired channel negotiates video. No media calls through the public ID.
-window.EncorePhoneLink = function({role='phone', code, onCode, onMatch, onVideo, onEnd, onLive}) {
+window.EncorePhoneLink = function({role='phone', code, playlist, onCode, onMatch, onVideo, onEnd, onLive}) {
   if (role !== 'phone' && role !== 'camera') throw Error('Unknown input');
   // A phone sharing its display must never pair to the rear camera wall.
   const camera = role === 'camera', label = 'encore-' + role;
   const sending = code !== undefined;
+  const validPlaylist = id => typeof id === 'string' && /^PL[A-Za-z0-9_-]{10,78}$/.test(id);
+  if (playlist !== undefined && (sending || camera || !validPlaylist(playlist))) throw Error('Invalid playlist');
+  let youtube = false, receivedPlaylist;
   const number = max => crypto.getRandomValues(new Uint32Array(1))[0] % max;
   if (sending && !/^\d{6}$/.test(code)) throw Error('Invalid pairing code');
   const pin = code || String(100000 + number(900000));
@@ -50,7 +53,7 @@ window.EncorePhoneLink = function({role='phone', code, onCode, onMatch, onVideo,
       clearTimeout(grace);
       switch (pc.connectionState) {
         case 'connected':
-          clearTimeout(timer); onLive?.(); break;
+          clearTimeout(timer); onLive?.(receivedPlaylist); break;
         case 'disconnected':
           grace = setTimeout(() => end(lost), 9000); break;
         case 'failed': case 'closed':
@@ -68,14 +71,16 @@ window.EncorePhoneLink = function({role='phone', code, onCode, onMatch, onVideo,
   async function describe(session) {
     if (closed) return;
     await pc.setLocalDescription(session);
-    if (!closed) send({description:pc.localDescription.toJSON()});
+    // Send just the ID in the answer, after the other device has agreed to share.
+    if (!closed) send({description:pc.localDescription.toJSON(), ...(playlist ? {playlist} : {})});
   }
   async function receive(data) {
     if (closed) return;
     if (!matched) {
       if (!sending || !/^\d{4}$/.test(data?.match)) return end(lost);
       matched = true;
-      onMatch(data.match);
+      youtube = !camera && data.youtube === true;
+      onMatch(data.match, youtube);
       return;
     }
     if (data?.ice) {
@@ -85,6 +90,10 @@ window.EncorePhoneLink = function({role='phone', code, onCode, onMatch, onVideo,
     }
     const sdp = data?.description;
     if (sdp?.type !== (sending ? 'answer' : 'offer') || (sending ? !pc || pc.remoteDescription : pc)) return end(lost);
+    if (sending && youtube) {
+      if (!validPlaylist(data.playlist)) return end('Missing YouTube playlist. Reload both pages and pair again.');
+      receivedPlaylist = data.playlist;
+    }
     if (!sending) media();
     await pc.setRemoteDescription(sdp);
     for (const candidate of candidates) await pc.addIceCandidate(candidate);
@@ -110,7 +119,7 @@ window.EncorePhoneLink = function({role='phone', code, onCode, onMatch, onVideo,
         matched = true;
         const match = String(1000 + number(9000));
         onMatch(match);
-        send({match});
+        send(playlist ? {match, youtube:true} : {match});
       }
     });
   }

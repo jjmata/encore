@@ -49,11 +49,13 @@
     target.href = address.href;
     target.textContent = address.host + address.pathname;
     tab.hidden = false;
-    let link = null, pairing = false, matched = false, generation = 0;
+    let link = null, pairing = false, matched = false, generation = 0, playlist;
+    const portrait = {mount:'mic', width:.084, height:.18};
+    const landscape = {mount:'mic', width:.18, height:.084};
     const owner = monitor.phone = {
       preview,
-      fit: camera ? null : {mount:'mic', width:.084, height:.18},
-      rotated: camera ? null : {mount:'mic', width:.18, height:.084},
+      get fit() { return camera ? null : playlist ? monitor.wideFit : portrait },
+      get rotated() { return camera || playlist ? null : landscape },
       get pending() { return pairing },
       get matched() { return matched },
       report(text) { report.textContent = text; report.hidden = false },
@@ -67,6 +69,26 @@
         reset(reason === 'Stopped' ? '' : (messages[reason] || reason) + ' Get a new code to reconnect.');
       }
     };
+    // Keep normal phone pairing on the mic stand. Only this explicit action
+    // selects the wide monitor, for the lifetime of a single connection.
+    if (!camera && window.EncoreTests?.youtube) {
+      const regular = ['Heading','Setup','Playback'].map(part => el(part).textContent);
+      owner.pairPlaylist = id => {
+        if (monitor.active || pairing || button.disabled) return false;
+        playlist = id;
+        el('Heading').textContent = 'Pair for YouTube';
+        el('Setup').textContent = 'Your playlist opens after you share. On desktop, open the pairing link in a second tab and share that tab.';
+        el('Playback').textContent = 'Tap Play in YouTube on the paired device. Turn your phone sideways and leave the player visible. Sound stays on that device.';
+        el('Mount').hidden = el('GetCode').hidden = true;
+        beginPairing();
+        return true;
+      };
+      owner.clearPlaylist = () => {
+        playlist = undefined;
+        [el('Heading').textContent, el('Setup').textContent, el('Playback').textContent] = regular;
+        el('Mount').hidden = el('GetCode').hidden = false;
+      };
+    }
     function show(action, message, title='', value='') {
       const live = monitor.owner === owner;
       button.textContent = action;
@@ -90,22 +112,26 @@
       generation++;
       pairing = matched = false;
       link?.close(); link = null;
+      if (playlist) owner.clearPlaylist();
       show(start, message || 'Pairing codes are valid for three minutes.');
     }
     monitor.cancelPending = () => { if (pairing) reset() };
-    button.onclick = async () => {
+    button.onclick = () => {
       if (monitor.owner === owner) { monitor.disconnect('Stopped'); return }
       if (pairing) { reset(); return }
       if (monitor.active) return;
+      return beginPairing();
+    };
+    async function beginPairing() {
       const id = ++generation;
       pairing = true;
       report.hidden = true;
       show('Cancel','Connecting to the pairing service…');
       try {
-        await Promise.all([import('./phone/peerjs-1.5.5.min.js'), import('./phone/link.js?v=3')]);
+        await Promise.all([import('./phone/peerjs-1.5.5.min.js'), import('./phone/link.js?v=4')]);
         if (generation !== id) return;
         link = window.EncorePhoneLink({
-          role,
+          role, playlist,
           onCode(pin) {
             if (generation !== id) return;
             show('Cancel','Enter this code on your phone within three minutes.', camera ? 'Camera code' : 'Pairing code', pin.slice(0,3)+' '+pin.slice(3));
@@ -136,7 +162,7 @@
       } catch {
         if (generation === id) reset('Could not start pairing. Check your connection and try again.');
       }
-    };
+    }
     reset();
   }
   setup(lyrics, 'phone');

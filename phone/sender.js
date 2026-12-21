@@ -2,11 +2,34 @@
   'use strict';
   const $ = id => document.getElementById(id);
   const pin = $('pin'), connect = $('connect'), share = $('share'), cancel = $('cancel');
-  let link = null, clock;
+  let link = null, clock, youtube = false, sharing = false;
   const supported = window.isSecureContext && navigator.mediaDevices?.getDisplayMedia &&
     window.RTCPeerConnection && window.Peer && window.EncorePhoneLink;
+  function showPlaylist(id) {
+    const host = $('player'), external = $('external');
+    const frame = document.createElement('iframe');
+    frame.title = 'YouTube playlist';
+    frame.allow = 'autoplay; encrypted-media; fullscreen; picture-in-picture';
+    frame.allowFullscreen = true;
+    frame.referrerPolicy = 'strict-origin-when-cross-origin';
+    frame.src = 'https://www.youtube-nocookie.com/embed?listType=playlist&list=' + id + '&playsinline=1';
+    host.replaceChildren(frame);
+    external.href = 'https://www.youtube.com/playlist?list=' + id;
+    external.onclick = () => {
+      // Stop embedded playback before switching to the YouTube app or tab.
+      const back = document.createElement('button');
+      back.textContent = 'Return to player';
+      back.onclick = () => showPlaylist(id);
+      host.replaceChildren(back);
+    };
+  }
   function state(view, message='') {
     for (const name of ['pair','check','live']) $(name).hidden = view !== name;
+    $('screenHint').hidden = youtube;
+    $('youtubeNote').hidden = $('tabHint').hidden = !youtube;
+    const watching = youtube && view === 'live';
+    $('sender').classList.toggle('watching', watching);
+    $('external').hidden = $('player').hidden = !watching;
     cancel.hidden = view === 'pair' && !link;
     cancel.textContent = view === 'live' ? 'Stop sharing' : 'Cancel';
     pin.disabled = !supported || !!link;
@@ -17,6 +40,10 @@
   }
   function reset(message='') {
     clearInterval(clock); clock = null;
+    sharing = youtube = false;
+    $('player').replaceChildren();
+    $('external').onclick = null;
+    $('external').removeAttribute('href');
     link?.close(); link = null;
     pin.value = $('match').textContent = '';
     state('pair', message);
@@ -31,13 +58,23 @@
     try {
       link = window.EncorePhoneLink({
         code:pin.value,
-        onMatch(value) {
+        onMatch(value, playlistRequested) {
+          youtube = playlistRequested === true;
           pin.value = '';
           $('match').textContent = value;
           state('check');
         },
-        onLive() {
-          if (clock) return;
+        onLive(playlist) {
+          if (!sharing || clock || !$('player').hidden) return;
+          if (youtube) {
+            if (typeof playlist !== 'string' || !/^PL[A-Za-z0-9_-]{10,78}$/.test(playlist)) {
+              reset('Invalid playlist. Check the link in Desk and pair again.');
+              return;
+            }
+            state('live');
+            showPlaylist(playlist);
+            return;
+          }
           const start = Date.now();
           state('live');
           $('timer').textContent = '00:00';
@@ -57,23 +94,33 @@
     share.disabled = true;
     try {
       // Safari needs a fresh tap. No asynchronous work before the picker.
-      const screen = await navigator.mediaDevices.getDisplayMedia({video:true, audio:false});
+      const options = {video:true, audio:false};
+      if (youtube) Object.assign(options, {preferCurrentTab:true, selfBrowserSurface:'include'});
+      const screen = await navigator.mediaDevices.getDisplayMedia(options);
       if (link !== current) { screen.getTracks().forEach(t => t.stop()); return }
       // Quality hints are optional. An unsupported hint must never leave
       // an authorized capture running without a Stop control.
       try {
         const track = screen.getVideoTracks()[0];
+        if (youtube) $('external').textContent = track?.getSettings?.().displaySurface === 'browser'
+          ? 'Open outside the shared tab' : 'Open on YouTube';
         if (track && 'contentHint' in track) track.contentHint = 'detail';
         track?.applyConstraints?.({width:{max:1600},height:{max:1600},frameRate:{max:24}}).catch(() => {});
       } catch {}
       state('check','Connecting video…');
       share.disabled = true;
+      sharing = true;
       current.share(screen);
     } catch (err) {
       if (link !== current) return;
-      state('check',err.name === 'NotAllowedError' || err.name === 'AbortError'
-        ? 'Nothing shared. Tap Share screen to try again.'
-        : 'Could not share this screen. Open the page directly in Safari and try again.');
+      sharing = false;
+      const hints = {
+        NotAllowedError:'Nothing shared. Tap Share screen to try again.',
+        AbortError:'Nothing shared. Tap Share screen to try again.',
+        InvalidStateError:'Select this tab and keep it in front, then tap Share screen again.',
+        NotReadableError:'Screen sharing is unavailable. Check the screen recording permission for your browser.'
+      };
+      state('check', hints[err.name] || 'Screen sharing failed ('+err.name+'). Try another browser or a different device.');
     }
   };
   cancel.onclick = () => reset('Disconnected.');

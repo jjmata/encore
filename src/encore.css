@@ -166,7 +166,13 @@ dd{margin:0;text-align:right;color:var(--pink)}
 #desk .push{border-radius:28px;font-size:15px;color:#21121b;background:#ffdaea;min-height:45px;padding:10px 22px;font-weight:620}
 #desk .push:hover{background:#fff0f7}
 #loadPlayer{width:100%}
-#playerEmpty{height:224px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:radial-gradient(ellipse at 55% 120%,#321c32,#15121a 75%);border-radius:16px;margin:16px 0 0;color:#d5c9d8;font-size:15px;border:1px solid #ffffff14}
+#playerEmpty,#youtubeEmpty{height:224px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:radial-gradient(ellipse at 55% 120%,#321c32,#15121a 75%);border-radius:16px;margin:16px 0 0;color:#d5c9d8;font-size:15px;border:1px solid #ffffff14}
+#youtubeEmpty,#youtubePlayer{width:100%;aspect-ratio:16/9;min-height:200px;height:auto;text-align:center;margin-top:16px}
+#youtubeEmpty svg{width:80px;height:60px;color:#c394b4}
+#youtubePlayer iframe{display:block;border:0;width:100%;height:100%;min-width:200px;min-height:200px;background:black}
+.youtubeActions{display:flex;gap:10px;flex-wrap:wrap}
+.youtubeActions button{flex:auto;min-height:45px}
+#desk .youtubeActions .push:hover{background:#fff0f7}
 #desk .record{height:100px;width:100px;color:#ad85a0}
 #playerHost{margin-top:14px}
 #playerHost iframe{display:block;border:0;width:100%;background:#121216;border-radius:12px}

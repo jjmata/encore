@@ -49,15 +49,25 @@ Select the flask to try one experiment in isolation. Switching reloads the game,
 
 | Link | What changes |
 | --- | --- |
-| [All experiments](https://encorekaraoke.club/?dev) | Enable Videowall, the VR mixer, the experimental PA and tab sharing. Desk opens on Phone after three seconds of inactivity. |
+| [All experiments](https://encorekaraoke.club/?dev) | Enable YouTube, Videowall, the VR mixer, the experimental PA and tab sharing. Desk opens on Phone after three seconds of inactivity. |
 | [Original](https://encorekaraoke.club/?test=original) | Compare with the public settings while keeping the flask available. |
 | [Videowall](https://encorekaraoke.club/?test=videowall) | Open Desk on Videowall to pair a second phone as a camera. |
 | [VR mixer](https://encorekaraoke.club/?test=mixer) | Click the right stick to adjust your microphone in VR. |
 | [PA](https://encorekaraoke.club/?test=pa) | Try the alternate vocal processing and shorter echo. |
 | [Mirror phone](https://encorekaraoke.club/?test=phone) | Start at the mic and open Desk on Phone immediately. |
+| [YouTube](https://encorekaraoke.club/?test=youtube) | Open Desk on YouTube. Preview a playlist or pair a device to watch on the wide stage monitor. |
 | [Tab mirror](https://encorekaraoke.club/?test=share) | Start at the mic with a dedicated monitor for Spotify or another tab. |
 
 **Reading the report.** Focus losses count transitions to visible but blurred XR. Tracking gaps count interruptions to pose data while visible. Encore mic pauses count times the app suspended a live mic. Device mutes count mute events reported by the media track. Zero counts cannot rule out processing or hardware dropouts. The counters reset each session and stay on the page.
+
+### Play a YouTube playlist on the stage monitor
+
+1. Open [the YouTube experiment](https://encorekaraoke.club/?test=youtube). Paste a YouTube playlist link with `list=PL…`. A watch link that includes the playlist also works. Single videos and automatic mixes are unsupported.
+2. Choose **Preview here** to try the official YouTube player in Desk. This optional step stops the mic and audience. Leaving the tab closes the preview.
+3. Choose **Pair for stage**. Open [the pairing page](https://encorekaraoke.club/phone/) on your phone, enter the code from Desk and check the four matching digits. On desktop you can open the pairing link in a second tab and share just that tab.
+4. Select **Share screen** on the paired device. If you share your entire screen, notifications can appear on stage. Tap **Play** in YouTube, turn the phone sideways and keep the player visible. Check the picture in Desk before selecting **Go to mic** or entering VR.
+
+The player starts the playlist fresh on the paired device. Music and playback controls stay there. Encore sends the playlist ID over the paired connection after you agree to share. The stage receives screen video only. Some videos restrict embedding or screen sharing. **Stop mirroring** or exit VR to disconnect. Regular phone pairing still uses the mic stand.
 
 ### Mirror an iPhone to the stage
 

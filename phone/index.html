@@ -54,17 +54,27 @@ footer{margin-top:clamp(24px,5svh,50px);font-size:13px;line-height:1.55;color:#b
 #elapsed{display:flex;align-items:center;justify-content:center;gap:10px;font-size:32px;letter-spacing:.045em;font-variant-numeric:tabular-nums;color:#edfffa;margin:25px 0}
 #elapsed::before{content:"";border-radius:50%;height:10px;width:10px;background:#73eac1;box-shadow:0 0 18px #77ffd8}
 @media(max-height:620px){header{margin-bottom:16px;font-size:36px}main{padding-top:16px}h1{font-size:30px}footer{margin-top:20px}}
+main.watching{display:grid;grid-template-columns:1fr auto;grid-template-rows:minmax(200px,1fr) auto;
+ width:100vw;height:100dvh;background:#09070d;
+ padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+.watching header,.watching footer,.watching #live{display:none}
+#youtubeNote{margin-top:16px}
+#player{grid-column:1/-1;display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr);place-items:center;min-height:0}
+#player iframe{width:100%;height:100%;min-width:200px;min-height:200px;border:0;background:#000}
+#player button{width:min(280px,90%)}
+#external{align-self:center;justify-self:start;padding:12px;font-size:14px}
+.watching #cancel{min-height:44px;width:auto;margin:4px 8px;padding:0 16px;font-size:15px}
 </style>
 </head>
 <body>
-<main>
+<main id="sender">
  <header><svg viewBox="-21 -21 42 42" aria-hidden="true">
  <path fill="currentColor" stroke="none" d="M0-16C1.6-5.7 3.6-2 12 0 3.6 2 1.6 5.7 0 16-1.6 5.7-3.6 2-12 0-3.6-2-1.6-5.7 0-16Z"/>
  <path fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" d="M-19 0h4M15 0h4M-13-13l6 6M7 7l6 6M-13 13l6-6M7-7l6-6M-7-17l2 5M5 12l2 5M7-17l-2 5M-5 12l-2 5M-17-7l5 2M12 5l5 2M-17 7l5-2M12-5l5-2"/>
  </svg>Encore</header>
  <form id="pair">
   <h1>Pair with your stage</h1>
-  <p>On <a href="../">your stage</a>, open <strong>Desk → Phone</strong> and select <strong>Get pairing code</strong>. Keep both devices on the same Wi-Fi.</p>
+  <p>Enter the code from <a href="../">your stage</a>. Need a code? Open <strong>Desk → Phone</strong> and select <strong>Get pairing code</strong>. Keep both devices on the same Wi-Fi.</p>
   <label for="pin">Six-digit stage code</label>
   <input id="pin" inputmode="numeric" type="text" maxlength="7" placeholder="000000" autocomplete="off" enterkeyhint="go" required>
   <button id="connect" type="submit" disabled>Pair with stage</button>
@@ -73,7 +83,8 @@ footer{margin-top:clamp(24px,5svh,50px);font-size:13px;line-height:1.55;color:#b
   <h1>Check your stage</h1>
   <p>Only share if the same four digits appear on the Phone tab in Desk.</p>
   <output id="match" aria-label="Match number"></output>
-  <p id="privacy">Choose <strong>Share Entire Screen</strong>. Everything visible on your screen can appear in VR, including notifications. Turn on Focus for privacy.</p>
+  <p id="youtubeNote" hidden>Sharing will load a YouTube playlist from your stage. Tap Play here and turn your phone sideways. Sound stays on this device.</p>
+  <p id="privacy"><span id="screenHint">Choose <strong>Share Entire Screen</strong>.</span> <span id="tabHint" hidden>Share <strong>this tab</strong> if available, or choose <strong>Share Entire Screen</strong> on your phone.</span> Everything visible on your screen can appear in VR, including notifications. Turn on Focus for privacy.</p>
   <button id="share" type="button">Share screen</button>
  </section>
  <section id="live" hidden>
@@ -82,13 +93,15 @@ footer{margin-top:clamp(24px,5svh,50px);font-size:13px;line-height:1.55;color:#b
   <p>Check that the clock moves in Desk, then choose Go to mic. Switch to your music app and open lyrics. Leave Safari open and the phone unlocked.</p>
   <p>Play music on your phone or speakers. Some apps may pause playback or hide content while sharing.</p>
  </section>
+ <div id="player" hidden></div>
+ <a id="external" hidden target="_blank" rel="noopener noreferrer">Open on YouTube</a>
  <p role="status" id="status" hidden></p>
  <button type="button" id="cancel" hidden>Cancel</button>
  <footer>Encore sends screen video only. Music stays on the phone. No phone mic access. Pairing uses PeerJS Cloud. The picture travels directly between your devices.</footer>
  <noscript>Open this page in Safari with JavaScript enabled.</noscript>
 </main>
 <script src="peerjs-1.5.5.min.js"></script>
-<script src="link.js?v=3"></script>
-<script src="sender.js"></script>
+<script src="link.js?v=4"></script>
+<script src="sender.js?v=4"></script>
 </body>
 </html>

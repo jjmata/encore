@@ -1,5 +1,5 @@
 // Local rehearsal desk. Only an explicit click can load an official player.
-// No playback events, audio, credentials or lyric data pass between the two views.
+// Playlist pairing sends only a validated ID. The player keeps its own audio and controls.
 (function(G){
  'use strict';
  const demo=['We missed the last train home','So we sang until the first','You took the high notes','I took the harmonies','The night guard tapped his keys','And waved us through the gate','We had the whole place dancing','At a quarter after eight'];
@@ -26,6 +26,19 @@
    }
   }catch{}
   return null;
+ }
+ function youtubePlaylist(raw){
+  if(typeof raw!=='string'||raw.length>2400)return null;
+  try{
+   const u=new URL(raw.trim());
+   if(u.protocol!=='https:'||u.username||u.password||u.port)return null;
+   if(u.hostname==='youtu.be'){
+    if(!/^\/[\w-]{11}\/?$/.test(u.pathname))return null;
+   }else if(!/^(?:(?:www|m|music)\.)?youtube\.com$/.test(u.hostname)||
+            !/^\/(?:playlist|watch|embed\/videoseries)\/?$/.test(u.pathname))return null;
+   const lists=u.searchParams.getAll('list');
+   return lists.length===1&&/^PL[A-Za-z0-9_-]{10,78}$/.test(lists[0])?lists[0]:null;
+  }catch{return null}
  }
  function cueLines(text){
   const rows=[];
@@ -77,6 +90,12 @@
   const modes={phoneView:'showPhone',cameraView:'showCamera',listenView:'showMusic',lyricView:'showCues'};
   let mode=$('showPhone').hidden?'listenView':'phoneView';
   if(G.EncoreTests?.choice==='videowall'&&!$('showCamera').hidden)mode='cameraView';
+  const youtube=G.EncoreTests?.youtube;
+  if(youtube){
+   modes.youtubeView='showYoutube';
+   $('showYoutube').hidden=false;
+   if(G.EncoreTests.choice==='youtube')mode='youtubeView';
+  }
   let lines=demo.slice(),i=0,card=null,here=false,renderer=null,frame=null;
   function cuesEnabled(){return !monitor?.active&&on.checked&&lines.length>0}
   function updateBar(){
@@ -136,7 +155,60 @@
    $('playNote').textContent='Preview only or blank player? Open separately to sign in and play in the music service.';
    $('playerEmpty').hidden=true;host.hidden=false;host.replaceChildren(player);
   }
+  let stopPreview=()=>{};
+  if(youtube){
+   const input=$('youtubeLink'),output=$('youtubePlayer'),external=$('youtubeOpen');
+   const status=$('youtubeStatus'),pair=$('youtubePair');
+   const hint=monitor?.phone?.pairPlaylist?
+    'Pair a phone or second tab to watch on the wide stage monitor. Sound stays on that device.':
+    'Stage pairing needs a secure browser with WebRTC. You can still preview here.';
+   pair.hidden=!monitor?.phone?.pairPlaylist;
+   status.textContent=hint;
+   stopPreview=()=>{
+    if(!output.hidden)output.replaceChildren();
+    output.hidden=true;$('youtubeEmpty').hidden=false;
+   };
+   function validate(){
+    const id=youtubePlaylist(input.value);
+    if(!id){
+     status.textContent='Use a YouTube playlist URL with list=PL… in the link. Single videos and mixes are unsupported.';
+     input.focus();
+    }else status.textContent=hint;
+    return id;
+   }
+   input.oninput=()=>{
+    stopPreview();
+    const id=youtubePlaylist(input.value);
+    status.textContent=hint;
+    external.hidden=!id;
+    if(id)external.href='https://www.youtube.com/playlist?list='+id;
+   };
+   external.onclick=stopPreview;
+   $('youtubePreview').onclick=()=>{
+    const id=validate();
+    if(!id)return;
+    quiet();
+    const player=el('iframe');
+    player.title='YouTube playlist preview';
+    player.referrerPolicy='strict-origin-when-cross-origin';
+    player.allow='autoplay; encrypted-media; fullscreen; picture-in-picture';
+    player.setAttribute('allowfullscreen','');
+    player.src='https://www.youtube-nocookie.com/embed?listType=playlist&list='+id+'&playsinline=1';
+    $('youtubeEmpty').hidden=true;output.hidden=false;output.replaceChildren(player);
+   };
+   input.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('youtubePreview').onclick()}});
+   pair.onclick=()=>{
+    const id=validate();
+    if(!id)return;
+    if(!monitor?.phone?.pairPlaylist?.(id)){
+     status.textContent='Stop the current mirror or cancel its pairing before pairing a playlist.';
+     return;
+    }
+    switchMode('phoneView');
+   };
+  }
   function switchMode(next){
+   if(next!=='youtubeView')stopPreview();
    if(next!=='listenView')eject();
    if(next!==mode){
     const input=mode==='phoneView'?monitor:mode==='cameraView'?camera:null;
@@ -153,6 +225,7 @@
   // through both close() and the later native dialog close event.
   let goingToMic=false;
   function leave(){
+   stopPreview();
    eject();
    for(const input of [monitor,camera]){
     if(!goingToMic||!input?.phone?.matched)input?.cancelPending?.();
@@ -183,6 +256,7 @@
   desk.addEventListener('cancel',leave);
   desk.addEventListener('close',()=>{if(!desk.open)leave()});
   window.addEventListener('pagehide',eject);
+  if(youtube)window.addEventListener('pagehide',stopPreview);
   $('loadPlayer').onclick=load;
   link.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();load()}});
   for(const [id,button] of Object.entries(modes))if(!$(button).hidden)$(button).onclick=()=>switchMode(id);
@@ -223,5 +297,5 @@
    }
   };
  }
- G.EncoreDesk={parseLink,demo,cueLines,drawCard,makeDesk};
+ G.EncoreDesk={parseLink,youtubePlaylist,demo,cueLines,drawCard,makeDesk};
 })(globalThis);

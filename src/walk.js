@@ -258,6 +258,12 @@ function choose(n,perform=false){
  if(perform&&walking&&!session&&!busy)startMic(prepareMic(false));
  desk.atMic(n===1);
  if(n===1&&monitor?.fit?.mount==='mic')cam=C.look(cam.eye,[0,1.39-C.mic.drop,C.mic.z],cam.fov);
+ // Sunset normally looks out over the runway. Frame the paired playlist
+ // at the mic on desktop, leaving headset pose and ordinary pairing alone.
+ if(n===1&&monitor?.fit&&monitor.fit===monitor.wideFit&&monitor.owner===monitor.phone){
+  const {x,y,z}=monitor.fit;
+  cam=C.look(cam.eye,[x,y+.10,z],cam.fov);
+ }
  if(venue==='bloom'&&!monitor?.active&&!desk.enabled&&n===1)cam=(voice||waiting)?C.look([.045,1.63,-9.665],[-.66,.32,2.6],74):C.look([.095,1.63,-10.11],[-1.48,.04,2],74);
  cam.baseFov=cam.fov;cam.y=cam.eye[1];
  if(!walking){
@@ -470,7 +476,7 @@ layout();choose(venue==='sunset'||monitor?.active||tests?.phone?1:0);$('loading'
 pageFrame=requestAnimationFrame(update);
 // Let the stage appear first. A visitor who already started playing or
 // opened a control should never have a delayed dialog take over.
-if(monitor?.phone&&(tests?.dev||tests?.phone||tests?.choice==='videowall')){
+if(tests?.choice==='youtube'||(monitor?.phone&&(tests?.dev||tests?.phone||tests?.choice==='videowall'))){
  const intro=new AbortController();
  const cancel=()=>{clearTimeout(timer);intro.abort()};
  const timer=setTimeout(()=>{

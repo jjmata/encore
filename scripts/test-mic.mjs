@@ -767,7 +767,7 @@ for (const action of ['end', 'hidden', 'grip', 'visible-blurred']) {
 }
 {
   // Launching the stage can offer pairing, but cannot start capture or interrupt a player.
-  const launches = {production: '', shortcut: '?test=phone', camera: '?test=videowall',
+  const launches = {production: '', shortcut: '?test=phone', camera: '?test=videowall', youtube: '?test=youtube',
     share: '?test=share', original: '?test=original', mixer: '?test=mixer', pa: '?test=pa'}
   for (const scenario of ['idle', 'click', 'manual', 'settings', 'hidden', 'unsupported', ...Object.keys(launches)]) {
     const search = launches[scenario] ?? '?dev'
@@ -778,7 +778,7 @@ for (const action of ['end', 'hidden', 'grip', 'visible-blurred']) {
       if (scenario === 'settings') ui.voice.onclick()
       if (scenario === 'hidden') page.document.hidden = true
       advance(0)
-      const early = ['shortcut', 'camera', 'manual'].includes(scenario)
+      const early = ['shortcut', 'camera', 'youtube', 'manual'].includes(scenario)
       assert.equal(ui.deskOpens || 0, Number(early), scenario)
       advance(2999)
       assert.equal(ui.deskOpens || 0, Number(early), scenario)

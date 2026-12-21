@@ -203,7 +203,13 @@ dd{margin:0;text-align:right;color:var(--pink)}
 #desk .push{border-radius:28px;font-size:15px;color:#21121b;background:#ffdaea;min-height:45px;padding:10px 22px;font-weight:620}
 #desk .push:hover{background:#fff0f7}
 #loadPlayer{width:100%}
-#playerEmpty{height:224px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:radial-gradient(ellipse at 55% 120%,#321c32,#15121a 75%);border-radius:16px;margin:16px 0 0;color:#d5c9d8;font-size:15px;border:1px solid #ffffff14}
+#playerEmpty,#youtubeEmpty{height:224px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:radial-gradient(ellipse at 55% 120%,#321c32,#15121a 75%);border-radius:16px;margin:16px 0 0;color:#d5c9d8;font-size:15px;border:1px solid #ffffff14}
+#youtubeEmpty,#youtubePlayer{width:100%;aspect-ratio:16/9;min-height:200px;height:auto;text-align:center;margin-top:16px}
+#youtubeEmpty svg{width:80px;height:60px;color:#c394b4}
+#youtubePlayer iframe{display:block;border:0;width:100%;height:100%;min-width:200px;min-height:200px;background:black}
+.youtubeActions{display:flex;gap:10px;flex-wrap:wrap}
+.youtubeActions button{flex:auto;min-height:45px}
+#desk .youtubeActions .push:hover{background:#fff0f7}
 #desk .record{height:100px;width:100px;color:#ad85a0}
 #playerHost{margin-top:14px}
 #playerHost iframe{display:block;border:0;width:100%;background:#121216;border-radius:12px}
@@ -435,6 +441,7 @@ dd{margin:0;text-align:right;color:var(--pink)}
   <a id="try-mixer" href="?test=mixer"><strong>VR mixer</strong><span>Click the right stick in VR to adjust your mic.</span></a>
   <a id="try-pa" href="?test=pa"><strong>PA</strong><span>Try a faster vocal response and a 6 ms first reflection.</span></a>
   <a id="try-phone" href="?test=phone"><strong>Mirror phone</strong><span>Pair with Safari on iOS 27 or later. Read lyrics on the phone clipped below the mic.</span></a>
+  <a id="try-youtube" href="?test=youtube"><strong>YouTube</strong><span>Preview a playlist in Desk or pair a phone to watch it on the wide stage monitor.</span></a>
   <a id="try-share" href="?test=share"><strong>Tab mirror</strong><span>Start at the mic with a dedicated screen for Spotify or another tab.</span></a>
   <a href="?"><strong>Leave Soundcheck</strong><span>Return to the public game.</span></a>
  </nav>
@@ -448,6 +455,7 @@ dd{margin:0;text-align:right;color:var(--pink)}
   <button id="showPhone" hidden aria-pressed="false" aria-controls="phoneView">Phone</button>
   <button id="showCamera" hidden aria-pressed="false" aria-controls="cameraView">Videowall</button>
   <button id="showMusic" aria-pressed="false" aria-controls="listenView">Listen</button>
+  <button id="showYoutube" hidden aria-pressed="false" aria-controls="youtubeView">YouTube</button>
   <button id="showCues" aria-pressed="false" aria-controls="lyricView">Stage monitor</button>
  </div>
  <section id="listenView" hidden>
@@ -474,6 +482,28 @@ dd{margin:0;text-align:right;color:var(--pink)}
    <p id="playNote">Play the song in your music app, then enter VR or select Go to mic. The mic starts automatically.</p>
   </div>
  </section>
+ <section id="youtubeView" hidden aria-labelledby="showYoutube">
+  <div class="deskStrip">
+   <h3>Sing with YouTube</h3>
+   <p>Copy a playlist link from YouTube. A video link with the playlist attached works too.</p>
+   <label for="youtubeLink">Playlist URL</label>
+   <input id="youtubeLink" type="url" placeholder="https://www.youtube.com/playlist?list=…" autocomplete="off" spellcheck="false" maxlength="2400" aria-describedby="youtubeStatus">
+   <div class="youtubeActions previewTools">
+    <button id="youtubePreview">Preview here</button>
+    <button id="youtubePair" class="push">Pair for stage</button>
+   </div>
+   <p id="youtubeStatus" role="status"></p>
+  </div>
+  <div>
+   <div class="row"><h3>Desk preview</h3><a id="youtubeOpen" hidden target="_blank" rel="noopener noreferrer">Open YouTube <svg><use href="#launchIcon"/></svg></a></div>
+   <div id="youtubeEmpty">
+    <svg viewBox="0 0 96 70" aria-hidden="true"><rect x="2" y="2" width="92" height="60" rx="10"/><path fill="currentColor" stroke="none" d="M41 19 61 32 41 45Z"/><path d="M14 68h68"/></svg>
+    <span>Preview a playlist before pairing.</span>
+   </div>
+   <div id="youtubePlayer" hidden></div>
+   <p>Preview turns off stage audio and closes when you leave this tab. Some videos only play on YouTube.</p>
+  </div>
+ </section>
  <section id="lyricView" hidden>
   <div class="deskStrip">
    <div class="row"><label for="cueText">Lyrics</label><button id="demoCues">Try sample</button></div>
@@ -496,18 +526,18 @@ dd{margin:0;text-align:right;color:var(--pink)}
  <section id="phoneView" hidden aria-labelledby="showPhone">
   <div class="deskStrip">
    <div id="phoneSteps" class="pairSteps">
-    <h3>Mirror your phone</h3>
-    <p>Show Spotify lyrics below the mic. Music stays on your phone or speakers.</p>
+    <h3 id="phoneHeading">Mirror your phone</h3>
+    <p id="phoneSetup">Show Spotify lyrics below the mic. Music stays on your phone or speakers.</p>
     <ol>
      <li>Use the same Wi-Fi as the stage. On your iPhone, <span id="scanHint" hidden>scan the QR code or </span>open this link in Safari.<br><a id="phoneUrl" class="pairUrl" target="_blank" rel="noopener noreferrer"></a></li>
-     <li>Select <strong>Get pairing code</strong> here. Enter the six digits on your phone.</li>
+     <li><span id="phoneGetCode">Select <strong>Get pairing code</strong> here. </span>Enter the six digits on the device you’re pairing.</li>
      <li>Check that the four digits match on both screens, then tap <strong>Share screen</strong>.</li>
     </ol>
    </div>
    <div id="phoneLive" hidden>
     <h3>Your phone is on stage</h3>
-    <p>Open lyrics in your music app. Leave Safari running and your phone unlocked.</p>
-    <p>Use the left grip to adjust the phone height.<span data-test="videowall" hidden> To put yourself on the big screen, pair a second device in <strong>Videowall</strong>.</span></p>
+    <p id="phonePlayback">Open lyrics in your music app. Leave Safari running and your phone unlocked.</p>
+    <p id="phoneMount">Use the left grip to adjust the phone height.<span data-test="videowall" hidden> To put yourself on the big screen, pair a second device in <strong>Videowall</strong>.</span></p>
     <p id="phoneMicNote">The mic starts when you enter VR or select Go to mic. Exiting VR ends sharing.</p>
    </div>
   </div>
@@ -3063,13 +3093,14 @@ var qrcode = function() {
   const query = new URLSearchParams(location.search);
   const dev = ['', '1', 'true'].includes(query.get('dev'));
   const choice = dev ? 'dev' : query.get('test');
-  if (!dev && !['original', 'phone', 'share', 'videowall', 'mixer', 'pa'].includes(choice)) return;
+  if (!dev && !['original', 'phone', 'share', 'videowall', 'mixer', 'pa', 'youtube'].includes(choice)) return;
 
   const $ = id => document.getElementById(id);
   const menu = $('testMenu');
   const tests = window.EncoreTests = {
     choice, dev,
     videowall: dev || choice === 'videowall',
+    youtube: dev || choice === 'youtube',
     mixer: dev || choice === 'mixer',
     pa: dev || choice === 'pa',
     // The dedicated shortcuts change the starting view. In dev both sources
@@ -3399,6 +3430,7 @@ window.createMirrorFeed = function(config) {
     return monitor;
   }
   window.EncoreMonitor = receiver('Phone');
+  window.EncoreMonitor.wideFit = {x:-.94, y:.94, z:-8.33, width:1.30, height:.74, tilt:22, yaw:35};
   if (window.EncoreTests?.videowall) window.EncoreCamera = receiver('Stage camera');
 })();
 
@@ -3454,11 +3486,13 @@ window.createMirrorFeed = function(config) {
     target.href = address.href;
     target.textContent = address.host + address.pathname;
     tab.hidden = false;
-    let link = null, pairing = false, matched = false, generation = 0;
+    let link = null, pairing = false, matched = false, generation = 0, playlist;
+    const portrait = {mount:'mic', width:.084, height:.18};
+    const landscape = {mount:'mic', width:.18, height:.084};
     const owner = monitor.phone = {
       preview,
-      fit: camera ? null : {mount:'mic', width:.084, height:.18},
-      rotated: camera ? null : {mount:'mic', width:.18, height:.084},
+      get fit() { return camera ? null : playlist ? monitor.wideFit : portrait },
+      get rotated() { return camera || playlist ? null : landscape },
       get pending() { return pairing },
       get matched() { return matched },
       report(text) { report.textContent = text; report.hidden = false },
@@ -3472,6 +3506,26 @@ window.createMirrorFeed = function(config) {
         reset(reason === 'Stopped' ? '' : (messages[reason] || reason) + ' Get a new code to reconnect.');
       }
     };
+    // Keep normal phone pairing on the mic stand. Only this explicit action
+    // selects the wide monitor, for the lifetime of a single connection.
+    if (!camera && window.EncoreTests?.youtube) {
+      const regular = ['Heading','Setup','Playback'].map(part => el(part).textContent);
+      owner.pairPlaylist = id => {
+        if (monitor.active || pairing || button.disabled) return false;
+        playlist = id;
+        el('Heading').textContent = 'Pair for YouTube';
+        el('Setup').textContent = 'Your playlist opens after you share. On desktop, open the pairing link in a second tab and share that tab.';
+        el('Playback').textContent = 'Tap Play in YouTube on the paired device. Turn your phone sideways and leave the player visible. Sound stays on that device.';
+        el('Mount').hidden = el('GetCode').hidden = true;
+        beginPairing();
+        return true;
+      };
+      owner.clearPlaylist = () => {
+        playlist = undefined;
+        [el('Heading').textContent, el('Setup').textContent, el('Playback').textContent] = regular;
+        el('Mount').hidden = el('GetCode').hidden = false;
+      };
+    }
     function show(action, message, title='', value='') {
       const live = monitor.owner === owner;
       button.textContent = action;
@@ -3495,22 +3549,26 @@ window.createMirrorFeed = function(config) {
       generation++;
       pairing = matched = false;
       link?.close(); link = null;
+      if (playlist) owner.clearPlaylist();
       show(start, message || 'Pairing codes are valid for three minutes.');
     }
     monitor.cancelPending = () => { if (pairing) reset() };
-    button.onclick = async () => {
+    button.onclick = () => {
       if (monitor.owner === owner) { monitor.disconnect('Stopped'); return }
       if (pairing) { reset(); return }
       if (monitor.active) return;
+      return beginPairing();
+    };
+    async function beginPairing() {
       const id = ++generation;
       pairing = true;
       report.hidden = true;
       show('Cancel','Connecting to the pairing service…');
       try {
-        await Promise.all([import('./phone/peerjs-1.5.5.min.js'), import('./phone/link.js?v=3')]);
+        await Promise.all([import('./phone/peerjs-1.5.5.min.js'), import('./phone/link.js?v=4')]);
         if (generation !== id) return;
         link = window.EncorePhoneLink({
-          role,
+          role, playlist,
           onCode(pin) {
             if (generation !== id) return;
             show('Cancel','Enter this code on your phone within three minutes.', camera ? 'Camera code' : 'Pairing code', pin.slice(0,3)+' '+pin.slice(3));
@@ -3541,7 +3599,7 @@ window.createMirrorFeed = function(config) {
       } catch {
         if (generation === id) reset('Could not start pairing. Check your connection and try again.');
       }
-    };
+    }
     reset();
   }
   setup(lyrics, 'phone');
@@ -3564,7 +3622,7 @@ window.createMirrorFeed = function(config) {
   const hint = dedicated ? 'Choose the Spotify tab if available. Protected content may appear blank.' : '';
   let request = 0, pending = false, phoneHint;
   const owner = {
-    fit: {x:-.94, y:.94, z:-8.33, width:1.30, height:.74, tilt:22, yaw:35},
+    fit: monitor.wideFit,
     preview: $('mirrorPreview'),
     report(text) { report.textContent = text; report.hidden = false },
     ended(reason) {
@@ -5979,7 +6037,7 @@ window.createEncoreWall = function(gl) {
 
 </script><script>
 // Local rehearsal desk. Only an explicit click can load an official player.
-// No playback events, audio, credentials or lyric data pass between the two views.
+// Playlist pairing sends only a validated ID. The player keeps its own audio and controls.
 (function(G){
  'use strict';
  const demo=['We missed the last train home','So we sang until the first','You took the high notes','I took the harmonies','The night guard tapped his keys','And waved us through the gate','We had the whole place dancing','At a quarter after eight'];
@@ -6006,6 +6064,19 @@ window.createEncoreWall = function(gl) {
    }
   }catch{}
   return null;
+ }
+ function youtubePlaylist(raw){
+  if(typeof raw!=='string'||raw.length>2400)return null;
+  try{
+   const u=new URL(raw.trim());
+   if(u.protocol!=='https:'||u.username||u.password||u.port)return null;
+   if(u.hostname==='youtu.be'){
+    if(!/^\/[\w-]{11}\/?$/.test(u.pathname))return null;
+   }else if(!/^(?:(?:www|m|music)\.)?youtube\.com$/.test(u.hostname)||
+            !/^\/(?:playlist|watch|embed\/videoseries)\/?$/.test(u.pathname))return null;
+   const lists=u.searchParams.getAll('list');
+   return lists.length===1&&/^PL[A-Za-z0-9_-]{10,78}$/.test(lists[0])?lists[0]:null;
+  }catch{return null}
  }
  function cueLines(text){
   const rows=[];
@@ -6057,6 +6128,12 @@ window.createEncoreWall = function(gl) {
   const modes={phoneView:'showPhone',cameraView:'showCamera',listenView:'showMusic',lyricView:'showCues'};
   let mode=$('showPhone').hidden?'listenView':'phoneView';
   if(G.EncoreTests?.choice==='videowall'&&!$('showCamera').hidden)mode='cameraView';
+  const youtube=G.EncoreTests?.youtube;
+  if(youtube){
+   modes.youtubeView='showYoutube';
+   $('showYoutube').hidden=false;
+   if(G.EncoreTests.choice==='youtube')mode='youtubeView';
+  }
   let lines=demo.slice(),i=0,card=null,here=false,renderer=null,frame=null;
   function cuesEnabled(){return !monitor?.active&&on.checked&&lines.length>0}
   function updateBar(){
@@ -6116,7 +6193,60 @@ window.createEncoreWall = function(gl) {
    $('playNote').textContent='Preview only or blank player? Open separately to sign in and play in the music service.';
    $('playerEmpty').hidden=true;host.hidden=false;host.replaceChildren(player);
   }
+  let stopPreview=()=>{};
+  if(youtube){
+   const input=$('youtubeLink'),output=$('youtubePlayer'),external=$('youtubeOpen');
+   const status=$('youtubeStatus'),pair=$('youtubePair');
+   const hint=monitor?.phone?.pairPlaylist?
+    'Pair a phone or second tab to watch on the wide stage monitor. Sound stays on that device.':
+    'Stage pairing needs a secure browser with WebRTC. You can still preview here.';
+   pair.hidden=!monitor?.phone?.pairPlaylist;
+   status.textContent=hint;
+   stopPreview=()=>{
+    if(!output.hidden)output.replaceChildren();
+    output.hidden=true;$('youtubeEmpty').hidden=false;
+   };
+   function validate(){
+    const id=youtubePlaylist(input.value);
+    if(!id){
+     status.textContent='Use a YouTube playlist URL with list=PL… in the link. Single videos and mixes are unsupported.';
+     input.focus();
+    }else status.textContent=hint;
+    return id;
+   }
+   input.oninput=()=>{
+    stopPreview();
+    const id=youtubePlaylist(input.value);
+    status.textContent=hint;
+    external.hidden=!id;
+    if(id)external.href='https://www.youtube.com/playlist?list='+id;
+   };
+   external.onclick=stopPreview;
+   $('youtubePreview').onclick=()=>{
+    const id=validate();
+    if(!id)return;
+    quiet();
+    const player=el('iframe');
+    player.title='YouTube playlist preview';
+    player.referrerPolicy='strict-origin-when-cross-origin';
+    player.allow='autoplay; encrypted-media; fullscreen; picture-in-picture';
+    player.setAttribute('allowfullscreen','');
+    player.src='https://www.youtube-nocookie.com/embed?listType=playlist&list='+id+'&playsinline=1';
+    $('youtubeEmpty').hidden=true;output.hidden=false;output.replaceChildren(player);
+   };
+   input.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('youtubePreview').onclick()}});
+   pair.onclick=()=>{
+    const id=validate();
+    if(!id)return;
+    if(!monitor?.phone?.pairPlaylist?.(id)){
+     status.textContent='Stop the current mirror or cancel its pairing before pairing a playlist.';
+     return;
+    }
+    switchMode('phoneView');
+   };
+  }
   function switchMode(next){
+   if(next!=='youtubeView')stopPreview();
    if(next!=='listenView')eject();
    if(next!==mode){
     const input=mode==='phoneView'?monitor:mode==='cameraView'?camera:null;
@@ -6133,6 +6263,7 @@ window.createEncoreWall = function(gl) {
   // through both close() and the later native dialog close event.
   let goingToMic=false;
   function leave(){
+   stopPreview();
    eject();
    for(const input of [monitor,camera]){
     if(!goingToMic||!input?.phone?.matched)input?.cancelPending?.();
@@ -6163,6 +6294,7 @@ window.createEncoreWall = function(gl) {
   desk.addEventListener('cancel',leave);
   desk.addEventListener('close',()=>{if(!desk.open)leave()});
   window.addEventListener('pagehide',eject);
+  if(youtube)window.addEventListener('pagehide',stopPreview);
   $('loadPlayer').onclick=load;
   link.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();load()}});
   for(const [id,button] of Object.entries(modes))if(!$(button).hidden)$(button).onclick=()=>switchMode(id);
@@ -6203,7 +6335,7 @@ window.createEncoreWall = function(gl) {
    }
   };
  }
- G.EncoreDesk={parseLink,demo,cueLines,drawCard,makeDesk};
+ G.EncoreDesk={parseLink,youtubePlaylist,demo,cueLines,drawCard,makeDesk};
 })(globalThis);
 
 </script><script>
@@ -6816,6 +6948,12 @@ function choose(n,perform=false){
  if(perform&&walking&&!session&&!busy)startMic(prepareMic(false));
  desk.atMic(n===1);
  if(n===1&&monitor?.fit?.mount==='mic')cam=C.look(cam.eye,[0,1.39-C.mic.drop,C.mic.z],cam.fov);
+ // Sunset normally looks out over the runway. Frame the paired playlist
+ // at the mic on desktop, leaving headset pose and ordinary pairing alone.
+ if(n===1&&monitor?.fit&&monitor.fit===monitor.wideFit&&monitor.owner===monitor.phone){
+  const {x,y,z}=monitor.fit;
+  cam=C.look(cam.eye,[x,y+.10,z],cam.fov);
+ }
  if(venue==='bloom'&&!monitor?.active&&!desk.enabled&&n===1)cam=(voice||waiting)?C.look([.045,1.63,-9.665],[-.66,.32,2.6],74):C.look([.095,1.63,-10.11],[-1.48,.04,2],74);
  cam.baseFov=cam.fov;cam.y=cam.eye[1];
  if(!walking){
@@ -7028,7 +7166,7 @@ layout();choose(venue==='sunset'||monitor?.active||tests?.phone?1:0);$('loading'
 pageFrame=requestAnimationFrame(update);
 // Let the stage appear first. A visitor who already started playing or
 // opened a control should never have a delayed dialog take over.
-if(monitor?.phone&&(tests?.dev||tests?.phone||tests?.choice==='videowall')){
+if(tests?.choice==='youtube'||(monitor?.phone&&(tests?.dev||tests?.phone||tests?.choice==='videowall'))){
  const intro=new AbortController();
  const cancel=()=>{clearTimeout(timer);intro.abort()};
  const timer=setTimeout(()=>{
