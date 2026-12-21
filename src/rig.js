@@ -17,7 +17,8 @@
     }
   };
 
-window.buildRig = function buildRig({box,tube,light}) {
+window.buildRig = function buildRig({box,tube,light},outdoor=false) {
+  const ceiling=outdoor?15.5:24,frontTruss=outdoor?-5:2;
   const wire=wireFor(tube);
   // Standard four-chord truss, with bracing facing opposite ways on paired webs.
   // s runs along the truss, a,b across the two axes of the box section.
@@ -49,10 +50,10 @@ window.buildRig = function buildRig({box,tube,light}) {
     box([x,y+1.28,z],[.34,.37,.27],powder);
     box([x+.166,y+1.36,z],[.035,.14,.17],steel);
     tube([x-.151,y+1.17,z],[x-.187,y+.75,z],.108,enamel,7);
-    tube([x,y+1.46,z],[x,24,z],.016,steel,5);
-    tube([x+.075,y+1.46,z],[x+.075,24,z],.009,rubber,4);
+    tube([x,y+1.46,z],[x,ceiling,z],.016,steel,5);
+    tube([x+.075,y+1.46,z],[x+.075,ceiling,z],.009,rubber,4);
   }
-  for(const [y,z] of [[12,-13],[14,2]]) {
+  for(const [y,z] of [[12,-13],[14,frontTruss]]) {
     truss((s,a,b)=>[s-17,y+a,z+b],34,32,.34);
     for(const x of [-16,-8,0,8,16])hoist(x,y,z);
     for(let i=-16;i<16;i+=8){
@@ -72,7 +73,7 @@ window.buildRig = function buildRig({box,tube,light}) {
     truss((s,a,b)=>[x+a,s-2.25,-17.5+b],14.4,14,.36);
     box([x,-2.18,-17.5],[1.4,.14,1.4],enamel);
     box([x,12.18,-17.5],[.93,.18,.93],graphite);
-    tube([x,12.15,-17.5],[x,24,-17.5],.025,steel,6);
+    tube([x,12.15,-17.5],[x,ceiling,-17.5],.025,steel,6);
     for(const d of sides){
       tube([x+.34*d,-2.18,-17.86],[x+2*d,-2.18,-19.55],.055,powder);
       tube([x+.34*d,1.28,-17.86],[x+2*d,-2.18,-19.55],.042,steel);
@@ -129,10 +130,10 @@ window.buildRig = function buildRig({box,tube,light}) {
     for(const k of sides){
       const splice=p(k*.46,y+1.13,z-.25);
       for(const m of sides)tube(p(k*.62,y+.15,z-.25+m*.29),splice,.021,steel,6);
-      tube(splice,p(k*.46,24,z-.25),.017,steel,6);
+      tube(splice,p(k*.46,ceiling,z-.25),.017,steel,6);
       block(k*.46,y+1.32,z-.25,.19,.28,.24,graphite);
     }
-    wire(loom[12],p(-side*.59,y+1,z-1.7),p(-side*1.4,13,z+4),p(-side*1.4,14,7),.033,rubber,18);
+    wire(loom[12],p(-side*.59,y+1,z-1.7),p(-side*1.4,13,outdoor?z:z+4),p(-side*1.4,14,frontTruss+5),.033,rubber,18);
   }
   sides.forEach(array);
 

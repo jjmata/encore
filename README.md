@@ -1,6 +1,6 @@
 # Encore
 
-[Open the Encore test stage](https://jjmata.github.io/encore-dev/) on desktop or in the Quest browser. Walk through a crescent of flowers, step up to the mic and sing to a crowd that follows your rhythm. Encore runs in a WebGL 2 browser with optional WebXR support.
+[Open the Encore test stage](https://jjmata.github.io/encore-dev/) on desktop or in the Quest browser. Choose the flower-covered Bloom arena or take the runway at Sunset, an open-air desert festival. Both crowds follow your rhythm. Encore runs in a WebGL 2 browser with optional WebXR support.
 
 ![The original Bloom stage seen from the microphone, with the lyrics monitor beside the flower runway](docs/monitor.png)
 
@@ -107,6 +107,14 @@ Bloom sends no audio, mic levels, song selections or lyrics to Analytics. It str
 
 Leave `analyticsSite` empty to disable measurement. Only the configured HTTPS site directory (including the trailing slash) or its index file can load the tag. The cookie path follows this directory. Check the measurement ID in [src/analytics.js](src/analytics.js) and the GA4 web stream before enabling analytics on a different site.
 
+## Sunset
+
+[Start at golden hour](https://jjmata.github.io/encore-dev/?stage=sunset) or [preview the final blue dusk](https://jjmata.github.io/encore-dev/?stage=sunset&time=dusk). These query parameters also work on other hosts and in the standalone file.
+
+Push the right stick **up for Sunset** or **down for Bloom**. Center the stick between gestures. In the mic mixer the stick adjusts the mix. If you display lyrics you supplied, it pages the lines instead. Hide those lyrics to resume switching. Phone mirroring leaves the switch available. On desktop, press **T** or select the current venue name.
+
+Sunset fades into blue dusk over three minutes of active stage time and holds there. Pausing the lights, opening the desk on desktop or visiting Bloom pauses the transition. Returning to Sunset resumes it. Reload the golden-hour link to start over. Switching preserves your microphone, height setting and paired displays. If the other stage has no floor under you, you return to the mic.
+
 ## Controls
 
 | Action | Desktop | VR |
@@ -114,8 +122,9 @@ Leave `analyticsSite` empty to disable measurement. Only the configured HTTPS si
 | Walk | W A S D | Left stick |
 | Look or turn | Drag or arrow keys | Head tracking or right stick sideways |
 | Change position | 1 balcony, 2 mic, 3 runway, 4 overhead | Left trigger switches between mic and runway |
+| Change venue | T | Right stick up for Sunset, down for Bloom |
 | Change lighting | L | Right trigger |
-| Previous or next line | [ or ] | Right stick up or down |
+| Previous or next line | [ or ] | Right stick up or down while your own lyrics are displayed |
 | Cycle mic height | G | Left middle-finger grip |
 | Open or close mic mixer | V | Click right thumbstick |
 | Adjust mix | Drag the sliders | Right stick up/down selects, left/right adjusts |
@@ -129,7 +138,7 @@ Encore continues the original [Bloom development history](https://github.com/jjm
 
 ## Development
 
-The root [index.html](index.html) is the playable single-file build. Its scripts, styles and four WebP textures are embedded. Edit [src/](src/) and rebuild with Node.js 18 or newer. No packages are required.
+The root [index.html](index.html) is the playable single-file build. Its scripts, styles and eight WebP textures are embedded. Edit [src/](src/) and rebuild with Node.js 18 or newer. No packages are required.
 
 ```sh
 node scripts/build.mjs
@@ -145,6 +154,7 @@ node scripts/test-camera-sender.mjs
 node scripts/test-wall.mjs
 node scripts/test-mirror.mjs
 node scripts/test-screen.mjs
+node scripts/test-venues.mjs
 node scripts/test-rhythm.mjs
 node scripts/test-jump.mjs
 ```

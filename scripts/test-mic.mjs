@@ -14,12 +14,12 @@ const sliders = Object.fromEntries([...markup.matchAll(/<input id="(\w+)" type="
   .map(([,id,attrs]) => [id, Object.fromEntries([...attrs.matchAll(/(min|max|step|value)="(\d+)"/g)]
     .map(([,key,value]) => [key,value]))]))
 
-async function enterVR({onStage = true, muted, monitor, camera, tests, denyXR, micError, waitForMic, delayTracking, desktop, lyrics} = {}) {
+async function enterVR({onStage = true, muted, monitor, camera, tests, denyXR, micError, waitForMic, delayTracking, desktop, lyrics, search = ''} = {}) {
   let now = 0, nextFrame, requests = 0, monitoring = false
-  const rhythm = [], hops = []
+  const rhythm = [], hops = [], venues = []
   const stats = {vrEntered: 0, micEnabled: 0, vrWithMic: 0}
   const contexts = new Set()
-  let lamp = 0, lastView
+  let lamp = 0, lastView, dusk
   const timers = new Map()
   function advance(ms) {
     now += ms
@@ -46,7 +46,7 @@ async function enterVR({onStage = true, muted, monitor, camera, tests, denyXR, m
   }
   const ui = {}
   const page = target({
-    console, AbortController, innerWidth: 900, innerHeight: 600, devicePixelRatio: 1,
+    console, AbortController, URLSearchParams, location: {search}, innerWidth: 900, innerHeight: 600, devicePixelRatio: 1,
     performance: {now: () => now}, matchMedia: () => ({matches: false}),
     requestAnimationFrame() {}, cancelAnimationFrame() {},
     setTimeout(fn, ms) { timers.set(fn, now + ms); return fn },
@@ -55,7 +55,7 @@ async function enterVR({onStage = true, muted, monitor, camera, tests, denyXR, m
       getElementById(id) {
         return ui[id] ||= target({...sliders[id], children: id==='views' ? Array.from({length:4},()=>target({setAttribute(){}})) : [],
           showModal() { this.open = true }, close() { this.open = false }, style: {}, firstElementChild: {style: {}},
-          getContext: () => gl, setAttribute() {}})
+          getContext: () => gl, setAttribute() {}, querySelector() { return this.firstElementChild }})
       }
     }),
     navigator: {
@@ -82,6 +82,8 @@ async function enterVR({onStage = true, muted, monitor, camera, tests, denyXR, m
     XRWebGLLayer: class { getViewport() { return {x: 0, y: 0, width: 100, height: 100} } },
     createEncore: () => ({
       moods: [Array(3).fill([0, 0, 0])], render(vp, eye) { lastView = {vp, eye} }, setMic(value) { lamp = value },
+      setVenue(venue, value) { venues.push(venue); dusk = value },
+      setDusk(value) { assert(value >= 0 && value <= 1); dusk = value },
       jumpCrowd: {reset() {}, cue(time, x, z) { hops.push({time, x, z}) }},
       setRhythm(beat, strength) { rhythm.push({beat, strength}) }
     }),
@@ -91,7 +93,7 @@ async function enterVR({onStage = true, muted, monitor, camera, tests, denyXR, m
       vrWithMic() { stats.vrWithMic++ }
     },
     EncoreDesk: {makeDesk: () => ({
-      atMic() {}, paint() {}, enabled: !!lyrics, step(n) { lyrics?.push(n) },
+      atMic() {}, paint() {}, restore() {}, enabled: !!lyrics, manualLyrics: !!lyrics, step(n) { lyrics?.push(n) },
       open() { ui.deskOpens = (ui.deskOpens || 0) + 1 }
     })}
   })
@@ -172,7 +174,7 @@ async function enterVR({onStage = true, muted, monitor, camera, tests, denyXR, m
     assert.equal(stats.micEnabled, 0)
     assert.equal(stats.vrWithMic, 0)
   }
-  return {draw, visible, rhythm, hops, check, stopped, off, session, track, page, ui, stats, contexts, graph, view: () => lastView, requests: () => requests}
+  return {draw, visible, rhythm, hops, venues, dusk: () => dusk, check, stopped, off, session, track, page, ui, stats, contexts, graph, view: () => lastView, requests: () => requests}
 }
 
 const mix = markup.match(/<dialog id="mix"[^>]*>([\s\S]*?)<\/dialog>/)[1]
@@ -313,9 +315,123 @@ function height(page, stepsBelowTop) {
     'the pickup follows the capsule')
 }
 {
+  const desktop = (page, ui) => {
+    assert.equal(ui.venueName.textContent, 'Sunset')
+    assert.match(ui.venue.title, /Bloom/)
+    emit(page, 'keydown', {code: 'KeyT'})
+    emit(page, 'keydown', {code: 'KeyT', repeat: true})
+    assert.equal(ui.venueName.textContent, 'Bloom')
+    ui.venue.onclick()
+    assert.equal(ui.venueName.textContent, 'Sunset')
+    ui.arena.onwebglcontextlost({preventDefault() {}})
+    ui.arena.onwebglcontextrestored()
+  }
+  const {venues, session} = await enterVR({search:'?test=phone&stage=sunset', onStage:false, desktop})
+  assert.deepEqual(venues, ['sunset', 'bloom', 'sunset', 'sunset'], 'context restoration retains the selected venue')
+  emit(session, 'end')
+}
+{
+  const {draw, session, venues, dusk} = await enterVR({search:'?stage=sunset'})
+  assert.equal(dusk(), 0)
+  const axes = [0, 0, 0, 0]
+  session.inputSources = [{handedness:'right', gamepad:{mapping:'xr-standard', buttons:[{}, {}, {}, {}], axes}}]
+  function frames(count, y = 0) {
+    axes[3] = y
+    for (let i = 0; i < count; i++) draw()
+  }
+  // Each tracked frame advances 16 ms before processing the stick.
+  const half = 90000 / 16
+  frames(half - 1)
+  frames(1, 1)
+  const midpoint = dusk()
+  assert(Math.abs(midpoint - .5) < 1e-9, '90 active seconds to midpoint')
+  frames(125)
+  frames(1, -1)
+  assert.equal(dusk(), midpoint, 'time in Bloom does not count')
+  frames(half - 1)
+  assert(dusk() < 1, 'still transitioning one frame before 180 active seconds')
+  draw()
+  assert.equal(dusk(), 1, 'dusk reached after 180 active seconds')
+  frames(125)
+  assert.equal(dusk(), 1, 'dusk stays at full strength')
+  frames(1, 1)
+  frames(125)
+  frames(1, -1)
+  frames(125)
+  assert.deepEqual(venues, ['sunset', 'bloom', 'sunset', 'bloom', 'sunset'])
+  assert.equal(dusk(), 1, 'returning from Bloom never restarts the sunset')
+  emit(session, 'end')
+}
+{
+  const {session, venues, draw, dusk} = await enterVR({search:'?stage=sunset&time=dusk'})
+  assert.deepEqual(venues, ['sunset'])
+  assert.equal(dusk(), 1, 'the dusk link starts at the end of the transition')
+  draw()
+  assert.equal(dusk(), 1)
+  emit(session, 'end')
+}
+{
+  // Exercise the right stick with a paired phone, including the transition
+  // between the mic mixer and regular stage controls.
+  let stops = 0
+  const monitor = {active:true, live:true, fit:{mount:'mic'}, stop() { stops++ }}
+  const {page, ui, session, draw, venues, view, visible, requests, check} = await enterVR({monitor})
+  const click = {pressed:false}, axes = [0, 0, 0, 0]
+  const pad = {handedness:'right', gamepad:{mapping:'xr-standard', buttons:[{}, {}, {}, click], axes}}
+  session.inputSources = [pad]
+  function sample(x = 0, y = 0, pressed = false) {
+    axes[2] = x; axes[3] = y; click.pressed = pressed
+    draw()
+  }
+  sample(0, -1) // already deflected when the controller connects
+  sample()
+  sample(0, 0, true)
+  sample()
+  sample(0, -1)
+  sample(0, -1, true)
+  sample(0, -1)
+  sample()
+  assert.deepEqual(venues, ['bloom'], 'mixer and release do not change the venue')
+  const facing = view()
+  start(session, left)
+  end(session, left)
+  sample(.2, -1)
+  sample(0, -1)
+  sample(0, 1)
+  sample(1, 0)
+  assert.deepEqual(venues, ['bloom', 'sunset'], 'one gesture, even when crossing axes')
+  assert.equal(ui.venueName.textContent, 'Sunset')
+  assert.deepEqual(view(), facing, 'no snap or relocation at the mic')
+  height(page, 1)
+  check(true)
+  sample()
+  sample(1, .4)
+  sample(0, 1)
+  assert.deepEqual(venues, ['bloom', 'sunset'], 'a turn cannot also switch venues')
+  const turned = view()
+  assert.notDeepEqual(turned, facing)
+  sample()
+  visible('visible-blurred')
+  sample(0, 1)
+  visible('visible')
+  sample(0, 1)
+  assert.equal(ui.venueName.textContent, 'Sunset', 'wait for center on refocus')
+  sample()
+  start(session)
+  end(session)
+  sample(0, 1)
+  assert.deepEqual(venues, ['bloom', 'sunset', 'bloom'])
+  assert.deepEqual(view(), turned, 'keep the user’s heading')
+  check(false)
+  assert.equal(requests(), 1)
+  assert.equal(stops, 0, 'pairing survived both switches')
+  emit(session, 'end')
+  assert.equal(stops, 1)
+}
+{
   // Simulate Quest stick input and check the values reaching the PA.
   const lyrics = []
-  const {page, ui, session, draw, view, graph, requests, check, visible} = await enterVR({onStage: false, lyrics})
+  const {page, ui, session, draw, view, graph, requests, check, visible, venues} = await enterVR({onStage: false, lyrics})
   const stick = {pressed: false, value: 0}
   const axes = [0, 0, 0, 0]
   const pad = {handedness: 'right', gamepad: {mapping: 'xr-standard', buttons: [{}, {}, {}, stick], axes}}
@@ -391,6 +507,7 @@ function height(page, stepsBelowTop) {
   assert.deepEqual(lyrics, [1, -1])
   flick(0, 1)
   assert.deepEqual(lyrics, [1, -1, 1])
+  assert.deepEqual(venues, ['bloom'], 'manual lyrics own vertical flicks')
   assert.equal(requests(), 1, 'mixing and both grips share the running mic')
   emit(session, 'end')
   assert.deepEqual([ui.level.value, ui.echo.value, ui.echoDelay.value].map(Number), [63, 36, 0],

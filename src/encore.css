@@ -311,3 +311,13 @@ dd{margin:0;text-align:right;color:var(--pink)}
  #deskModes{padding-inline:12px;gap:8px;row-gap:0;justify-content:space-between}
  #deskModes button{font-size:13px}
 }
+
+/* Keep the venue switch beside the wordmark and clear of the soundcheck. */
+#venue{width:auto;height:42px;border-radius:30px;gap:9px;padding:0 15px;margin:0 auto 0 22px;font-size:15px;font-weight:570}
+#venue svg{width:17px;height:17px}
+#venue:hover{background:#4a3446}
+#venue:has(+ #labBtn:not([hidden])){margin-right:0}
+#venue+#labBtn{margin-left:8px}
+@media(max-width:1080px){.top:has(#venue) h1{display:none}#venue{margin-left:0;padding:0 12px;height:38px;font-size:14px}}
+@media(max-width:880px){#venue,#venue+#labBtn{position:absolute;top:calc(100% + 10px);height:37px;min-height:37px}#venue{left:0;width:102px}#venue+#labBtn{left:102px}.top .icons{margin-left:auto}#monitorTools{top:130px;max-height:calc(100% - 220px)}}
+@media(max-height:420px){#monitorTools{left:auto;top:76px;max-height:calc(100% - 150px)}}

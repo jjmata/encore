@@ -119,9 +119,11 @@ for (const event of ['ended','button','failed','pagehide','exit']) {
 
 // Each source yields to the other only after a deliberate stop.
 const main = load('', devices)
+assert(!main.desk.manualLyrics, 'sample lyrics leave venue selection available')
 const savedLyrics = 'One line\nAnother line'
 main.ui.cueText.value = savedLyrics
 main.ui.cueText.oninput()
+assert(main.desk.manualLyrics, 'visible custom lyrics reserve vertical flicks')
 main.desk.step(1)
 assert(main.desk.enabled && !main.monitor.active)
 main.desk.open()
@@ -136,10 +138,12 @@ const chosen = chooseSource()
 await attempt
 assert.equal(main.moves, 1)
 assert(!main.desk.enabled && main.monitor.active && main.ui.cueBar.hidden)
+assert(!main.desk.manualLyrics, 'mirroring releases the stick for venue selection')
 assert(main.ui.phoneAction.disabled)
 assert.equal(main.ui.shareLabel.textContent, 'Stop sharing')
 await main.ui.shareButton.onclick()
 assert(chosen.stopped && !main.monitor.active && main.desk.enabled && !main.ui.cueBar.hidden)
+assert(main.desk.manualLyrics, 'ending mirroring restores paging')
 assert.equal(main.ui.cueText.value, savedLyrics)
 assert.equal(main.ui.cueCount.textContent, '2 / 2')
 assert.equal(main.ui.shareLabel.textContent, 'Tab mirror')

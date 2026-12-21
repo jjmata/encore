@@ -5,14 +5,14 @@
 <title>Encore · Mixing desk &amp; stage</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#08060c">
-<meta name="description" content="Sing on a flower-covered stage in Encore, a karaoke game for desktop and VR.">
+<meta name="description" content="Sing in a flower-filled arena or at an outdoor sunset festival in Encore, a karaoke game for desktop and VR.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%22-22%20-22%2044%2044%22%3E%3Crect%20x=%22-22%22%20y=%22-22%22%20width=%2244%22%20height=%2244%22%20rx=%2210%22%20fill=%22%23110d18%22/%3E%3Cpath%20fill=%22%23ffc5de%22%20stroke=%22none%22%20d=%22M0-16C1.6-5.7%203.6-2%2012%200%203.6%202%201.6%205.7%200%2016-1.6%205.7-3.6%202-12%200-3.6-2-1.6-5.7%200-16Z%22/%3E%20%3Cpath%20fill=%22none%22%20stroke=%22%23ffc5de%22%20stroke-width=%221.7%22%20stroke-linecap=%22round%22%20d=%22M-19%200h4M15%200h4M-13-13l6%206M7%207l6%206M-13%2013l6-6M7-7l6-6M-7-17l2%205M5%2012l2%205M7-17l-2%205M-5%2012l-2%205M-17-7l5%202M12%205l5%202M-17%207l5-2M12-5l5-2%22/%3E%3C/svg%3E">
 <script src="config.js"></script>
 <link rel="stylesheet" href="encore.css">
 </head>
 <body>
 <main id="stage">
-<canvas id="arena" aria-label="Flower-covered arena stage. Drag to look around. Use WASD to walk." tabindex="0"></canvas>
+<canvas id="arena" aria-label="Encore concert stage. Drag to look around. Use WASD to walk." tabindex="0"></canvas>
 <div id="shade"></div>
 <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
 <symbol id="encoreMark" viewBox="-20 -20 40 40">
@@ -35,6 +35,7 @@
 </defs></svg>
 <div class="top hud">
  <h1><svg><use href="#encoreMark"/></svg>Encore</h1>
+ <button id="venue" class="disc" title="Switch to Sunset (T)" aria-label="Switch to Sunset (T)"><span id="venueName">Bloom</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h15l-4-4M20 16H5l4 4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
  <button id="labBtn" class="disc" hidden aria-controls="testMenu" aria-haspopup="dialog" aria-label="Encore tests" title="Encore tests"><svg viewBox="0 0 24 24"><path d="M8 3h8m-6 0v6l-6 10q-1 2 2 2h12q3 0 2-2L14 9V3M8 13h8"/></svg><span id="testName">Tests</span></button>
  <div class="icons">
   <button id="vr" class="disc" hidden aria-label="Enter VR with microphone" title="Enter VR with microphone"><svg><use href="#vrIcon"/></svg><span id="xrLabel">Enter VR + mic</span></button>
@@ -82,7 +83,7 @@
   <a id="try-phone" href="?test=phone"><strong>Mirror phone</strong><span>Pair with Safari on iOS 27 or later. Read lyrics on the phone clipped below the mic.</span></a>
   <a id="try-share" href="?test=share"><strong>Tab mirror</strong><span>Start at the mic with a dedicated screen for Spotify or another tab.</span></a>
  </nav>
- <p>The mic starts automatically in VR. Click the right stick to adjust the mix. Squeeze the left grip to change mic height and the right grip to mute or unmute. Green means live and red means muted.</p>
+ <p>The mic starts automatically in VR. Push the right stick up for Sunset or down for Bloom. Click it to adjust the mix. Squeeze the left grip to change mic height and the right grip to mute or unmute. Green means live and red means muted.</p>
 </dialog>
 <dialog id="desk" aria-labelledby="deskTitle">
  <header class="row">
@@ -135,7 +136,7 @@
    <div id="cuePreview"></div>
    <div class="row previewTools"><button id="previewPrev">Previous</button><span id="previewCount"></span><button id="previewNext">Next</button></div>
    <p id="mirrorNotice" hidden>Stop mirroring to show these lyrics on stage.</p>
-   <p id="cueKeys">Use [ and ] to change lines. In VR, flick the right stick down for the next line or up to go back.</p>
+   <p id="cueKeys">Use [ and ] to change lines. With your own lyrics on screen, flick the right stick down for the next line or up to go back. Hide them to switch stages.</p>
   </div>
  </section>
  <section id="phoneView" hidden aria-labelledby="showPhone">
@@ -236,12 +237,13 @@
  <p id="mirrorReport" hidden></p>
  <p id="cameraReport" hidden></p>
  <p id="monitorHelp" hidden></p>
- <dl><dt>Left stick</dt><dd>Walk</dd><dt>Click right stick</dt><dd>Open or close mic mixer</dd><dt>In the mixer</dt><dd>Up / down to select, left / right to adjust</dd><dt>Right stick sideways</dt><dd>Turn 30°</dd><dt class="lyricKey">Right stick up / down</dt><dd class="lyricKey">Lyrics</dd><dt>Left trigger</dt><dd>Mic / runway</dd><dt>Right trigger</dt><dd>Change lighting</dd><dt>Left grip</dt><dd>Cycle five mic heights</dd><dt>Right grip</dt><dd>Mute or unmute mic</dd></dl>
+ <dl><dt>Left stick</dt><dd>Walk</dd><dt>Click right stick</dt><dd>Open or close mic mixer</dd><dt>In the mixer</dt><dd>Up / down to select, left / right to adjust</dd><dt>Right stick sideways</dt><dd>Turn 30°</dd><dt>Right stick up / down</dt><dd>Sunset / Bloom, or scroll your lyrics when displayed</dd><dt>Left trigger</dt><dd>Mic / runway</dd><dt>Right trigger</dt><dd>Change lighting</dd><dt>Left grip</dt><dd>Cycle five mic heights</dd><dt>Right grip</dt><dd>Mute or unmute mic</dd></dl>
  </section>
- <p>Select <strong>On stage</strong> for the microphone or <strong>Runway</strong> for a walk along the flowers. Both start the mic automatically.</p>
+ <p>Select <strong>On stage</strong> for the microphone or <strong>Runway</strong> to walk out into the crowd. Both start the mic automatically.</p>
  <dl>
  <dt>Walk</dt><dd>W A S D</dd>
  <dt>Look around</dt><dd>Drag or arrow keys</dd>
+ <dt>Switch stage</dt><dd>T</dd>
  <dt>Change view</dt><dd>1 – 4</dd>
  <dt>Zoom</dt><dd>Scroll or pinch</dd>
  <dt>Cycle lighting</dt><dd>L</dd>
@@ -265,6 +267,6 @@
 <script src="analytics.js"></script>
 <script src="vendor/qrcode.js"></script>
 <script src="lab.js"></script><script src="mirror.js"></script><script src="monitor.js"></script><script src="phone.js"></script><script src="tab.js"></script>
-<script src="camera.js"></script><script src="rig.js"></script><script src="scene.js"></script><script src="wall.js"></script><script src="ambience.js"></script><script src="desk.js"></script><script src="rhythm.js"></script><script src="jump.js"></script><script src="xr-mixer.js"></script><script src="walk.js"></script>
+<script src="camera.js"></script><script src="rig.js"></script><script src="sunset-deck.js"></script><script src="sunset-field.js"></script><script src="sunset.js"></script><script src="scene.js"></script><script src="wall.js"></script><script src="ambience.js"></script><script src="desk.js"></script><script src="rhythm.js"></script><script src="jump.js"></script><script src="xr-mixer.js"></script><script src="walk.js"></script>
 </body>
 </html>

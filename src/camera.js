@@ -22,8 +22,18 @@ function look(eye,target,fov){
  const [x,y,z]=target.map((v,i)=>v-eye[i]);
  return {eye,yaw:atan2(x,-z),pitch:atan2(y,hypot(x,z)),fov}
 }
+let sunset=false;
+function setVenue(venue){sunset=venue==='sunset'}
 function startCamera(i,aspect=1.7){
  const distance=min(1.32,max(1,1.53/aspect));
+ if(sunset){
+   if(i===1)return look([.045,1.63,-9.665],[-.85,.65,4.5],max(71,min(118,Math.atan(.62/aspect)*360/PI)));
+   if(i===2)return look([-.65,1.64,9.4],[1,-.55,23],73);
+   const center=i===0?[0,3.6,-4]:[0,0,-2];
+   const eye=i===0?[8.2,12.2*distance,37*distance]:[.02,30,4];
+   const fov=i===0?max(43,min(108,Math.atan(.853/(aspect*distance))*360/PI)):max(70,min(125,Math.atan(.8/aspect)*360/PI));
+   return {...look(eye,center,fov),center};
+ }
  if(i===0)return look([1.38,12.47*distance,28.8*distance-.5],[0,1.69,-3.4],max(42.25,min(105,Math.atan(.532/(aspect*distance))*360/PI)));
  if(i===1)return look([.045,1.63,-9.665],[-.50,1.01,-8.665],max(66,min(126,Math.atan(.56/aspect)*360/PI)));
  if(i===2)return look([10.24,1.64,-.35],[2.4,1.12,-12.85],72);
@@ -31,6 +41,12 @@ function startCamera(i,aspect=1.7){
  return look([-8,1.64,-6.83],[7,.07,-12.8],72)
 }
 function onStage(x,z){
+ if(sunset){
+  // Continuous access to the thrust through both joins, with a margin at exposed edges.
+  const u=Math.abs(x);
+  return (u<=16.55&&z>=-16.45&&z<=-7.36)||(u<=1.54&&z>=-7.36&&z<=7.36)||
+         (u<=4.04&&z>=7.36&&z<=12.64);
+ }
  const d=hypot(x,z);
  return (d>=8.76&&d<=13.94&&Math.abs(atan2(x,-z))<=PI*2/3-.031)||(Math.abs(x)<=12.12&&z<=-9.33&&z>=-16.52);
 }
@@ -39,6 +55,12 @@ function step(pos,dx,dz){
  for(let i=0;i<n;i++){
   const x=pos[0],z=pos[2],u=x+dx/n,v=z+dz/n;
   if(onStage(u,v)){pos[0]=u;pos[2]=v;continue}
+  if(sunset){
+   // Slide along the straight deck edges, without snapping across recesses.
+   if(onStage(u,z))pos[0]=u;
+   if(onStage(pos[0],v))pos[2]=v;
+   continue;
+  }
   const r=min(13.94,max(8.76,hypot(u,v))), a=max(-2.063,min(2.063,atan2(u,-v)));
   const candidates=[[sin(a)*r,-cos(a)*r],[max(-12.12,min(12.12,u)),min(-9.33,max(-16.52,v))],[u,z],[x,v]];
   let best=Infinity;
@@ -60,5 +82,5 @@ const mic={
 };
 const topY=1.5+mic.ball*sin(mic.slope);
 mic.center=[0,topY,mic.z-mic.ball*cos(mic.slope)];
-G.EncoreCam={mic,norm,cross,view,multiply,projection,startCamera,onStage,step,look};
+G.EncoreCam={mic,norm,cross,view,multiply,projection,setVenue,startCamera,onStage,step,look};
 })(globalThis);

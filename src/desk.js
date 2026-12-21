@@ -83,7 +83,8 @@
    $('tip').hidden=!$('cueBar').hidden;
   }
   const el=name=>document.createElement(name);
-  text.value=demo.join('\n');on.checked=true;
+  const demoText=demo.join('\n');
+  text.value=demoText;on.checked=true;
   function repaint(){
    card=null;
    const label=lines.length?(i+1)+' / '+lines.length:'0 / 0';
@@ -191,7 +192,7 @@
   $('deskMic').onclick=()=>{close();showMix()};
   $('cuePrev').onclick=$('previewPrev').onclick=()=>step(-1);
   $('cueNext').onclick=$('previewNext').onclick=()=>step(1);
-  $('demoCues').onclick=()=>{text.value=demo.join('\n');i=0;on.checked=true;revise()};
+  $('demoCues').onclick=()=>{text.value=demoText;i=0;on.checked=true;revise()};
   $('clearCues').onclick=()=>{text.value='';revise();text.focus()};
   text.oninput=revise;on.onchange=repaint;
   $('cueFile').onchange=async e=>{
@@ -209,6 +210,8 @@
    open,step,
    get shown(){return desk.open},
    get enabled(){return cuesEnabled()},
+   // The initial sample cues shouldn't claim the venue stick on a fresh page.
+   get manualLyrics(){return cuesEnabled()&&text.value!==demoText},
    atMic(value){here=value;updateBar()},
    restore(){renderer=null},
    paint(gl,vp,eye){

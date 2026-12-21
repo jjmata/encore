@@ -14,14 +14,16 @@ const diff=(a,b)=>add(a,b,-1);
 const rgb=c=>[(c>>16)/255,((c>>8)&255)/255,(c&255)/255];
 const point=(r,a,y=0)=>[r*sin(a),y,-r*cos(a)];
 const texture=gl.TEXTURE_2D;
-for(let i=0;i<4;i++){
- gl.activeTexture(gl.TEXTURE0+i);
+// Leave 4, 5 and 6 for the lyric screen, XR mixer and camera.
+for(let i=0;i<images.length;i++){
+ gl.activeTexture(gl.TEXTURE0+(i<4?i:i+3));
  const t=gl.createTexture();gl.bindTexture(texture,t);
  gl.texImage2D(texture,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,images[i]);
  gl.generateMipmap(texture);
  gl.texParameteri(texture,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
  gl.texParameteri(texture,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
- gl.texParameteri(texture,gl.TEXTURE_WRAP_T,i===3?gl.REPEAT:gl.CLAMP_TO_EDGE);
+ gl.texParameteri(texture,gl.TEXTURE_WRAP_T,(i===3||i===7)?gl.REPEAT:gl.CLAMP_TO_EDGE);
+ if(i===4||i===6)gl.texParameteri(texture,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
 }
 function program(vs,fs){
  const p=gl.createProgram();
@@ -30,7 +32,7 @@ function program(vs,fs){
   if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));gl.attachShader(p,s);
  }
  gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p));
- const u={};for(const k of ['jumps[0]','rhythm','micLight','vp','eye','clock','pink','blue','gold','beams[0]','lamp[0]','screen','foliage','pit','meadow','mode'])u[k]=gl.getUniformLocation(p,k);
+ const u={};for(const k of ['dusk','festival','field','horizon','twilight','jumps[0]','rhythm','micLight','vp','eye','clock','pink','blue','gold','beams[0]','lamp[0]','screen','foliage','pit','meadow','mode'])u[k]=gl.getUniformLocation(p,k);
  return {p,u};
 }
 function mesh(data,format,dynamic=false){
@@ -47,6 +49,7 @@ function draw(m,primitive=gl.TRIANGLES){
  gl.bindVertexArray(m.vao);gl.drawArrays(primitive,0,m.count)
 }
 const shared=`
+uniform float dusk;
 uniform mat4 vp;
 uniform float mode;
 uniform vec3 eye,pink,blue,gold;
@@ -534,6 +537,14 @@ void main(){
  result=vec4(shade*a,1.);
 }`);
 const glitter=mesh(flares,[3,1,3,1,1]);
+// Prepare both static sets before XR starts. No shader compilation, image upload
+// or mesh rebuild inside a stick event, and only the selected venue is drawn.
+const festival=window.createSunset({shared,crowdMotion,program,mesh,flush,box,tube,quad,light,rgb,lantern,rigs});
+let outdoor=false,dusk=0;
+function setVenue(name,progress=0){
+ outdoor=name==='sunset';setDusk(progress);lastT=undefined;
+}
+function setDusk(progress){dusk=progress*progress*(3-2*progress)}
 const beamShader=program(shared+`
 layout(location=0) in vec3 start;
 layout(location=1) in vec3 finish;
@@ -585,7 +596,11 @@ function lightPlot(time,palette){
   for(const [u,v] of [[-1,0],[1,0],[1,1],[-1,0],[1,1],[-1,1]])mist.push(...a,...b,u,v,r1,r2,c[0]*strength,c[1]*strength,c[2]*strength)
  }
  for(let i=0;i<12;i++){
-   const a=rigs[i],b=[aim[i][0]+2.15*sin(time*.26+2*i),0,aim[i][1]+2.42*cos(time*.295+i*2.11)];
+   const a=(outdoor?festival.outdoorRigs:rigs)[i],b=[aim[i][0]+2.15*sin(time*.26+2*i),0,aim[i][1]+2.42*cos(time*.295+i*2.11)];
+   if(outdoor&&i>=6){
+     b[0]=aim[i][0]*.5+2.9*sin(time*.26+2*i);
+     b[2]=i===8||i===9?3.+7.*cos(time*.295+i):b[2];
+   }
    const r=1.44+.39*sin(time*.46+i*.651);
    spotData.set([...a,1],i*4);floorData.set([...b,1.48/(r*r)],i*4);
    shine(a,cue(i),1.68,.85);
@@ -598,19 +613,24 @@ function lightPlot(time,palette){
    shine(p,c,1.93,.91);
    haze(p,q,c,.089,.81,.23);haze(p,q,c,.29,2.38,.052)
  }
- for(const sign of [-1,1]){
+ if(!outdoor)for(const sign of [-1,1]){
   for(let j=0;j<7;j++){
    const a=sign*(.55+j*.236),p=point(14.01,a,.59),c=cue(j);
    shine(p,c,1.49,.81);
    if(j%2===1)haze(p,point(18.4,a+.41*sin(time*.27+j),10.4),c,.088,.79,.16);
   }
  }
- for(let i=0;i<18;i++)shine([(i-8.5)*1.46,11.7,-17.08],cue(i),1.26,.78);
+ if(!outdoor)for(let i=0;i<18;i++)shine([(i-8.5)*1.46,11.7,-17.08],cue(i),1.26,.78);
  for(let i=0;i<7;i++){
     const p=[(i-3)*3.9,.76,-15.7];
     lamps.push(...p,12.3,...cue(i),.135,-1)
  }
- for(const sign of [-1,1])haze([sign*16,10.25,28.35],[sign*(3+sin(time*.325)*7),.04,-11.1],cue(sign+1),.23,2.1,.064);
+ if(!outdoor)for(const sign of [-1,1])haze([sign*16,10.25,28.35],[sign*(3+sin(time*.325)*7),.04,-11.1],cue(sign+1),.23,2.1,.064);
+ if(outdoor){
+   // At twilight the wash and haze take over. The light cue is still selectable.
+   for(let i=0;i<lamps.length;i+=9)lamps[i+7]*=.36+.65*dusk;
+   for(let i=0;i<mist.length;i+=13)for(let j=10;j<13;j++)mist[i+j]*=.21+.88*dusk;
+ }
  prepare(paths,mist,13);prepare(lights,lamps,9);
 }
 let lastT,prev='';let colors,jumpOffsets;
@@ -626,6 +646,7 @@ function render(vp,eye,time=0,preset=0,viewportH=gl.drawingBufferHeight,clear=tr
   gl.uniform3fv(u.pink,colors[0]);gl.uniform3fv(u.blue,colors[1]);gl.uniform3fv(u.gold,colors[2]);
   gl.uniformMatrix4fv(u.vp,false,vp);gl.uniform3fv(u.eye,eye);gl.uniform1f(u.clock,time);
   if(u['jumps[0]']!==null)gl.uniform4fv(u['jumps[0]'],jumpOffsets);
+  if(u.dusk!==null)gl.uniform1f(u.dusk,dusk);
   if(u.rhythm!==null)gl.uniform2fv(u.rhythm,rhythm);
   if(u['lamp[0]']!==null)gl.uniform4fv(u['lamp[0]'],spotData);
   if(u['beams[0]']!==null)gl.uniform4fv(u['beams[0]'],floorData);
@@ -633,16 +654,25 @@ function render(vp,eye,time=0,preset=0,viewportH=gl.drawingBufferHeight,clear=tr
  }
  gl.depthMask(true);gl.disable(gl.BLEND);gl.enable(gl.DEPTH_TEST);gl.disable(gl.CULL_FACE);
  if(clear){gl.clearColor(.018,.012,.034,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)}
- let u=use(surface);gl.uniform3fv(u.micLight,micLight);gl.uniform1f(u.mode,immersive?1:0);
+ let u=use(outdoor?festival.surface:surface);gl.uniform3fv(u.micLight,micLight);gl.uniform1f(u.mode,immersive?1:0);
  gl.uniform1i(u.screen,0);gl.uniform1i(u.foliage,1);gl.uniform1i(u.pit,2);gl.uniform1i(u.meadow,3);
- draw(hard);draw(stands[EncoreCam.mic.level]);draw(fixtures);if(eye[1]>19)draw(floorCrowd);else draw(house);draw(garden);
+ if(outdoor){
+   gl.uniform1i(u.festival,8);gl.uniform1i(u.field,10);
+   draw(festival.structures);
+   if(eye[1]<=19)draw(festival.rig);
+   draw(stands[EncoreCam.mic.level]);if(eye[1]<=19)draw(festival.audience);
+   u=use(festival.sky);gl.uniform1i(u.horizon,7);gl.uniform1i(u.twilight,9);
+   gl.depthFunc(gl.LEQUAL);draw(festival.horizon);gl.depthFunc(gl.LESS);
+ }else{
+   draw(hard);draw(stands[EncoreCam.mic.level]);draw(fixtures);if(eye[1]>19)draw(floorCrowd);else draw(house);draw(garden);
+ }
  gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);gl.depthMask(false);
  use(beamShader);draw(paths);
  u=use(glow);gl.uniform1f(u.mode,viewportH*.5*hypot(vp[1],vp[5],vp[9]));
- draw(glitter,gl.POINTS);draw(lights,gl.POINTS);
+ draw(outdoor?festival.glitter:glitter,gl.POINTS);draw(lights,gl.POINTS);
  gl.depthMask(true);gl.disable(gl.BLEND);gl.bindVertexArray(null)
 }
-return {render,moods,setMic,setRhythm,jumpCrowd};
+return {render,moods,setMic,setRhythm,jumpCrowd,setVenue,setDusk};
 };
 
 

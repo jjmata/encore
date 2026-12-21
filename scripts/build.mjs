@@ -27,7 +27,7 @@ const html = source('index.html')
 
 assert.ok(html.includes('<style>'), 'Missing stylesheet')
 assert.ok(!/<script\b[^>]*\bsrc=/.test(html), 'Unbundled script')
-assert.equal(files.size, 4, 'Expected the four stage textures')
+assert.equal(files.size, 8, 'Expected all eight stage textures')
 
 if (process.argv.includes('--check')) {
   assert.ok(readFileSync(output, 'utf8') === html, 'Run node scripts/build.mjs to update index.html')
