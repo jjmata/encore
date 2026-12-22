@@ -7,9 +7,10 @@ const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8')
 const scripts = Array.from(html.matchAll(/<script>([\s\S]*?)<\/script>/gi),
   ([, code], i) => new Script(code, { filename: `index.html script ${i + 1}` }))
 const markup = html.slice(html.indexOf('<body>'), html.indexOf('</main>'))
+assert.doesNotMatch(markup, /data-test="videowall"/, 'Videowall instructions are public')
 const noop = () => {}
 
-async function start(search, venue, dev) {
+async function start(search, venue, {dev = false, youtube = false, canShare = true} = {}) {
   let frame, draws = 0
   const images = new Set(), timers = new Map(), monitorText = []
   const gl = new Proxy({
@@ -36,13 +37,14 @@ async function start(search, venue, dev) {
   }
   ui.arena.getContext = () => gl
   ui.testMenu.querySelectorAll = () => []
+  if (youtube) ui['try-youtube'].querySelector = () => ({ textContent: 'YouTube' })
   const hints = Array.from(markup.matchAll(/<[^<>]*\sdata-test="([^"]+)"[^<>]*>/g),
     ([tag, test]) => ({ dataset: { test }, hidden: /\shidden\b/.test(tag) }))
   const page = {
     URL, URLSearchParams, AbortController, performance, isSecureContext: true,
     location: new URL(search, 'https://example.org/play/'), RTCPeerConnection: class {},
     innerWidth: 900, innerHeight: 600, devicePixelRatio: 1, matchMedia: () => ({ matches: false }),
-    navigator: { mediaDevices: { getDisplayMedia: noop } },
+    navigator: { mediaDevices: canShare ? { getDisplayMedia: noop } : {} },
     document: {
       getElementById: id => ui[id], createElement: () => ({ getContext: () => ctx }),
       addEventListener: noop, querySelectorAll: selector => selector === '[data-test]' ? hints : []
@@ -67,22 +69,42 @@ async function start(search, venue, dev) {
   frame(16)
   assert.ok(draws > 1, 'first frame draws the stage and monitor')
   assert.equal(monitorText[0], 'ENCORE', 'the lyrics monitor carries the game name on both stages')
-  assert.equal(!!page.EncoreTests, dev)
-  for (const flag of ['videowall', 'mixer', 'pa', 'youtube']) assert.equal(!!page.EncoreTests?.[flag], dev, flag)
-  for (const id of ['labBtn', 'showCamera', 'deskMirror', 'showYoutube']) assert.equal(ui[id].hidden, !dev, id)
-  for (const hint of hints) assert.equal(hint.hidden, !dev, hint.dataset.test)
+  const experiments = dev || youtube
+  assert.equal(!!page.EncoreTests, experiments)
+  for (const flag of ['mixer', 'pa']) assert.equal(!!page.EncoreTests?.[flag], dev, flag)
+  assert.equal(!!page.EncoreTests?.youtube, experiments)
+  assert.equal(ui.labBtn.hidden, !experiments)
+  assert.equal(ui.showYoutube.hidden, !experiments)
+  assert.equal(ui.deskMirror.hidden, !dev || !canShare)
+  for (const hint of hints) {
+    const enabled = hint.dataset.test === 'youtube' ? experiments : dev
+    assert.equal(hint.hidden, !enabled, hint.dataset.test)
+  }
   assert.equal(ui.echoDelay.value, dev ? '6' : '22')
+  for (const role of ['phone', 'camera']) {
+    assert.equal(ui[role + 'Url'].href, 'https://example.org/play/' + role + '/')
+    assert.equal(ui[role + 'Qr'].hidden, false)
+  }
   assert.equal(ui.showPhone.hidden, false)
-  assert.equal(ui.phoneUrl.href, 'https://example.org/play/phone/')
-  assert.equal(ui.phoneQr.hidden, false)
+  assert.equal(ui.showCamera.hidden, false)
   for (const [fn, ms] of timers) if (ms <= 3000) fn()
-  assert.equal(!!ui.desk.open, dev, 'only dev opens the Desk automatically')
-  if (!dev) ui.deskBtn.onclick()
-  assert.equal(ui.phoneView.hidden, false)
+  assert.equal(!!ui.desk.open, experiments, search)
+  if (!experiments) ui.deskBtn.onclick()
+  assert.equal(ui.phoneView.hidden, youtube)
+  assert.equal(ui.youtubeView.hidden, !youtube)
+  if (dev) ui.showYoutube.onclick()
+  assert.equal(ui.youtubeShare.hidden, !experiments || !canShare, 'YouTube sharing requires the experiment and a screen picker')
+  assert.equal(ui.cameraView.hidden, true)
+  ui.showCamera.onclick()
+  assert.equal(ui.cameraView.hidden, false)
+  assert.equal(ui.phoneView.hidden, true)
+  assert.equal(page.EncoreCamera.live, false, 'opening Videowall waits for explicit pairing')
 }
 
-await start('', 'Bloom', false)
-await start('?dev', 'Bloom', true)
-await start('?stage=sunset', 'Sunset', false)
-await start('?stage=sunset&dev', 'Sunset', true)
-console.log('Passed bundled startup and first frame on Bloom and Sunset in public and dev modes')
+await start('', 'Bloom')
+await start('?dev', 'Bloom', {dev:true})
+await start('?stage=sunset', 'Sunset')
+await start('?stage=sunset&dev', 'Sunset', {dev:true})
+await start('?test=youtube', 'Bloom', {youtube:true})
+await start('?stage=sunset&test=youtube', 'Sunset', {youtube:true, canShare:false})
+console.log('Passed bundled startup and first frame on Bloom and Sunset in public, dev and YouTube modes')

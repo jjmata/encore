@@ -767,7 +767,7 @@ for (const action of ['end', 'hidden', 'grip', 'visible-blurred']) {
 }
 {
   // Launching the stage can offer pairing, but cannot start capture or interrupt a player.
-  const launches = {production: '', shortcut: '?test=phone', camera: '?test=videowall', youtube: '?test=youtube',
+  const launches = {production: '', shortcut: '?test=phone', retiredCameraShortcut: '?test=videowall', youtube: '?test=youtube',
     share: '?test=share', original: '?test=original', mixer: '?test=mixer', pa: '?test=pa'}
   for (const scenario of ['idle', 'click', 'manual', 'settings', 'hidden', 'unsupported', ...Object.keys(launches)]) {
     const search = launches[scenario] ?? '?dev'
@@ -778,7 +778,7 @@ for (const action of ['end', 'hidden', 'grip', 'visible-blurred']) {
       if (scenario === 'settings') ui.voice.onclick()
       if (scenario === 'hidden') page.document.hidden = true
       advance(0)
-      const early = ['shortcut', 'camera', 'youtube', 'manual'].includes(scenario)
+      const early = ['shortcut', 'youtube', 'manual'].includes(scenario)
       assert.equal(ui.deskOpens || 0, Number(early), scenario)
       advance(2999)
       assert.equal(ui.deskOpens || 0, Number(early), scenario)
@@ -881,7 +881,7 @@ for (const action of ['end', 'hidden', 'grip', 'visible-blurred']) {
   check(true)
   emit(session, 'end')
 }
-{
+for (const venue of ['bloom', 'sunset']) {
   // The rear screen cannot take over the phone display or microphone.
   const events = [], marker = {}, source = {}
   const monitor = {live:true, active:true, fit:{mount:'mic'}, tick(){events.push('lyrics')}, stop(){events.push('phone stopped')}}
@@ -893,7 +893,8 @@ for (const action of ['end', 'hidden', 'grip', 'visible-blurred']) {
     failed(){events.push('retry')},
     onUpload(){events.push('upload')},
     renderer:{
-      render(vp,eye,picture,uploaded,colors){
+      render(vp,eye,picture,uploaded,colors,activeVenue){
+        assert.equal(activeVenue,venue)
         assert.equal(picture,source)
         assert.equal(colors.length,3)
         if (marker.fail) return false
@@ -902,7 +903,7 @@ for (const action of ['end', 'hidden', 'grip', 'visible-blurred']) {
       dispose(){events.push('released')}
     }
   }
-  const {session, visible, draw, requests, check} = await enterVR({monitor,camera,search:'?test=videowall'})
+  const {session, visible, draw, requests, check} = await enterVR({monitor,camera,search:venue==='sunset'?'?stage=sunset':''})
   assert.deepEqual(events.splice(0),['visible','lyrics','camera','upload'])
   marker.fail=true
   draw()

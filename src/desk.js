@@ -89,7 +89,6 @@
   const monitor=G.EncoreMonitor,camera=G.EncoreCamera;
   const modes={phoneView:'showPhone',cameraView:'showCamera',listenView:'showMusic',lyricView:'showCues'};
   let mode=$('showPhone').hidden?'listenView':'phoneView';
-  if(G.EncoreTests?.choice==='videowall'&&!$('showCamera').hidden)mode='cameraView';
   const youtube=G.EncoreTests?.youtube;
   if(youtube){
    modes.youtubeView='showYoutube';

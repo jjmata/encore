@@ -10,6 +10,7 @@
 2. Start at low volume. Press **2** to stand at the mic and allow microphone access if asked. Use **[** and **]** to step through the sample lines on the monitor.
 3. Open **Desk → Stage monitor** to paste your own lyrics or import a text file. The white line is the current cue. The pink line comes next.
 4. Open **Mic** to adjust **PA level**, **Arena echo** and **Echo delay**. Your voice plays locally. Encore never records or uploads it.
+5. On the hosted game, open **Desk → Videowall** to put a live camera on the big screen in either venue. You can use it with or without a separate lyrics phone.
 
 **Desk → Listen** loads an official Spotify or Apple Music player from a shared song, album or playlist link. Loading a player stops the mic and audience sound. Leaving Listen closes the player. For a performance, play music separately and use your own cues or mirror your phone. The player requires an internet connection and may offer only a preview.
 
@@ -43,22 +44,29 @@ On desktop choose **On stage** or **Runway**, drag up and down to set the beat a
 
 ## Soundcheck
 
-The [public game](https://encorekaraoke.club/) includes both stages, phone pairing, the regular mic and the crowd reactions. Both modes load the same assets. Bookmark [dev mode](https://encorekaraoke.club/?dev) to try every experiment, or [start at Sunset in dev mode](https://encorekaraoke.club/?stage=sunset&dev).
+The [public game](https://encorekaraoke.club/) includes both stages, phone pairing, Videowall, the regular mic and the crowd reactions. Both modes load the same assets. Bookmark [dev mode](https://encorekaraoke.club/?dev) to try every experiment, or [start at Sunset in dev mode](https://encorekaraoke.club/?stage=sunset&dev).
 
 Select the flask to try one experiment in isolation. Switching reloads the game, stops the mic and clears unsaved lyrics. **Leave Soundcheck** returns to the public game. Each URL stands on its own, so opening a test never changes a later public visit.
 
 | Link | What changes |
 | --- | --- |
-| [All experiments](https://encorekaraoke.club/?dev) | Enable YouTube, Videowall, the VR mixer, the experimental PA and tab sharing. Desk opens on Phone after three seconds of inactivity. |
+| [All experiments](https://encorekaraoke.club/?dev) | Enable YouTube, the VR mixer, the experimental PA and tab sharing. Desk opens on Phone after three seconds of inactivity. |
 | [Original](https://encorekaraoke.club/?test=original) | Compare with the public settings while keeping the flask available. |
-| [Videowall](https://encorekaraoke.club/?test=videowall) | Open Desk on Videowall to pair a second phone as a camera. |
 | [VR mixer](https://encorekaraoke.club/?test=mixer) | Click the right stick to adjust your microphone in VR. |
 | [PA](https://encorekaraoke.club/?test=pa) | Try the alternate vocal processing and shorter echo. |
 | [Mirror phone](https://encorekaraoke.club/?test=phone) | Start at the mic and open Desk on Phone immediately. |
-| [YouTube](https://encorekaraoke.club/?test=youtube) | Open Desk on YouTube. Preview a playlist or pair a device to watch on the wide stage monitor. |
+| [YouTube](https://encorekaraoke.club/?test=youtube) | Share a local tab or window on the wide stage monitor, preview a playlist or pair a device. |
 | [Tab mirror](https://encorekaraoke.club/?test=share) | Start at the mic with a dedicated monitor for Spotify or another tab. |
 
 **Reading the report.** Focus losses count transitions to visible but blurred XR. Tracking gaps count interruptions to pose data while visible. Encore mic pauses count times the app suspended a live mic. Device mutes count mute events reported by the media track. Zero counts cannot rule out processing or hardware dropouts. The counters reset each session and stay on the page.
+
+### Share YouTube from the headset
+
+1. Play a video in YouTube on Quest. Open [the YouTube experiment](https://encorekaraoke.club/?test=youtube) or select **Desk → YouTube** in [dev mode](https://encorekaraoke.club/?dev). No phone or playlist link is needed.
+2. Before entering VR, select **Share tab or window**. Choose the YouTube window if the picker offers it, or select a separate browser tab playing YouTube. Encore declines whole-screen capture.
+3. Check for movement on the floor monitor, then enter VR. Audio and playback controls stay in YouTube. A paired Videowall camera can keep filming independently.
+
+Quest may stop sending a picture when YouTube goes into the background. Some videos can also appear blank. Exit VR to end sharing and open **?** to compare the local frame counts in VR and in the switcher. If the picker or picture is unavailable, try the paired playlist option below.
 
 ### Play a YouTube playlist on the stage monitor
 
@@ -87,10 +95,10 @@ Some apps may hide content or pause playback during sharing. Check the moving ti
 
 The phone requests screen video only. Encore does not request the phone mic, record the screen or access music accounts. Pairing needs an internet connection. PeerJS Cloud brokers the initial data connection, and Google STUN helps the browsers find each other. After pairing, Encore disconnects from PeerJS Cloud and negotiates the video over the paired channel. Encore uses direct WebRTC with no TURN relay. It can fail on isolated networks. Neither the pairing code nor the video is sent to Analytics.
 
-### Add a second phone as a stage camera
+### Use a phone as a stage camera
 
-1. Start in [dev mode](https://encorekaraoke.club/?dev) or the [Videowall experiment](https://encorekaraoke.club/?test=videowall) before pairing either phone. Pair the lyrics phone in **Desk → Phone** and check the moving preview. Leave Spotify open on that phone. Switch to **Desk → Videowall** on the stage.
-2. On a second phone on the same Wi-Fi, open [Stage camera](https://encorekaraoke.club/camera/) or scan the Videowall tab’s QR code from a desktop. Select **Get camera code** on the stage and enter those six digits on the second phone. The Phone and Videowall codes are separate.
+1. Open [Encore](https://encorekaraoke.club/) and select **Desk → Videowall**. If you also want lyrics on the mic stand, pair a different phone through **Desk → Phone** in either order.
+2. On the camera phone, join the same Wi-Fi and open [Stage camera](https://encorekaraoke.club/camera/) or scan the Videowall tab’s QR code from a desktop. Select **Get camera code** on the stage and enter those six digits on the camera phone. The Phone and Videowall codes are separate.
 3. Check the four digits match. Choose **Front** or **Rear**, tap **Start camera** and allow camera access. Aim the phone sideways at the performer and keep its page visible and unlocked. Check the framing in the Desk preview.
 4. Select **Go to mic**, enter VR and look behind you. On desktop, use **Balcony** to see the video wall. Encore skips wall drawing and texture uploads when the wall is out of view. The camera connection keeps receiving video so the screen is ready when you turn around.
 
@@ -169,7 +177,7 @@ The check command parses the game, the companion pages and their JavaScript, ver
 
 Enable the local Git hook once per clone with `git config --local core.hooksPath .githooks`. It checks a temporary copy of the exact commit being pushed to `main` and blocks the push on failure. If Git cannot find Node on its path, set `git config --local encore.node /absolute/path/to/node`. The hook only runs in configured clones. GitHub Pages uses its built-in branch deployment.
 
-Hosted screen sharing needs [phone/](phone/). Videowall uses [camera/](camera/) and the shared code in [phone/](phone/). The [PeerJS 1.5.5 browser build](phone/peerjs-1.5.5.min.js) comes from the peerjs npm package, distributed under the [MIT license](phone/peerjs-LICENSE.txt). The main stage loads this library only when pairing is requested.
+Phone mirroring needs [phone/](phone/). Videowall uses [camera/](camera/) and the shared code in [phone/](phone/). The [PeerJS 1.5.5 browser build](phone/peerjs-1.5.5.min.js) comes from the peerjs npm package, distributed under the [MIT license](phone/peerjs-LICENSE.txt). The main stage loads this library only when pairing is requested. Local tab and window sharing work without PeerJS.
 
 Commit the source and rebuilt HTML together. To try an older version, select a commit in the [game file history](https://github.com/jjmata/encore/commits/main/index.html) and download its raw `index.html`.
 

@@ -202,7 +202,7 @@ function paintWall(vp,eye){
  try{
    if(!wall)wall=window.createEncoreWall(gl);
    if(!wall){camera.disconnect('The rear screen is unavailable on this device.');return}
-   if(wall.render(vp,eye,camera.source,camera.onUpload,colors)===false)camera.failed();
+   if(wall.render(vp,eye,camera.source,camera.onUpload,colors,venue)===false)camera.failed();
  }catch(err){
    console.error(err);
    camera.disconnect('The rear screen could not start.');
@@ -258,9 +258,9 @@ function choose(n,perform=false){
  if(perform&&walking&&!session&&!busy)startMic(prepareMic(false));
  desk.atMic(n===1);
  if(n===1&&monitor?.fit?.mount==='mic')cam=C.look(cam.eye,[0,1.39-C.mic.drop,C.mic.z],cam.fov);
- // Sunset normally looks out over the runway. Frame the paired playlist
- // at the mic on desktop, leaving headset pose and ordinary pairing alone.
- if(n===1&&monitor?.fit&&monitor.fit===monitor.wideFit&&monitor.owner===monitor.phone){
+ // Frame a paired playlist or local YouTube preview on desktop. When a
+ // local share enters VR, keep the singer facing the mic.
+ if(n===1&&monitor?.fit&&monitor.fit===monitor.wideFit&&(monitor.owner===monitor.phone||(!session&&tests?.youtube))){
   const {x,y,z}=monitor.fit;
   cam=C.look(cam.eye,[x,y+.10,z],cam.fov);
  }
@@ -476,7 +476,7 @@ layout();choose(venue==='sunset'||monitor?.active||tests?.phone?1:0);$('loading'
 pageFrame=requestAnimationFrame(update);
 // Let the stage appear first. A visitor who already started playing or
 // opened a control should never have a delayed dialog take over.
-if(tests?.choice==='youtube'||(monitor?.phone&&(tests?.dev||tests?.phone||tests?.choice==='videowall'))){
+if(tests?.choice==='youtube'||(monitor?.phone&&(tests?.dev||tests?.phone))){
  const intro=new AbortController();
  const cancel=()=>{clearTimeout(timer);intro.abort()};
  const timer=setTimeout(()=>{

@@ -207,9 +207,11 @@ dd{margin:0;text-align:right;color:var(--pink)}
 #youtubeEmpty,#youtubePlayer{width:100%;aspect-ratio:16/9;min-height:200px;height:auto;text-align:center;margin-top:16px}
 #youtubeEmpty svg{width:80px;height:60px;color:#c394b4}
 #youtubePlayer iframe{display:block;border:0;width:100%;height:100%;min-width:200px;min-height:200px;background:black}
+.youtubeLocal{padding-bottom:20px;margin-bottom:18px;border-bottom:1px solid #ffffff22}
+#youtubeShare{width:100%}
+#youtubeShare:disabled{opacity:.45;cursor:default}
 .youtubeActions{display:flex;gap:10px;flex-wrap:wrap}
 .youtubeActions button{flex:auto;min-height:45px}
-#desk .youtubeActions .push:hover{background:#fff0f7}
 #desk .record{height:100px;width:100px;color:#ad85a0}
 #playerHost{margin-top:14px}
 #playerHost iframe{display:block;border:0;width:100%;background:#121216;border-radius:12px}
@@ -406,7 +408,7 @@ dd{margin:0;text-align:right;color:var(--pink)}
  </div>
 </div>
 <aside id="monitorTools" hidden aria-label="External monitor">
- <button id="shareButton" title="Choose Spotify or another tab to show on the stage monitor"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8m-4-4v4M2 7h20"/></svg><span id="shareLabel">Tab mirror</span></button>
+ <button id="shareButton" title="Share a tab or window on the stage monitor"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8m-4-4v4M2 7h20"/></svg><span id="shareLabel">Tab mirror</span></button>
  <div id="mirrorPreview"></div>
  <p id="shareStatus" role="status"></p>
 </aside>
@@ -437,11 +439,10 @@ dd{margin:0;text-align:right;color:var(--pink)}
  <nav aria-label="Encore tests">
   <a id="try-dev" href="?dev"><strong>All experiments</strong><span>Try every feature together. Phone setup opens after three seconds.</span></a>
   <a id="try-original" href="?test=original"><strong>Original</strong><span>Compare with the public stage and its usual mic sound.</span></a>
-  <a id="try-videowall" href="?test=videowall"><strong>Videowall</strong><span>Put a second phone’s camera on the big screen.</span></a>
   <a id="try-mixer" href="?test=mixer"><strong>VR mixer</strong><span>Click the right stick in VR to adjust your mic.</span></a>
   <a id="try-pa" href="?test=pa"><strong>PA</strong><span>Try a faster vocal response and a 6 ms first reflection.</span></a>
   <a id="try-phone" href="?test=phone"><strong>Mirror phone</strong><span>Pair with Safari on iOS 27 or later. Read lyrics on the phone clipped below the mic.</span></a>
-  <a id="try-youtube" href="?test=youtube"><strong>YouTube</strong><span>Preview a playlist in Desk or pair a phone to watch it on the wide stage monitor.</span></a>
+  <a id="try-youtube" href="?test=youtube"><strong>YouTube</strong><span>Share a tab or window on the stage monitor, preview a playlist or pair a phone.</span></a>
   <a id="try-share" href="?test=share"><strong>Tab mirror</strong><span>Start at the mic with a dedicated screen for Spotify or another tab.</span></a>
   <a href="?"><strong>Leave Soundcheck</strong><span>Return to the public game.</span></a>
  </nav>
@@ -484,13 +485,16 @@ dd{margin:0;text-align:right;color:var(--pink)}
  </section>
  <section id="youtubeView" hidden aria-labelledby="showYoutube">
   <div class="deskStrip">
-   <h3>Sing with YouTube</h3>
-   <p>Copy a playlist link from YouTube. A video link with the playlist attached works too.</p>
+   <div class="youtubeLocal">
+    <h3>YouTube on this device</h3>
+    <p id="youtubeShareHint" role="status">Start YouTube in another tab or window. Share it here before entering VR. The stage monitor shows the picture and YouTube plays the sound.</p>
+    <button id="youtubeShare" class="push" aria-describedby="youtubeShareHint" hidden>Share tab or window</button>
+   </div>
    <label for="youtubeLink">Playlist URL</label>
    <input id="youtubeLink" type="url" placeholder="https://www.youtube.com/playlist?list=…" autocomplete="off" spellcheck="false" maxlength="2400" aria-describedby="youtubeStatus">
    <div class="youtubeActions previewTools">
     <button id="youtubePreview">Preview here</button>
-    <button id="youtubePair" class="push">Pair for stage</button>
+    <button id="youtubePair">Pair for stage</button>
    </div>
    <p id="youtubeStatus" role="status"></p>
   </div>
@@ -537,7 +541,7 @@ dd{margin:0;text-align:right;color:var(--pink)}
    <div id="phoneLive" hidden>
     <h3>Your phone is on stage</h3>
     <p id="phonePlayback">Open lyrics in your music app. Leave Safari running and your phone unlocked.</p>
-    <p id="phoneMount">Use the left grip to adjust the phone height.<span data-test="videowall" hidden> To put yourself on the big screen, pair a second device in <strong>Videowall</strong>.</span></p>
+    <p id="phoneMount">Use the left grip to adjust the phone height. To put yourself on the big screen, pair a second device in <strong>Videowall</strong>.</p>
     <p id="phoneMicNote">The mic starts when you enter VR or select Go to mic. Exiting VR ends sharing.</p>
    </div>
   </div>
@@ -559,18 +563,18 @@ dd{margin:0;text-align:right;color:var(--pink)}
   <div class="deskStrip">
    <div id="cameraSteps" class="pairSteps">
     <h3>Go live on the big screen</h3>
-    <p>Use a second phone to film yourself. Your lyrics stay on the mic stand.</p>
+    <p>Use a phone as your stage camera. You can keep using the stage monitor or a separate phone for lyrics.</p>
     <ol>
      <li>On the same Wi-Fi, <span id="cameraScanHint" hidden>scan the QR code or </span>open this link on the camera phone.<br><a id="cameraUrl" class="pairUrl" target="_blank" rel="noopener noreferrer"></a></li>
-     <li>Select <strong>Get camera code</strong> here. Enter the six digits on the second phone.</li>
+     <li>Select <strong>Get camera code</strong> here. Enter the six digits on the camera phone.</li>
      <li>Check the four digits match, then tap <strong>Start camera</strong> on that phone. Turn it sideways for a wide shot.</li>
     </ol>
    </div>
    <div id="cameraLive" hidden>
     <h3>You’re on the big screen</h3>
-    <p>Place the second phone sideways, facing you. Keep its camera page open and the phone unlocked.</p>
+    <p>Place the camera phone sideways, facing you. Keep its camera page open and the phone unlocked.</p>
     <p>Go to the mic and look behind you. You can also see the screen from the balcony.</p>
-    <p>The camera sends video only. Leaving VR stops both feeds.</p>
+    <p>The camera sends video only. Leaving VR stops sharing.</p>
    </div>
   </div>
   <div id="cameraControls" class="pairControls">
@@ -3093,13 +3097,12 @@ var qrcode = function() {
   const query = new URLSearchParams(location.search);
   const dev = ['', '1', 'true'].includes(query.get('dev'));
   const choice = dev ? 'dev' : query.get('test');
-  if (!dev && !['original', 'phone', 'share', 'videowall', 'mixer', 'pa', 'youtube'].includes(choice)) return;
+  if (!dev && !['original', 'phone', 'share', 'mixer', 'pa', 'youtube'].includes(choice)) return;
 
   const $ = id => document.getElementById(id);
   const menu = $('testMenu');
   const tests = window.EncoreTests = {
     choice, dev,
-    videowall: dev || choice === 'videowall',
     youtube: dev || choice === 'youtube',
     mixer: dev || choice === 'mixer',
     pa: dev || choice === 'pa',
@@ -3131,6 +3134,7 @@ var qrcode = function() {
 window.createMirrorFeed = function(config) {
   'use strict';
   const {monitor,track,video,finish,report,phone}=config;
+  const retryPreview = phone || config.retryPreview;
   const now = () => performance.now();
   const waiting = {videoWidth:0,videoHeight:0,readyState:0};
   const stats = () => ({ms:0, mutedMs:0, direct:0, grabs:0, uploads:0, ticks:0, pausedMs:0});
@@ -3173,13 +3177,13 @@ window.createMirrorFeed = function(config) {
       const lines=[source+' mirror · '+(Array.from(methods).join(' / ')||'preview'),
         describe('In VR',focus)];
       if(panel.ms||panel.ticks)lines.push(describe('Switcher',panel));
-      if(phone)lines.push('Failed uploads '+uploadErrors+' · Preview errors '+previewErrors);
+      if(retryPreview)lines.push('Failed uploads '+uploadErrors+' · Preview errors '+previewErrors);
       lines.push('Mute events '+events+' · Hidden '+hidden+' · '+reason);
       report(lines.join('\n'));
     }
   }
-  // The WebRTC connection owns the phone stream. A failed video element
-  // or texture upload during XR setup should only interrupt that display path.
+  // Keep the authorized stream through a transient XR setup error. Only
+  // the preview or texture upload needs to restart.
   function deferPreview(){
     if(!frame)monitor.source=waiting;
     if(retryAt)return;
@@ -3188,7 +3192,7 @@ window.createMirrorFeed = function(config) {
   }
   function previewError(){
     videoBad=true;
-    if(phone){previewErrors++;deferPreview()}
+    if(retryPreview){previewErrors++;deferPreview()}
     else if(!reader&&!grabber)finish('Video unavailable');
   }
   function resume(){
@@ -3197,7 +3201,7 @@ window.createMirrorFeed = function(config) {
     try{
       Promise.resolve(video.play()).catch(e=>{
         if(!closed&&!silent&&e.name!=='AbortError'){
-          if(phone)previewError();
+          if(retryPreview)previewError();
           else if(!state)finish('Video unavailable');
         }
       }).finally(()=>{playing=false});
@@ -3267,7 +3271,7 @@ window.createMirrorFeed = function(config) {
     }finally{grabbing=false}
   }
   function preview(){
-    if(videoBad&&!phone){finish('Video unavailable');return}
+    if(videoBad&&!retryPreview){finish('Video unavailable');return}
     if(frame){frame.close();frame=null}
     monitor.source=retryAt?waiting:video;
     methods.add('preview');
@@ -3334,15 +3338,15 @@ window.createMirrorFeed = function(config) {
     if(frame){
       // A rejected VideoFrame may still work through ImageBitmap or video.
       if('displayWidth' in frame){
-        // Give the next decoded phone frame a chance before retiring the
+        // Give the next decoded frame a chance before retiring the
         // direct reader. The preview can take over if no frame arrives.
-        if(phone&&++rejectedFrames<3){
+        if(retryPreview&&++rejectedFrames<3){
           frame.close();frame=null;deferPreview();return;
         }
         cancelReader();
       }else{grabber=null;epoch++}
       preview();
-    }else if(phone)deferPreview();
+    }else if(retryPreview)deferPreview();
     else finish('Upload failed');
   }
   track.addEventListener('mute',onMute);
@@ -3389,7 +3393,8 @@ window.createMirrorFeed = function(config) {
           video.onresize = () => this.fitVideo();
           video.srcObject = stream;
           slot.feed = window.createMirrorFeed({monitor, track, video, finish,
-            phone: owner === this.phone, label, report: text => owner.report?.(text)});
+            phone: owner === this.phone, retryPreview: owner.retryPreview,
+            label, report: text => owner.report?.(text)});
           if (current !== slot) { slot.feed.close('Canceled'); return }
           if (xrState) slot.feed.xrState(xrState);
           this.changed?.();
@@ -3431,7 +3436,7 @@ window.createMirrorFeed = function(config) {
   }
   window.EncoreMonitor = receiver('Phone');
   window.EncoreMonitor.wideFit = {x:-.94, y:.94, z:-8.33, width:1.30, height:.74, tilt:22, yaw:35};
-  if (window.EncoreTests?.videowall) window.EncoreCamera = receiver('Stage camera');
+  window.EncoreCamera = receiver('Stage camera');
 })();
 
 </script><script>
@@ -3611,13 +3616,17 @@ window.createMirrorFeed = function(config) {
 (() => {
   'use strict';
   const tests = window.EncoreTests;
-  if (!tests?.dev && !tests?.share) return;
+  if (!tests?.youtube && !tests?.share) return;
   const $ = id => document.getElementById(id);
   const monitor = window.EncoreMonitor, devices = navigator.mediaDevices;
   const tools = $('monitorTools'), button = $('shareButton'), deskButton = $('deskMirror');
   const status = $('shareStatus'), report = $('mirrorReport'), help = $('monitorHelp');
   const supported = typeof devices?.getDisplayMedia === 'function';
   const dedicated = monitor.dedicated = tests.share;
+  const youtubeOnly = tests.choice === 'youtube';
+  const youtubeButton = tests.youtube && $('youtubeShare');
+  const youtubeHint = tests.youtube && $('youtubeShareHint');
+  const instructions = youtubeHint && youtubeHint.textContent;
   if (dedicated) $('showPhone').hidden = $('showCues').hidden = true;
   const hint = dedicated ? 'Choose the Spotify tab if available. Protected content may appear blank.' : '';
   let request = 0, pending = false, phoneHint;
@@ -3637,8 +3646,18 @@ window.createMirrorFeed = function(config) {
   const phoneBusy = () => !!monitor.phone?.pending || (monitor.live && monitor.owner !== owner);
   monitor.syncTabs = () => {
     const phone = phoneBusy(), tab = pending || monitor.owner === owner;
-    tools.hidden = phone || (!supported && !dedicated);
-    deskButton.hidden = help.hidden = phone || !supported;
+    tools.hidden = phone || (!supported && !dedicated) || (youtubeOnly && !tab && !status.textContent);
+    deskButton.hidden = youtubeOnly || phone || !supported;
+    help.hidden = phone || !supported;
+    if (youtubeButton) {
+      youtubeButton.hidden = !supported;
+      youtubeButton.disabled = phone;
+      youtubeButton.textContent = tab ? $('shareLabel').textContent : 'Share tab or window';
+      youtubeHint.textContent = !supported ? 'This browser cannot share a tab or window. Try the playlist options below.' :
+        phone ? 'Stop phone mirroring or cancel pairing to share a tab on the stage monitor.' :
+        tab ? status.textContent : instructions;
+      $('youtubePair').disabled = tab;
+    }
     for (const row of document.querySelectorAll('.lyricKey')) row.hidden = monitor.active;
     if (monitor.phone) {
       const action = $('phoneAction'), note = $('phoneStatus');
@@ -3660,7 +3679,7 @@ window.createMirrorFeed = function(config) {
   function reset(message = hint) {
     request++;
     pending = false;
-    show('Tab mirror', message);
+    show(youtubeOnly ? 'Share tab or window' : 'Tab mirror', message);
   }
   if (!supported) {
     button.hidden = true;
@@ -3670,25 +3689,30 @@ window.createMirrorFeed = function(config) {
   tools.addEventListener('keydown', e => {
     if (e.code === 'Space' || e.code.startsWith('Arrow')) e.stopPropagation();
   });
-  help.textContent = 'Select Tab mirror and choose the Spotify tab before entering VR. Exit VR to stop sharing.';
+  help.textContent = (youtubeOnly ? 'Open Desk → YouTube and share a tab or window' : 'Select Tab mirror and choose a tab or window') +
+    ' before entering VR. Exit VR to stop sharing.';
   // A picker can resolve after closing the page or ending an XR session.
   const stop = monitor.stop.bind(monitor);
   monitor.stop = () => { if (pending) reset(); stop() };
-  deskButton.onclick = () => {
-    if ($('desk').open) $('desk').close();
-    return button.onclick();
-  };
-  button.onclick = async () => {
+  button.onclick = () => toggle(youtubeOnly);
+  deskButton.onclick = () => toggle(false);
+  if (youtubeButton) youtubeButton.onclick = () => toggle(true);
+  async function toggle(youtube) {
     if (pending) return reset();
     if (monitor.owner === owner) return monitor.disconnect('Stopped');
     if (phoneBusy()) return;
+    // Preserve the click for the picker. A local share needs no phone link
+    // or playlist, and leaves the independent camera receiver alone.
+    if ($('desk').open) $('desk').close();
     const id = ++request;
     pending = true;
-    show('Cancel sharing', 'Choose the Spotify tab or another window in the browser picker.');
+    show('Cancel sharing', youtube ? 'Choose the YouTube tab or app window.' : 'Choose a tab or window in the browser picker.');
     try {
+      const video = {frameRate:{ideal:24,max:30},width:{ideal:1280,max:1920}};
+      // Leave the YouTube picker open to both tabs and native app windows.
+      if (!youtube) video.displaySurface = 'browser';
       const stream = await devices.getDisplayMedia({
-        video:{displaySurface:'browser',frameRate:{ideal:24,max:30},width:{ideal:1280,max:1920}},
-        audio:false,monitorTypeSurfaces:'exclude',selfBrowserSurface:'exclude'
+        video,audio:false,monitorTypeSurfaces:'exclude',selfBrowserSurface:'exclude'
       });
       const fullScreen = stream.getVideoTracks()[0]?.getSettings?.().displaySurface === 'monitor';
       if (id !== request || fullScreen || phoneBusy()) {
@@ -3698,14 +3722,18 @@ window.createMirrorFeed = function(config) {
       }
       pending = false;
       report.hidden = true;
-      if (monitor.attach(stream, owner)) show('Stop sharing', 'Video only. Exit VR to stop sharing, then open ? for the mirror report.');
+      owner.retryPreview = youtube;
+      if (monitor.attach(stream, owner)) show('Stop sharing', youtube ?
+        'Video only on the stage monitor. Enter VR when the picture moves. Quest may blank a hidden window.' :
+        'Video only. Exit VR to stop sharing, then open ? for the mirror report.');
     } catch (e) {
       if (id !== request) return;
       reset(e.name === 'NotAllowedError' || e.name === 'AbortError' ?
         'No window shared. Permission was declined or the picker was closed.' :
+        e.name === 'InvalidStateError' ? 'Focus Encore and try sharing again before entering VR.' :
         'This browser could not start a mirror. Try a different tab or window.');
     }
-  };
+  }
   reset();
 })();
 
@@ -4116,7 +4144,9 @@ window.buildSunsetDeck=function({tube,box,light,quad,rgb}){
  // live camera sits just forward of the upstage display at z = -17.33.
  function wall(x,w,z){
   const left=x-w/2,right=x+w/2;
-  box([x,6.125,z-.23],[w+.26,11.71,.43],black);
+  // Leave 12 cm behind the LEDs so the black backing stays behind the
+  // artwork even at the balcony camera's lower depth precision.
+  box([x,6.125,z-.28],[w+.26,11.71,.32],black);
   quad([left,11.85,z],[right,11.85,z],[right,.4,z],[left,.4,z],
        white,7,[0,0,1,1],[0,0,1]);
  }
@@ -5458,7 +5488,7 @@ window.createEncoreWall = function(gl) {
   'use strict';
   const x=9, y=5.0625, center=6.17, z=-17.33; // 18 m, 16:9. The lighting rail is at 11.98 m.
   const t=gl.TEXTURE_2D;
-  let program, texture, vao, buffer, vpLoc, eyeLoc, fitLoc, warmLoc, coolLoc;
+  let program, texture, vao, buffer, vpLoc, eyeLoc, fitLoc, warmLoc, coolLoc, opacityLoc;
   let count=0, limit=0, width=0, height=0, previous=null, stamp, kind='', probeUpdate=false;
   const warm=[1,.28,.56], cool=[.44,.37,1];
 
@@ -5567,6 +5597,7 @@ window.createEncoreWall = function(gl) {
     shader(gl.FRAGMENT_SHADER,shared+`
       uniform vec3 eye;
       uniform vec2 fit;
+      uniform float panelOpacity;
       in vec3 world,light;
       flat in float finish;
       out vec4 result;
@@ -5608,8 +5639,7 @@ window.createEncoreWall = function(gl) {
         vec3 view=normalize(eye-world);
         float angle=1.-max(0.,view.z);
         vec3 color=image*(1.+.06*(1.-image))*(.976-.14*angle*angle)*mask;
-        // Keep a trace of the moving stage beams already rendered in front.
-        result=vec4(color+light*.027+vec3(.009,.006,.013),.78);
+        result=vec4(color+light*.027+vec3(.009,.006,.013),panelOpacity);
       }
     `);
     gl.linkProgram(program);
@@ -5617,6 +5647,7 @@ window.createEncoreWall = function(gl) {
     const uniform=name=>gl.getUniformLocation(program,name);
     vpLoc=uniform('vp');eyeLoc=uniform('eye');fitLoc=uniform('fit');
     warmLoc=uniform('warm');coolLoc=uniform('cool');
+    opacityLoc=uniform('panelOpacity');
     gl.useProgram(program);
     gl.uniform1i(uniform('cameraFeed'),6);
     vao=gl.createVertexArray();buffer=gl.createBuffer();
@@ -5660,7 +5691,7 @@ window.createEncoreWall = function(gl) {
     onUpload?.();
     return true;
   }
-  function render(vp,eye,source,onUpload,palette){
+  function render(vp,eye,source,onUpload,palette,venue){
     if(!program||eye[2]<=z||!visible(vp))return true;
     if(!source){previous=null;width=height=0;return true}
     try{
@@ -5669,6 +5700,9 @@ window.createEncoreWall = function(gl) {
       gl.useProgram(program);
       gl.uniformMatrix4fv(vpLoc,false,vp);gl.uniform3fv(eyeLoc,eye);
       gl.uniform3fv(warmLoc,palette?.[0]||warm);gl.uniform3fv(coolLoc,palette?.[1]||cool);
+      // Block Sunset's animated backdrop across the whole panel, including
+      // portrait sidebars. Bloom keeps its hint of moving stage beams.
+      gl.uniform1f(opacityLoc,venue==='sunset'?1:.78);
       const ratio=(x/y)*(height/width);
       gl.uniform2f(fitLoc,Math.max(1,ratio),Math.max(1,1/ratio));
       gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
@@ -6127,7 +6161,6 @@ window.createEncoreWall = function(gl) {
   const monitor=G.EncoreMonitor,camera=G.EncoreCamera;
   const modes={phoneView:'showPhone',cameraView:'showCamera',listenView:'showMusic',lyricView:'showCues'};
   let mode=$('showPhone').hidden?'listenView':'phoneView';
-  if(G.EncoreTests?.choice==='videowall'&&!$('showCamera').hidden)mode='cameraView';
   const youtube=G.EncoreTests?.youtube;
   if(youtube){
    modes.youtubeView='showYoutube';
@@ -6892,7 +6925,7 @@ function paintWall(vp,eye){
  try{
    if(!wall)wall=window.createEncoreWall(gl);
    if(!wall){camera.disconnect('The rear screen is unavailable on this device.');return}
-   if(wall.render(vp,eye,camera.source,camera.onUpload,colors)===false)camera.failed();
+   if(wall.render(vp,eye,camera.source,camera.onUpload,colors,venue)===false)camera.failed();
  }catch(err){
    console.error(err);
    camera.disconnect('The rear screen could not start.');
@@ -6948,9 +6981,9 @@ function choose(n,perform=false){
  if(perform&&walking&&!session&&!busy)startMic(prepareMic(false));
  desk.atMic(n===1);
  if(n===1&&monitor?.fit?.mount==='mic')cam=C.look(cam.eye,[0,1.39-C.mic.drop,C.mic.z],cam.fov);
- // Sunset normally looks out over the runway. Frame the paired playlist
- // at the mic on desktop, leaving headset pose and ordinary pairing alone.
- if(n===1&&monitor?.fit&&monitor.fit===monitor.wideFit&&monitor.owner===monitor.phone){
+ // Frame a paired playlist or local YouTube preview on desktop. When a
+ // local share enters VR, keep the singer facing the mic.
+ if(n===1&&monitor?.fit&&monitor.fit===monitor.wideFit&&(monitor.owner===monitor.phone||(!session&&tests?.youtube))){
   const {x,y,z}=monitor.fit;
   cam=C.look(cam.eye,[x,y+.10,z],cam.fov);
  }
@@ -7166,7 +7199,7 @@ layout();choose(venue==='sunset'||monitor?.active||tests?.phone?1:0);$('loading'
 pageFrame=requestAnimationFrame(update);
 // Let the stage appear first. A visitor who already started playing or
 // opened a control should never have a delayed dialog take over.
-if(tests?.choice==='youtube'||(monitor?.phone&&(tests?.dev||tests?.phone||tests?.choice==='videowall'))){
+if(tests?.choice==='youtube'||(monitor?.phone&&(tests?.dev||tests?.phone))){
  const intro=new AbortController();
  const cancel=()=>{clearTimeout(timer);intro.abort()};
  const timer=setTimeout(()=>{

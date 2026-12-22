@@ -16,7 +16,7 @@ function load(test, mediaDevices, site = 'https://preview.example.org/shows/', s
     async play() {}, pause() {}
   })
   const $ = id => ui[id] ||= el()
-  for (const key of ['labBtn', 'monitorTools', 'deskMirror', 'showPhone', 'showCamera', 'showYoutube', 'youtubePlayer']) $(key).hidden = true
+  for (const key of ['labBtn', 'monitorTools', 'deskMirror', 'showPhone', 'showCamera', 'showYoutube', 'youtubePlayer', 'youtubeShare']) $(key).hidden = true
   const page = Object.assign(new EventTarget(), {
     clearTimeout, setTimeout, performance, URL, URLSearchParams, isSecureContext: true,
     EncoreConfig: {soundcheck}, location: new URL(site + (test.startsWith('?') ? test : test ? '?test=' + test : '')),
@@ -43,48 +43,52 @@ for (const [site, enabled] of [['file:///tmp/index.html', true], ['https://examp
   }
 }
 for (const name of ['', 'frame', 'singer', 'timed', 'unknown', 'nod', 'jump', 'dev', 'toString',
-    '?dev=0', '?dev=false', '?devil', '?stage=sunset&time=dusk', '?test=']) {
+    '?dev=0', '?dev=false', '?devil', '?stage=sunset&time=dusk', '?test=', 'videowall', '?test=%76ideowall']) {
   const {page, ui, monitor, desk} = load(name, never)
   assert.equal(page.EncoreTests, undefined, name)
-  assert.equal(page.EncoreCamera, undefined)
+  assert(page.EncoreCamera.phone && !page.EncoreCamera.live)
   assert(!monitor.active && ui.labBtn.hidden && ui.monitorTools.hidden && ui.deskMirror.hidden)
-  assert(ui.showCamera.hidden && !ui.showCamera.onclick && !ui.cameraAction)
+  assert(!ui.showCamera.hidden && ui.showCamera.onclick && ui.cameraAction.onclick)
+  assert(ui.youtubeShare.hidden && !ui.youtubeShare.onclick)
   desk.open()
   assert(!ui.phoneView.hidden && ui.cameraView.hidden && ui.phoneAction.onclick)
 }
 for (const [name, choice] of [['?dev', 'dev'], ['?stage=sunset&dev', 'dev'], ['?dev=1', 'dev'],
-    ['?test=%76ideowall', 'videowall'], ['original', 'original'], ['pa', 'pa'], ['mixer', 'mixer'],
-    ['videowall', 'videowall'], ['phone', 'phone'], ['share', 'share'], ['youtube', 'youtube']]) {
+    ['original', 'original'], ['pa', 'pa'], ['mixer', 'mixer'],
+    ['phone', 'phone'], ['share', 'share'], ['youtube', 'youtube']]) {
   const {page, ui, monitor, desk} = load(name, never)
   const dev = choice === 'dev', tab = choice === 'share'
   assert.equal(page.EncoreTests.choice, choice)
   assert.equal(ui.labBtn.hidden, false)
-  for (const flag of ['videowall', 'mixer', 'pa', 'youtube']) {
+  for (const flag of ['mixer', 'pa', 'youtube']) {
     assert.equal(page.EncoreTests[flag], dev || choice === flag, name + ' ' + flag)
   }
-  assert.equal(!!page.EncoreCamera?.phone, dev || choice === 'videowall')
-  assert.equal(ui.showCamera.hidden, !page.EncoreCamera)
+  assert(page.EncoreCamera.phone && !ui.showCamera.hidden)
+  assert.equal(ui.youtubeShare.hidden, !dev && choice !== 'youtube')
   assert.equal(monitor.active, tab)
   assert.equal(ui.monitorTools.hidden, !dev && !tab)
   assert.equal(ui.deskMirror.hidden, !dev && !tab)
   desk.open()
-  assert.equal(ui.cameraView.hidden, choice !== 'videowall')
+  assert(ui.cameraView.hidden)
   assert.equal(ui.showYoutube.hidden, !dev && choice !== 'youtube')
   if (page.EncoreTests.youtube) assert.equal(ui.youtubeView.hidden, choice !== 'youtube')
-  assert.equal(ui.phoneView.hidden, tab || choice === 'videowall' || choice === 'youtube')
+  assert.equal(ui.phoneView.hidden, tab || choice === 'youtube')
 }
 const unsupported = load('share', {}).ui
 assert(unsupported.shareButton.hidden)
 assert.match(unsupported.shareStatus.textContent, /manual lyrics/)
+const fallback = load('youtube', {}).ui
+assert(fallback.youtubeShare.hidden && !fallback.youtubeShare.onclick && !fallback.youtubePair.hidden)
+assert.match(fallback.youtubeShareHint.textContent, /cannot share/)
 
 let pending, count = 0
 const devices = {
   getDisplayMedia(options) {
     count++
     assert.equal(options.audio, false)
-    assert.equal(options.video.displaySurface, 'browser')
+    assert.equal(options.selfBrowserSurface, 'exclude')
     assert.equal(options.monitorTypeSurfaces, 'exclude')
-    return new Promise((resolve,reject) => { pending = {resolve, reject} })
+    return new Promise((resolve,reject) => { pending = {resolve, reject, options} })
   }
 }
 function stream(displaySurface = 'browser') {
@@ -106,6 +110,7 @@ assert(!ui.listenView.hidden && ui.phoneView.hidden, 'dedicated tab sharing stil
 ui.deskClose.onclick()
 assert.equal(count, 0)
 let attempt = choose()
+assert.equal(pending.options.video.displaySurface, 'browser')
 pending.reject(Object.assign(new Error(), {name: 'NotAllowedError'}))
 await attempt
 assert(!monitor.live)
@@ -179,9 +184,68 @@ const phone = stream()
 main.links[0].onVideo(phone)
 assert.equal(main.monitor.fit.mount, 'mic')
 assert(main.ui.monitorTools.hidden && main.ui.deskMirror.hidden)
+assert(main.ui.youtubeShare.disabled)
+await main.ui.youtubeShare.onclick()
 await main.ui.shareButton.onclick()
 assert.equal(count, before + 1, 'no concurrent capture or automatic recapture')
 await main.ui.phoneAction.onclick()
 assert(!main.ui.monitorTools.hidden && !main.ui.deskMirror.hidden && main.desk.enabled)
 assert.equal(main.ui.cueCount.textContent, '2 / 2')
-console.log('Passed tab capture, cancellation, phone exclusion, teardown and lyric restoration')
+{
+  const s = load('youtube', devices)
+  s.desk.open()
+  const sharing = s.ui.youtubeShare.onclick()
+  pending.reject(Object.assign(new Error(), {name: 'NotAllowedError'}))
+  await sharing
+  assert(!s.monitor.active && !s.page.EncoreCamera.live && !s.ui.monitorTools.hidden)
+  assert.match(s.ui.shareStatus.textContent, /picker was closed/)
+  assert(!s.ui.phoneAction.disabled && !s.ui.youtubePair.disabled && s.desk.enabled)
+}
+// A local YouTube tab/window never needs a link or phone. Run a separate
+// camera at the same time to catch routing mistakes in either direction.
+for (const [test,surface] of [['youtube','window'],['?stage=sunset&dev','browser']]) {
+  const s = load(test, devices), camera = s.page.EncoreCamera
+  const start = count
+  s.desk.open()
+  s.ui.showCamera.onclick()
+  await s.ui.cameraAction.onclick()
+  const shot = stream()
+  s.links[0].onVideo(shot)
+  const wall = camera.source
+  s.ui.showYoutube.onclick()
+  assert(!s.ui.youtubeView.hidden && !s.ui.youtubeShare.hidden && !s.ui.youtubeLink.value)
+  assert.equal(count, start, 'opening YouTube never starts capture')
+  const sharing = s.ui.youtubeShare.onclick()
+  assert.equal(count, start + 1)
+  assert.equal(pending.options.video.displaySurface, undefined, 'allow windows and tabs equally')
+  assert(!s.desk.shown && s.ui.phoneAction.disabled && s.ui.youtubePair.disabled)
+  const track = chooseSource(surface)
+  await sharing
+  assert.equal(s.links.length, 1, 'only the camera used a pairing code')
+  assert(s.monitor.source.muted && s.monitor.source.srcObject.track === track)
+  assert.equal(s.monitor.fit, s.monitor.wideFit)
+  assert.equal(s.ui.youtubeShare.textContent, 'Stop sharing')
+  assert(!s.ui.monitorTools.hidden && !s.desk.enabled)
+  let now = 10
+  s.page.performance = {now: () => now}
+  const preview = s.monitor.source
+  s.monitor.xrState('visible')
+  s.monitor.failed()
+  assert(s.monitor.live && !track.stopped && s.monitor.source.readyState === 0)
+  now += 260
+  s.monitor.tick()
+  assert.equal(s.monitor.source, preview, 'the same stream resumes after an XR upload failure')
+  for (const state of ['visible-blurred', 'visible']) {
+    s.monitor.xrState(state)
+    camera.xrState(state)
+    assert(s.monitor.live && camera.live && camera.source === wall && wall.srcObject === shot)
+  }
+  if (surface === 'browser') s.monitor.stop()
+  else await s.ui.youtubeShare.onclick()
+  assert(track.stopped && !s.monitor.live && camera.source === wall && !shot.track.stopped)
+  assert(!s.ui.youtubePair.disabled && !s.ui.phoneAction.disabled && s.desk.enabled)
+  assert.equal(count, start + 1)
+  camera.stop()
+  assert(shot.track.stopped)
+}
+console.log('Passed tab and YouTube sharing, independent camera, cancellation, phone exclusion and lyric restoration')

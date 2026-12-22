@@ -9,7 +9,7 @@ const scripts = ['vendor/qrcode.js','lab.js','mirror.js','monitor.js','phone.js'
   return new Script(source.replace(/\bimport\(/g,'loadModule('), {filename})
 })
 
-function stage(url = 'https://shows.example/', secure = true, baseUrl = '') {
+function stage(url = 'https://shows.example/', secure = true, baseUrl = '', webRTC = true) {
   const ui = {}, links = [], imports = [], draws = []
   let now = 0, rejectUpload = false
   function element() {
@@ -33,7 +33,7 @@ function stage(url = 'https://shows.example/', secure = true, baseUrl = '') {
   $('mirrorReport').hidden = true
   const page = Object.assign(new EventTarget(), {
     EncoreConfig: {baseUrl, soundcheck: true}, URL, URLSearchParams, location: new URL(url), isSecureContext: secure, navigator: {},
-    performance: {now: () => now}, clearTimeout, setTimeout, RTCPeerConnection: class {},
+    performance: {now: () => now}, clearTimeout, setTimeout, RTCPeerConnection: webRTC ? class {} : undefined,
     document: {getElementById: $, createElement: element, querySelectorAll: () => []},
     async loadModule(path) { imports.push(path) },
     EncorePhoneLink(callbacks) {
@@ -84,7 +84,7 @@ assert(stageMarkup.includes(config) && !stageMarkup.includes('github.io'))
 const tabs = markup.match(/<div id="deskModes"[^>]*>([\s\S]*?)<\/div>/)[1]
 assert.match(tabs, /aria-controls="cameraView">Videowall<\/button>/)
 assert.deepEqual([...tabs.matchAll(/<button\b[^>]*\bid="([^"]+)"/g)].map(m => m[1]),
-  ['showPhone', 'showCamera', 'showMusic', 'showYoutube', 'showCues'], 'Phone comes first in keyboard and display order')
+  ['showPhone', 'showCamera', 'showMusic', 'showYoutube', 'showCues'], 'Phone and Videowall lead in keyboard and display order')
 
 {
   const {ui, page, links, imports, desk, monitor, draw} = stage('https://shows.example/play/?test=youtube')
@@ -140,8 +140,12 @@ assert.deepEqual([...tabs.matchAll(/<button\b[^>]*\bid="([^"]+)"/g)].map(m => m[
   ui.deskClose.onclick()
 }
 
-for (const [url, secure] of [['file:///tmp/index.html',true], ['http://example.org/encore/',false]]) {
-  const {ui, imports, desk} = stage(url, secure)
+for (const [url, secure, webRTC] of [
+  ['file:///tmp/index.html', true, true],
+  ['http://example.org/encore/', false, true],
+  ['https://example.org/encore/', true, false]
+]) {
+  const {ui, imports, desk} = stage(url, secure, '', webRTC)
   desk.open()
   assert(ui.showPhone.hidden && ui.showCamera.hidden && desk.enabled && !imports.length)
   assert.equal(ui.showMusic['aria-pressed'], 'true', 'Listen is the fallback when pairing is unavailable')
@@ -150,6 +154,7 @@ for (const [url, secure] of [['file:///tmp/index.html',true], ['http://example.o
 
 for (const [url, override, expected] of [
   ['https://encorekaraoke.club/', '', 'https://encorekaraoke.club/'],
+  ['https://encorekaraoke.club/?test=original', '', 'https://encorekaraoke.club/'],
   ['https://shows.example/encore/?dev', '', 'https://shows.example/encore/'],
   ['https://encorekaraoke.club/?dev&stage=sunset', '', 'https://encorekaraoke.club/'],
   ['https://music.example.org/a/b/index.html?test=phone#private', '', 'https://music.example.org/a/b/'],
@@ -161,9 +166,8 @@ for (const [url, override, expected] of [
 ]) {
   const {ui, imports, links, desk, page} = stage(url, true, override)
   desk.open()
-  const dev = new URL(url).searchParams.has('dev')
-  assert.equal(ui.showCamera.hidden, !dev)
-  for (const role of dev ? ['phone', 'camera'] : ['phone']) {
+  assert.equal(ui.showCamera.hidden, false)
+  for (const role of ['phone', 'camera']) {
     const href = expected + role + '/'
     assert.equal(ui[role+'Url'].href, href)
     const img = ui[role+'Qr']
@@ -174,8 +178,12 @@ for (const [url, override, expected] of [
     assert.equal(img.src, qr.createDataURL(8, 32), 'QR must encode the same URL as the manual link')
   }
   assert.equal(ui.scanHint.hidden, ui.phoneQr.hidden)
+  assert.equal(ui.cameraScanHint.hidden, ui.cameraQr.hidden)
   assert(!ui.showPhone.hidden && !ui.phoneView.hidden && ui.listenView.hidden && ui.lyricView.hidden)
   assert.equal(ui.showPhone['aria-pressed'], 'true', 'Phone is selected on first open')
+  assert(ui.cameraView.hidden && ui.showCamera['aria-pressed'] === 'false')
+  ui.showCamera.onclick()
+  assert(!ui.cameraView.hidden && ui.phoneView.hidden && ui.showCamera['aria-pressed'] === 'true')
   assert(!imports.length && !links.length, 'opening Desk does not request a pairing code')
   ui.showMusic.onclick()
   ui.deskClose.onclick()
@@ -188,8 +196,8 @@ for (const [url, override, expected] of [
   assert(ui.phoneQr.hidden && ui.cameraQr.hidden && ui.scanHint.hidden && ui.cameraScanHint.hidden)
   assert.equal(ui.phoneUrl.href, 'http://localhost:8080/phone/')
 }
-for (const first of ['camera', 'phone']) {
-  const {ui, page, monitor, desk, links, draw, imports} = stage('https://encorekaraoke.club/?dev')
+for (const query of ['', '?dev']) for (const first of ['camera', 'phone']) {
+  const {ui, page, monitor, desk, links, draw, imports} = stage('https://encorekaraoke.club/' + query)
   const wall = page.EncoreCamera
   desk.open()
   const inputs = {phone:monitor, camera:wall}
@@ -227,6 +235,7 @@ for (const first of ['camera', 'phone']) {
   assert.equal(desk.enabled, first === 'phone')
   page.dispatchEvent(new Event('pagehide'))
   assert(channels[second].closed && !monitor.live && !wall.live)
+  for (const {track} of Object.values(outgoing)) assert.equal(track.readyState, 'ended')
   assert.match(ui.cameraReport.textContent, /Stage camera/)
   assert.match(ui.mirrorReport.textContent, /Phone mirror/)
 }
@@ -383,4 +392,4 @@ links.at(-1).onVideo(stream())
 assert.equal(draw().fit.mount, 'mic', 'phone display is independent of the floor screen preference')
 monitor.stop()
 assert(!desk.enabled && !ui.screenOn.checked && ui.cueBar.hidden)
-console.log('Passed hosted Phone tab, pairing, XR handoff, upload recovery, cancellation, rotation and disconnect checks')
+console.log('Passed Phone and Videowall pairing, XR handoff, upload recovery, cancellation, rotation and disconnect checks')

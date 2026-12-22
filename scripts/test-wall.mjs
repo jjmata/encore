@@ -12,7 +12,8 @@ for (const name of ['camera','wall']) {
   new Script(js, {filename:name}).runInContext(context)
 }
 
-let active = 3, vao, geometry, aspect, blending, errors = 0, probes = 0, draws = 0, uploads = 0
+let active = 3, vao, geometry, aspect, blending, panelOpacity, errors = 0, probes = 0, draws = 0, uploads = 0
+let venue = 'bloom'
 const copies = [], released = []
 function copy(type, source) {
   assert.equal(active, 6)
@@ -32,6 +33,7 @@ const gl = new Proxy({
   activeTexture(n) { active = n },
   bindTexture() { assert.equal(active, 6) },
   uniform1i(name, unit) { assert.equal(name, 'cameraFeed'); assert.equal(unit, 6) },
+  uniform1f(name, value) { assert.equal(name, 'panelOpacity'); panelOpacity = value },
   uniform2f(name, x, y) { assert.equal(name, 'fit'); aspect = [x, y] },
   texImage2D(...args) { copy('allocate',args.at(-1)) },
   texSubImage2D(...args) { copy('update',args.at(-1)) },
@@ -39,6 +41,7 @@ const gl = new Proxy({
   drawArrays(mode, start, n) {
     assert.equal(vao, 'vao')
     assert(blending)
+    assert.equal(panelOpacity,venue === 'sunset' ? 1 : .78,'only Sunset blocks the full backdrop')
     assert.equal(start, 0)
     assert.equal(n * 4, geometry.length)
     draws++
@@ -53,7 +56,7 @@ const eye = [.045,1.63,-9.665]
 const toward = C.look(eye,[0,6.17,-17.33],82)
 const vp = cam => C.multiply(C.projection(cam.fov,1.2),C.view(cam.eye,cam.yaw,cam.pitch))
 const visible = vp(toward)
-const render = (source, matrix = visible) => wall.render(matrix, eye, source, () => { uploads++ })
+const render = (source, matrix = visible) => wall.render(matrix, eye, source, () => { uploads++ }, undefined, venue)
 const waiting = {videoWidth:0,videoHeight:0,readyState:0}
 assert(render(waiting))
 assert.equal(draws, 0)
@@ -85,6 +88,8 @@ function stereo(source, expect) {
 const video = {videoWidth:1280, videoHeight:720, readyState:4, currentTime:.5}
 stereo(video,'allocate')
 assert.deepEqual(aspect,[1,1])
+// Switch venues with the same camera frame, without creating a new wall.
+venue = 'sunset'
 stereo(video)
 video.currentTime++
 stereo(video,'update')
@@ -92,6 +97,8 @@ stereo(waiting)
 const frame = {displayWidth:720, displayHeight:1280}
 stereo(frame,'allocate')
 assert(Math.abs(aspect[0] - (16/9)**2) < 1e-6 && aspect[1] === 1, 'portrait video fits at full height')
+venue = 'bloom'
+stereo(frame)
 stereo({...frame},'update')
 const steady = probes
 for(let i=0;i<15;i++) stereo({...frame},'update')

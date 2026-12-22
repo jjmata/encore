@@ -52,7 +52,7 @@
  </div>
 </div>
 <aside id="monitorTools" hidden aria-label="External monitor">
- <button id="shareButton" title="Choose Spotify or another tab to show on the stage monitor"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8m-4-4v4M2 7h20"/></svg><span id="shareLabel">Tab mirror</span></button>
+ <button id="shareButton" title="Share a tab or window on the stage monitor"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8m-4-4v4M2 7h20"/></svg><span id="shareLabel">Tab mirror</span></button>
  <div id="mirrorPreview"></div>
  <p id="shareStatus" role="status"></p>
 </aside>
@@ -83,11 +83,10 @@
  <nav aria-label="Encore tests">
   <a id="try-dev" href="?dev"><strong>All experiments</strong><span>Try every feature together. Phone setup opens after three seconds.</span></a>
   <a id="try-original" href="?test=original"><strong>Original</strong><span>Compare with the public stage and its usual mic sound.</span></a>
-  <a id="try-videowall" href="?test=videowall"><strong>Videowall</strong><span>Put a second phone’s camera on the big screen.</span></a>
   <a id="try-mixer" href="?test=mixer"><strong>VR mixer</strong><span>Click the right stick in VR to adjust your mic.</span></a>
   <a id="try-pa" href="?test=pa"><strong>PA</strong><span>Try a faster vocal response and a 6 ms first reflection.</span></a>
   <a id="try-phone" href="?test=phone"><strong>Mirror phone</strong><span>Pair with Safari on iOS 27 or later. Read lyrics on the phone clipped below the mic.</span></a>
-  <a id="try-youtube" href="?test=youtube"><strong>YouTube</strong><span>Preview a playlist in Desk or pair a phone to watch it on the wide stage monitor.</span></a>
+  <a id="try-youtube" href="?test=youtube"><strong>YouTube</strong><span>Share a tab or window on the stage monitor, preview a playlist or pair a phone.</span></a>
   <a id="try-share" href="?test=share"><strong>Tab mirror</strong><span>Start at the mic with a dedicated screen for Spotify or another tab.</span></a>
   <a href="?"><strong>Leave Soundcheck</strong><span>Return to the public game.</span></a>
  </nav>
@@ -130,13 +129,16 @@
  </section>
  <section id="youtubeView" hidden aria-labelledby="showYoutube">
   <div class="deskStrip">
-   <h3>Sing with YouTube</h3>
-   <p>Copy a playlist link from YouTube. A video link with the playlist attached works too.</p>
+   <div class="youtubeLocal">
+    <h3>YouTube on this device</h3>
+    <p id="youtubeShareHint" role="status">Start YouTube in another tab or window. Share it here before entering VR. The stage monitor shows the picture and YouTube plays the sound.</p>
+    <button id="youtubeShare" class="push" aria-describedby="youtubeShareHint" hidden>Share tab or window</button>
+   </div>
    <label for="youtubeLink">Playlist URL</label>
    <input id="youtubeLink" type="url" placeholder="https://www.youtube.com/playlist?list=…" autocomplete="off" spellcheck="false" maxlength="2400" aria-describedby="youtubeStatus">
    <div class="youtubeActions previewTools">
     <button id="youtubePreview">Preview here</button>
-    <button id="youtubePair" class="push">Pair for stage</button>
+    <button id="youtubePair">Pair for stage</button>
    </div>
    <p id="youtubeStatus" role="status"></p>
   </div>
@@ -183,7 +185,7 @@
    <div id="phoneLive" hidden>
     <h3>Your phone is on stage</h3>
     <p id="phonePlayback">Open lyrics in your music app. Leave Safari running and your phone unlocked.</p>
-    <p id="phoneMount">Use the left grip to adjust the phone height.<span data-test="videowall" hidden> To put yourself on the big screen, pair a second device in <strong>Videowall</strong>.</span></p>
+    <p id="phoneMount">Use the left grip to adjust the phone height. To put yourself on the big screen, pair a second device in <strong>Videowall</strong>.</p>
     <p id="phoneMicNote">The mic starts when you enter VR or select Go to mic. Exiting VR ends sharing.</p>
    </div>
   </div>
@@ -205,18 +207,18 @@
   <div class="deskStrip">
    <div id="cameraSteps" class="pairSteps">
     <h3>Go live on the big screen</h3>
-    <p>Use a second phone to film yourself. Your lyrics stay on the mic stand.</p>
+    <p>Use a phone as your stage camera. You can keep using the stage monitor or a separate phone for lyrics.</p>
     <ol>
      <li>On the same Wi-Fi, <span id="cameraScanHint" hidden>scan the QR code or </span>open this link on the camera phone.<br><a id="cameraUrl" class="pairUrl" target="_blank" rel="noopener noreferrer"></a></li>
-     <li>Select <strong>Get camera code</strong> here. Enter the six digits on the second phone.</li>
+     <li>Select <strong>Get camera code</strong> here. Enter the six digits on the camera phone.</li>
      <li>Check the four digits match, then tap <strong>Start camera</strong> on that phone. Turn it sideways for a wide shot.</li>
     </ol>
    </div>
    <div id="cameraLive" hidden>
     <h3>You’re on the big screen</h3>
-    <p>Place the second phone sideways, facing you. Keep its camera page open and the phone unlocked.</p>
+    <p>Place the camera phone sideways, facing you. Keep its camera page open and the phone unlocked.</p>
     <p>Go to the mic and look behind you. You can also see the screen from the balcony.</p>
-    <p>The camera sends video only. Leaving VR stops both feeds.</p>
+    <p>The camera sends video only. Leaving VR stops sharing.</p>
    </div>
   </div>
   <div id="cameraControls" class="pairControls">

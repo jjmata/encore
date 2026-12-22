@@ -66,7 +66,9 @@ window.buildSunsetDeck=function({tube,box,light,quad,rgb}){
  // live camera sits just forward of the upstage display at z = -17.33.
  function wall(x,w,z){
   const left=x-w/2,right=x+w/2;
-  box([x,6.125,z-.23],[w+.26,11.71,.43],black);
+  // Leave 12 cm behind the LEDs so the black backing stays behind the
+  // artwork even at the balcony camera's lower depth precision.
+  box([x,6.125,z-.28],[w+.26,11.71,.32],black);
   quad([left,11.85,z],[right,11.85,z],[right,.4,z],[left,.4,z],
        white,7,[0,0,1,1],[0,0,1]);
  }

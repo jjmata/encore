@@ -2,13 +2,17 @@
 (() => {
   'use strict';
   const tests = window.EncoreTests;
-  if (!tests?.dev && !tests?.share) return;
+  if (!tests?.youtube && !tests?.share) return;
   const $ = id => document.getElementById(id);
   const monitor = window.EncoreMonitor, devices = navigator.mediaDevices;
   const tools = $('monitorTools'), button = $('shareButton'), deskButton = $('deskMirror');
   const status = $('shareStatus'), report = $('mirrorReport'), help = $('monitorHelp');
   const supported = typeof devices?.getDisplayMedia === 'function';
   const dedicated = monitor.dedicated = tests.share;
+  const youtubeOnly = tests.choice === 'youtube';
+  const youtubeButton = tests.youtube && $('youtubeShare');
+  const youtubeHint = tests.youtube && $('youtubeShareHint');
+  const instructions = youtubeHint && youtubeHint.textContent;
   if (dedicated) $('showPhone').hidden = $('showCues').hidden = true;
   const hint = dedicated ? 'Choose the Spotify tab if available. Protected content may appear blank.' : '';
   let request = 0, pending = false, phoneHint;
@@ -28,8 +32,18 @@
   const phoneBusy = () => !!monitor.phone?.pending || (monitor.live && monitor.owner !== owner);
   monitor.syncTabs = () => {
     const phone = phoneBusy(), tab = pending || monitor.owner === owner;
-    tools.hidden = phone || (!supported && !dedicated);
-    deskButton.hidden = help.hidden = phone || !supported;
+    tools.hidden = phone || (!supported && !dedicated) || (youtubeOnly && !tab && !status.textContent);
+    deskButton.hidden = youtubeOnly || phone || !supported;
+    help.hidden = phone || !supported;
+    if (youtubeButton) {
+      youtubeButton.hidden = !supported;
+      youtubeButton.disabled = phone;
+      youtubeButton.textContent = tab ? $('shareLabel').textContent : 'Share tab or window';
+      youtubeHint.textContent = !supported ? 'This browser cannot share a tab or window. Try the playlist options below.' :
+        phone ? 'Stop phone mirroring or cancel pairing to share a tab on the stage monitor.' :
+        tab ? status.textContent : instructions;
+      $('youtubePair').disabled = tab;
+    }
     for (const row of document.querySelectorAll('.lyricKey')) row.hidden = monitor.active;
     if (monitor.phone) {
       const action = $('phoneAction'), note = $('phoneStatus');
@@ -51,7 +65,7 @@
   function reset(message = hint) {
     request++;
     pending = false;
-    show('Tab mirror', message);
+    show(youtubeOnly ? 'Share tab or window' : 'Tab mirror', message);
   }
   if (!supported) {
     button.hidden = true;
@@ -61,25 +75,30 @@
   tools.addEventListener('keydown', e => {
     if (e.code === 'Space' || e.code.startsWith('Arrow')) e.stopPropagation();
   });
-  help.textContent = 'Select Tab mirror and choose the Spotify tab before entering VR. Exit VR to stop sharing.';
+  help.textContent = (youtubeOnly ? 'Open Desk → YouTube and share a tab or window' : 'Select Tab mirror and choose a tab or window') +
+    ' before entering VR. Exit VR to stop sharing.';
   // A picker can resolve after closing the page or ending an XR session.
   const stop = monitor.stop.bind(monitor);
   monitor.stop = () => { if (pending) reset(); stop() };
-  deskButton.onclick = () => {
-    if ($('desk').open) $('desk').close();
-    return button.onclick();
-  };
-  button.onclick = async () => {
+  button.onclick = () => toggle(youtubeOnly);
+  deskButton.onclick = () => toggle(false);
+  if (youtubeButton) youtubeButton.onclick = () => toggle(true);
+  async function toggle(youtube) {
     if (pending) return reset();
     if (monitor.owner === owner) return monitor.disconnect('Stopped');
     if (phoneBusy()) return;
+    // Preserve the click for the picker. A local share needs no phone link
+    // or playlist, and leaves the independent camera receiver alone.
+    if ($('desk').open) $('desk').close();
     const id = ++request;
     pending = true;
-    show('Cancel sharing', 'Choose the Spotify tab or another window in the browser picker.');
+    show('Cancel sharing', youtube ? 'Choose the YouTube tab or app window.' : 'Choose a tab or window in the browser picker.');
     try {
+      const video = {frameRate:{ideal:24,max:30},width:{ideal:1280,max:1920}};
+      // Leave the YouTube picker open to both tabs and native app windows.
+      if (!youtube) video.displaySurface = 'browser';
       const stream = await devices.getDisplayMedia({
-        video:{displaySurface:'browser',frameRate:{ideal:24,max:30},width:{ideal:1280,max:1920}},
-        audio:false,monitorTypeSurfaces:'exclude',selfBrowserSurface:'exclude'
+        video,audio:false,monitorTypeSurfaces:'exclude',selfBrowserSurface:'exclude'
       });
       const fullScreen = stream.getVideoTracks()[0]?.getSettings?.().displaySurface === 'monitor';
       if (id !== request || fullScreen || phoneBusy()) {
@@ -89,13 +108,17 @@
       }
       pending = false;
       report.hidden = true;
-      if (monitor.attach(stream, owner)) show('Stop sharing', 'Video only. Exit VR to stop sharing, then open ? for the mirror report.');
+      owner.retryPreview = youtube;
+      if (monitor.attach(stream, owner)) show('Stop sharing', youtube ?
+        'Video only on the stage monitor. Enter VR when the picture moves. Quest may blank a hidden window.' :
+        'Video only. Exit VR to stop sharing, then open ? for the mirror report.');
     } catch (e) {
       if (id !== request) return;
       reset(e.name === 'NotAllowedError' || e.name === 'AbortError' ?
         'No window shared. Permission was declined or the picker was closed.' :
+        e.name === 'InvalidStateError' ? 'Focus Encore and try sharing again before entering VR.' :
         'This browser could not start a mirror. Try a different tab or window.');
     }
-  };
+  }
   reset();
 })();

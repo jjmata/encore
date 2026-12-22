@@ -27,7 +27,8 @@
           video.onresize = () => this.fitVideo();
           video.srcObject = stream;
           slot.feed = window.createMirrorFeed({monitor, track, video, finish,
-            phone: owner === this.phone, label, report: text => owner.report?.(text)});
+            phone: owner === this.phone, retryPreview: owner.retryPreview,
+            label, report: text => owner.report?.(text)});
           if (current !== slot) { slot.feed.close('Canceled'); return }
           if (xrState) slot.feed.xrState(xrState);
           this.changed?.();
@@ -69,5 +70,5 @@
   }
   window.EncoreMonitor = receiver('Phone');
   window.EncoreMonitor.wideFit = {x:-.94, y:.94, z:-8.33, width:1.30, height:.74, tilt:22, yaw:35};
-  if (window.EncoreTests?.videowall) window.EncoreCamera = receiver('Stage camera');
+  window.EncoreCamera = receiver('Stage camera');
 })();

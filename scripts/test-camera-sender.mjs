@@ -6,6 +6,7 @@ import {Script} from 'node:vm'
 const read = name => readFileSync(new URL('../camera/' + name,import.meta.url),'utf8')
 const script = new Script(read('sender.js'))
 const html = read('index.html')
+assert.ok(html.includes('href="../">your stage</a>'))
 assert.match(html, /Desk → Videowall → Get camera code/)
 assert.match(html, /<video [^>]*muted playsinline/)
 assert.match(html, /id="front"[^>]* checked/)

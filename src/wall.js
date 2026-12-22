@@ -4,7 +4,7 @@ window.createEncoreWall = function(gl) {
   'use strict';
   const x=9, y=5.0625, center=6.17, z=-17.33; // 18 m, 16:9. The lighting rail is at 11.98 m.
   const t=gl.TEXTURE_2D;
-  let program, texture, vao, buffer, vpLoc, eyeLoc, fitLoc, warmLoc, coolLoc;
+  let program, texture, vao, buffer, vpLoc, eyeLoc, fitLoc, warmLoc, coolLoc, opacityLoc;
   let count=0, limit=0, width=0, height=0, previous=null, stamp, kind='', probeUpdate=false;
   const warm=[1,.28,.56], cool=[.44,.37,1];
 
@@ -113,6 +113,7 @@ window.createEncoreWall = function(gl) {
     shader(gl.FRAGMENT_SHADER,shared+`
       uniform vec3 eye;
       uniform vec2 fit;
+      uniform float panelOpacity;
       in vec3 world,light;
       flat in float finish;
       out vec4 result;
@@ -154,8 +155,7 @@ window.createEncoreWall = function(gl) {
         vec3 view=normalize(eye-world);
         float angle=1.-max(0.,view.z);
         vec3 color=image*(1.+.06*(1.-image))*(.976-.14*angle*angle)*mask;
-        // Keep a trace of the moving stage beams already rendered in front.
-        result=vec4(color+light*.027+vec3(.009,.006,.013),.78);
+        result=vec4(color+light*.027+vec3(.009,.006,.013),panelOpacity);
       }
     `);
     gl.linkProgram(program);
@@ -163,6 +163,7 @@ window.createEncoreWall = function(gl) {
     const uniform=name=>gl.getUniformLocation(program,name);
     vpLoc=uniform('vp');eyeLoc=uniform('eye');fitLoc=uniform('fit');
     warmLoc=uniform('warm');coolLoc=uniform('cool');
+    opacityLoc=uniform('panelOpacity');
     gl.useProgram(program);
     gl.uniform1i(uniform('cameraFeed'),6);
     vao=gl.createVertexArray();buffer=gl.createBuffer();
@@ -206,7 +207,7 @@ window.createEncoreWall = function(gl) {
     onUpload?.();
     return true;
   }
-  function render(vp,eye,source,onUpload,palette){
+  function render(vp,eye,source,onUpload,palette,venue){
     if(!program||eye[2]<=z||!visible(vp))return true;
     if(!source){previous=null;width=height=0;return true}
     try{
@@ -215,6 +216,9 @@ window.createEncoreWall = function(gl) {
       gl.useProgram(program);
       gl.uniformMatrix4fv(vpLoc,false,vp);gl.uniform3fv(eyeLoc,eye);
       gl.uniform3fv(warmLoc,palette?.[0]||warm);gl.uniform3fv(coolLoc,palette?.[1]||cool);
+      // Block Sunset's animated backdrop across the whole panel, including
+      // portrait sidebars. Bloom keeps its hint of moving stage beams.
+      gl.uniform1f(opacityLoc,venue==='sunset'?1:.78);
       const ratio=(x/y)*(height/width);
       gl.uniform2f(fitLoc,Math.max(1,ratio),Math.max(1,1/ratio));
       gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);

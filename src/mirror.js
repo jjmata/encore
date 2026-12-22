@@ -3,6 +3,7 @@
 window.createMirrorFeed = function(config) {
   'use strict';
   const {monitor,track,video,finish,report,phone}=config;
+  const retryPreview = phone || config.retryPreview;
   const now = () => performance.now();
   const waiting = {videoWidth:0,videoHeight:0,readyState:0};
   const stats = () => ({ms:0, mutedMs:0, direct:0, grabs:0, uploads:0, ticks:0, pausedMs:0});
@@ -45,13 +46,13 @@ window.createMirrorFeed = function(config) {
       const lines=[source+' mirror · '+(Array.from(methods).join(' / ')||'preview'),
         describe('In VR',focus)];
       if(panel.ms||panel.ticks)lines.push(describe('Switcher',panel));
-      if(phone)lines.push('Failed uploads '+uploadErrors+' · Preview errors '+previewErrors);
+      if(retryPreview)lines.push('Failed uploads '+uploadErrors+' · Preview errors '+previewErrors);
       lines.push('Mute events '+events+' · Hidden '+hidden+' · '+reason);
       report(lines.join('\n'));
     }
   }
-  // The WebRTC connection owns the phone stream. A failed video element
-  // or texture upload during XR setup should only interrupt that display path.
+  // Keep the authorized stream through a transient XR setup error. Only
+  // the preview or texture upload needs to restart.
   function deferPreview(){
     if(!frame)monitor.source=waiting;
     if(retryAt)return;
@@ -60,7 +61,7 @@ window.createMirrorFeed = function(config) {
   }
   function previewError(){
     videoBad=true;
-    if(phone){previewErrors++;deferPreview()}
+    if(retryPreview){previewErrors++;deferPreview()}
     else if(!reader&&!grabber)finish('Video unavailable');
   }
   function resume(){
@@ -69,7 +70,7 @@ window.createMirrorFeed = function(config) {
     try{
       Promise.resolve(video.play()).catch(e=>{
         if(!closed&&!silent&&e.name!=='AbortError'){
-          if(phone)previewError();
+          if(retryPreview)previewError();
           else if(!state)finish('Video unavailable');
         }
       }).finally(()=>{playing=false});
@@ -139,7 +140,7 @@ window.createMirrorFeed = function(config) {
     }finally{grabbing=false}
   }
   function preview(){
-    if(videoBad&&!phone){finish('Video unavailable');return}
+    if(videoBad&&!retryPreview){finish('Video unavailable');return}
     if(frame){frame.close();frame=null}
     monitor.source=retryAt?waiting:video;
     methods.add('preview');
@@ -206,15 +207,15 @@ window.createMirrorFeed = function(config) {
     if(frame){
       // A rejected VideoFrame may still work through ImageBitmap or video.
       if('displayWidth' in frame){
-        // Give the next decoded phone frame a chance before retiring the
+        // Give the next decoded frame a chance before retiring the
         // direct reader. The preview can take over if no frame arrives.
-        if(phone&&++rejectedFrames<3){
+        if(retryPreview&&++rejectedFrames<3){
           frame.close();frame=null;deferPreview();return;
         }
         cancelReader();
       }else{grabber=null;epoch++}
       preview();
-    }else if(phone)deferPreview();
+    }else if(retryPreview)deferPreview();
     else finish('Upload failed');
   }
   track.addEventListener('mute',onMute);
