@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; media-src blob:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Encore · Local Audio Soundcheck</title>
+<style>
+:root{color-scheme:dark;font:18px system-ui,sans-serif;color:#f8edf6;background:#170e20}
+body{margin:0;padding:clamp(1rem,6vw,4rem);background:radial-gradient(ellipse at top left,#492348,#170e20 64%);min-height:100vh;box-sizing:border-box}
+main{max-width:42rem;margin:auto;padding:clamp(1rem,5vw,2.5rem);border:1px solid #835880;border-radius:1.2rem;background:#21162d}
+h1{font-size:clamp(2rem,6vw,3rem);margin:.4rem 0}p{line-height:1.5}.eyebrow{color:#ffbedd;letter-spacing:.13em;text-transform:uppercase;font-size:.75rem;font-weight:700}
+button,select{font:inherit;border-radius:.65rem;padding:.7rem 1rem;border:1px solid #a477a4;background:#3a2746;color:#fff}button{cursor:pointer}button:disabled{opacity:.48;cursor:default}
+#play,#chooseFolder{background:#ffc0dc;color:#261328;font-weight:700}.row{display:flex;flex-wrap:wrap;gap:.6rem;margin-top:1rem}audio{width:100%;margin-top:1rem}label select{display:block;max-width:100%;margin-top:.45rem}small{display:block;color:#ead3eb;margin-top:1rem;line-height:1.5}#status{min-height:3em}a{color:#ffd5e7}section{margin-top:1.35rem;border-top:1px solid #785579;padding-top:1rem}
+</style></head><body><main>
+<div class="eyebrow">Encore Soundcheck · Browser experiment</div><h1>Local audio</h1>
+<p>Choose an audio file from your Quest, or grant read access to the folder you keep it in.</p>
+<div class="row"><button type="button" id="chooseFolder">Choose folder</button><button type="button" id="chooseFile">Choose audio file</button>
+<button type="button" id="allow" hidden>Restore folder access</button><input type="file" id="file" accept="audio/*,.mp3,.m4a,.aac,.wav,.flac,.ogg,.opus" hidden></div>
+<p role="status" aria-live="polite" id="status">Checking browser capabilities…</p>
+<section><label id="trackLabel" hidden>Track<select id="track"></select></label>
+<div class="row"><button id="play" disabled>Play local audio</button><button id="forget">Forget saved audio</button></div>
+<audio id="audio" controls preload="metadata" hidden></audio></section>
+<small>Personal use only. Pick music you have permission to use. Files are not uploaded. This test uses no mic, lyrics, or pairing. <a href="/">Back to Encore</a></small>
+</main><script>
+'use strict';
+const $=id=>document.getElementById(id);
+const folderButton=$('chooseFolder'),fileButton=$('chooseFile'),allow=$('allow'),input=$('file'),track=$('track'),play=$('play'),forget=$('forget'),audio=$('audio');
+const folderSupported=typeof window.showDirectoryPicker==='function';
+const isAudio=f=>f.size>0 && (f.type.startsWith('audio/')||/\.(mp3|m4a|aac|wav|flac|ogg|opus)$/i.test(f.name));
+let folder=null,files=[],url='',busy=false,generation=0;
+let db;
+const say=s=>{$('status').textContent=s};
+function openStore(){
+ if(!('indexedDB' in window))return Promise.reject(Error('No local storage'));
+ return db??=new Promise((resolve,reject)=>{
+  const req=indexedDB.open('encore-local-audio-lab-v1',1);
+  req.onupgradeneeded=()=>req.result.createObjectStore('state');
+  req.onsuccess=()=>resolve(req.result);
+  req.onerror=()=>reject(req.error);
+ });
+}
+async function store(mode,value){
+ const database=await openStore();
+ return new Promise((resolve,reject)=>{
+  const tx=database.transaction('state',mode), records=tx.objectStore('state');
+  const req=mode==='readonly'?records.get('source'):value?records.put(value,'source'):records.delete('source');
+  tx.oncomplete=()=>resolve(req.result);
+  tx.onabort=tx.onerror=()=>reject(tx.error||req.error);
+ });
+}
+function clearPlayer(){
+ audio.pause();audio.removeAttribute('src');audio.load();audio.hidden=true;play.disabled=true;
+ if(url)URL.revokeObjectURL(url);url='';
+}
+function showFile(file){
+ clearPlayer();
+ url=URL.createObjectURL(file);audio.src=url;audio.hidden=false;play.disabled=false;
+}
+function showTracks(list){
+ files=list;track.replaceChildren(...list.map((f,i)=>new Option(f.name,String(i))));
+ $('trackLabel').hidden=list.length<2;
+ if(list.length)showFile(list[0]);else clearPlayer();
+}
+async function findTracks(handle){
+ const found=[];
+ let count=0;
+ for await(const item of handle.values()){
+  if(++count>500||found.length>=60)break;
+  if(item.kind!=='file')continue;
+  try{const f=await item.getFile();if(isAudio(f))found.push(f)}catch{}
+ }
+ return found.sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true}));
+}
+function working(on){
+ busy=on;folderButton.disabled=on||!folderSupported;fileButton.disabled=on;allow.disabled=on;forget.disabled=on;
+}
+async function chooseFolder(handle,remember){
+ const list=await findTracks(handle);
+ folder=handle;allow.hidden=true;showTracks(list);
+ let saved=true;
+ if(remember){try{await store('readwrite',{folder:handle})}catch{saved=false}}
+ if(!list.length){say('No supported audio files found in this folder. Try an MP3 directly inside it, or choose a file.');return}
+ say((remember?(saved?'Folder saved on this device. ':'Folder opened, but this browser could not save access. '):'Folder access restored. ')+list.length+' track(s) ready.');
+}
+folderButton.onclick=async()=>{
+ if(busy)return;working(true);++generation;
+ try{
+  const handle=await window.showDirectoryPicker({id:'encore-music',startIn:'music',mode:'read'});
+  await chooseFolder(handle,true);
+ }catch(e){if(e.name!=='AbortError')say('Folder access failed ('+e.name+'). Try Choose audio file.')}
+ finally{working(false)}
+};
+fileButton.onclick=()=>{if(!busy)input.click()};
+input.onchange=async()=>{
+ const f=input.files[0];input.value='';
+ if(!f)return;
+ if(!isAudio(f)){say('Choose a supported audio file, such as a non-empty MP3.');return}
+ working(true);++generation;
+ try{
+  folder=null;allow.hidden=true;showTracks([f]);
+  if(f.size>64*1024*1024){
+   try{await store('readwrite',null)}catch{}
+   say('Ready to play. Files over 64 MB are not remembered in this test.');return;
+  }
+  await store('readwrite',{file:f});
+  say('Audio ready. A local copy is saved for the next visit.');
+ }catch{say('Audio ready for this visit. The browser could not save it.')}
+ finally{working(false)}
+};
+allow.onclick=async()=>{
+ if(!folder||busy)return;working(true);++generation;
+ try{
+  if(await folder.requestPermission({mode:'read'})==='granted')await chooseFolder(folder,true);
+  else say('Folder access was not granted. You can still choose an audio file.');
+ }catch{say('Folder access could not be restored. Try choosing the folder or file again.')}
+ finally{working(false)}
+};
+track.onchange=()=>{if(files[+track.value])showFile(files[+track.value])};
+play.onclick=async()=>{
+ try{await audio.play();say('Playing '+files[+track.value].name+' on this device.')}
+ catch{say('Playback could not start. Try a DRM-free MP3 or WAV.')}
+};
+audio.addEventListener('error',()=>{if(url)say('This file did not decode. Try a DRM-free MP3 or WAV.')});
+forget.onclick=async()=>{
+ ++generation;working(true);folder=null;allow.hidden=true;showTracks([]);
+ try{await store('readwrite',null);say('Saved choice removed. No files were deleted from your device.')}
+ catch{say('Playback cleared, but saved browser data could not be removed here.')}
+ finally{working(false)}
+};
+window.addEventListener('pagehide',()=>audio.pause());
+(async()=>{
+ const rev=generation;
+ say(folderSupported?'Folder picker detected. Try choosing your Encore folder.':'No folder picker detected here. Choose an audio file instead.');
+ try{
+  const saved=await store('readonly');
+  if(rev!==generation||!saved)return;
+  if(saved.file&&isAudio(saved.file)){showTracks([saved.file]);say('Saved audio restored. Tap Play local audio.');return}
+  if(!saved.folder)return;
+  const handle=saved.folder;
+  if(await handle.queryPermission({mode:'read'})==='granted'){
+   const list=await findTracks(handle);
+   if(rev!==generation)return;
+   folder=handle;showTracks(list);say(list.length?'Folder access survived reopening. Audio is ready.':'Folder access survived reopening, but there are no supported audio files at its top level.');
+  }else if(rev===generation){folder=handle;allow.hidden=false;say('Folder remembered, but this browser asks for access again.')}
+ }catch{if(rev===generation)say('Saved access could not be read. Choose a folder or audio file again.')}
+})();
+working(false);
+</script></body></html>
