@@ -6,7 +6,7 @@ import { Script, createContext } from 'node:vm'
 const page = {}
 page.window = page
 const context = createContext(page)
-for (const file of ['camera', 'rig', 'jump', 'sunset-deck', 'sunset-field', 'sunset', 'scene']) {
+for (const file of ['camera', 'rig', 'jump', 'sunset-deck', 'sunset-field', 'sunset-truck', 'sunset-palms', 'sunset-yard', 'sunset', 'scene']) {
   const filename = file + '.js'
   new Script(readFileSync(new URL('../src/' + filename, import.meta.url), 'utf8'), {filename}).runInContext(context)
 }
@@ -37,7 +37,25 @@ camera.setVenue('bloom')
 assert(!camera.onStage(0, 0))
 assert(camera.onStage(10, 0))
 
-let unit, uploads = 0, builds = 0
+// Check the actual outdoor crowd geometry, including the textured infill
+// visible from above. The crew access road runs behind the z = -4.3 rail.
+const createSunset = page.createSunset
+let rows = 0, beds = 0
+page.createSunset = kit => createSunset({...kit, quad(...args) {
+  if (args[5] === 6) {
+    const [x, z] = args[7]
+    assert(z > -4.3 && Math.abs(x) < 60, 'keep moving crowd groups inside the festival field')
+    rows++
+  } else if (args[5] === 8) {
+    for (const [x, , z] of args.slice(0, 4)) {
+      assert(z >= -4.3 && Math.abs(x) <= Math.min(57, 34 + (z + 4.3) * .72),
+        'no crowd texture past the wings or backstage')
+    }
+    beds++
+  }
+  kit.quad(...args)
+}})
+let unit, uploads = 0, builds = 0, yardSampler
 const units = [], draws = [], progress = []
 const gl = new Proxy({
   TEXTURE0: 0,
@@ -46,19 +64,32 @@ const gl = new Proxy({
   getUniformLocation: (_, name) => name,
   createProgram: () => ({}), createVertexArray: () => ({}),
   activeTexture(n) { unit = n },
-  texImage2D() { units.push(unit); uploads++ },
+  texImage2D(...args) {
+    units.push(unit)
+    uploads++
+    if (unit === 11) {
+      const [, , , width, height, , , , pixels] = args
+      assert.equal(pixels.length, width * height * 4)
+      const sample = (x, z, channel) => pixels[((32 - z) * 4 * width + (128 + x) * 4) * 4 + channel]
+      assert(sample(0, -25, 0) > 200, 'the stage casts a long shadow into the yard')
+      assert(sample(-22, -23, 1) > 200, 'parked trailer casts a contact shadow')
+      assert(sample(-32, -15, 2) > 200, 'floodlight illuminates the loading bay')
+    }
+  },
   bufferData(target, data) {
     assert(data.every(Number.isFinite), 'finite vertex attributes')
     builds++
   },
   uniform1f(name, value) { if (name === 'dusk') progress.push(value) },
+  uniform1i(name, value) { if (name === 'yard') yardSampler = value },
   drawArrays(mode, start, count) {
     assert(Number.isInteger(count) && count > 0)
     draws.push(count)
   }
 }, {get: (obj, key) => obj[key] ?? (() => {})})
 const scene = page.createEncore(gl, Array(8).fill({}))
-assert.deepEqual(units, [0, 1, 2, 3, 7, 8, 9, 10], 'leave the three live texture units alone')
+assert(rows > 1000 && beds > 0, 'keep the field populated')
+assert.deepEqual(units, [0, 1, 2, 3, 7, 8, 9, 10, 11], 'leave the three live texture units alone')
 const before = builds
 function draw(venue, value, view = 1) {
   camera.setVenue(venue)
@@ -70,12 +101,14 @@ function draw(venue, value, view = 1) {
   return draws.slice()
 }
 const original = draw('bloom', 0)
+assert.equal(yardSampler, undefined)
 const openAir = draw('sunset', 0)
+assert.equal(yardSampler, 11)
 assert.notDeepEqual(openAir, original)
 assert.deepEqual(draw('sunset', 1), openAir)
 assert.equal(progress.at(-1), 1)
 assert(draw('sunset', 1, 3).length < openAir.length, 'skip the roof rig and vertical crowd in plan view')
 assert.deepEqual(draw('bloom', 0), original)
-assert.equal(uploads, 8)
+assert.equal(uploads, 9)
 assert.equal(builds, before, 'switching never rebuilds meshes')
-console.log('Passed stage boundaries, scene switching, texture isolation and overhead rendering')
+console.log('Passed stage boundaries, Sunset audience and yard lighting, scene switching, texture isolation and overhead rendering')

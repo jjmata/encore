@@ -122,6 +122,10 @@ window.createSunset=function(kit){
      float spec=pow(max(dot(N,normalize(sun+v)),0.),48.);
      c=col*(vec3(.33,.31,.36)+vec3(.77,.51,.29)*sat(dot(N,sun))*(1.-dusk)+.15*blue*sat(N.y));
      c+=col*amber*(.39*rim+.72*spec);
+     if(w.z< -19.6||(abs(w.x)>19.&&w.z< -6.)){
+       // A warm key on the yard gives way to blue skylight after sunset.
+       c*=mix(vec3(1.05,.94,.86),vec3(.62,.69,.98),dusk);
+     }
    }
    vec3 dust=vec3(.64,.398,.268)+glow*vec3(.72,.28,.03);
    dust=mix(dust,vec3(.135,.072,.19)+.09*pink,dusk);
@@ -140,8 +144,47 @@ window.createSunset=function(kit){
    gl_Position=p.xyww;
  }`,shared+`
  in vec3 direction;
- uniform sampler2D horizon,twilight;
+ uniform sampler2D horizon,twilight,yard;
  out vec4 result;
+ // Project the desert on the same floor as the 3D props, including beyond
+ // the XR far plane. The static map supplies shadows and pools of light.
+ vec3 desert(vec2 p,float distanceToGround){
+   vec2 uv=p/vec2(256.,-128.)+vec2(.5,.25);
+   vec3 lighting=texture(yard,uv).rgb;
+   lighting*=1.-smoothstep(.46,.5,max(abs(uv.x-.5),abs(uv.y-.5)));
+   float grain=texture(yard,uv*1.87).a-.5;
+   float sand=texture(yard,uv*.109).a-.5;
+   float flats=texture(yard,uv*.024).a-.5;
+   float brush=texture(yard,uv*.43).a-.5;
+   float wash=texture(yard,uv*vec2(.004,.009)).a-.5;
+   float rough=smoothstep(45.,87.,length(p)+sand*5.);
+   float creosote=smoothstep(.06,.33,brush+flats*.42+sand*.76+wash*.4);
+   vec3 soil=mix(vec3(.49,.312,.205),vec3(.118,.104,.155),dusk);
+   soil*=1.+.24*grain+.14*flats+.13*sand+rough*(.26*wash+.3*sand+.27*flats);
+   soil*=1.-rough*creosote*vec3(.56,.48,.46);
+   // Cross road and two spurs to the loading bays. The east road curves
+   // out of the compound. Worn shoulders and wheel tracks follow the bend.
+   float crossRoad=abs(p.y+39.+.105*max(abs(p.x)-58.,0.));
+   float bypass=max(abs(abs(p.x)-75.-18.*smoothstep(12.,100.,p.y)),-p.y-41.);
+   float east=abs(p.x-38.-23.*smoothstep(53.,145.,-p.y));
+   float west=max(abs(p.x+38.),-p.y-39.);
+   float access=min(bypass,max(min(east,west),p.y+14.));
+   float road=min(crossRoad,access);
+   float shoulder=1.-smoothstep(3.45,5.25,road+grain*.47+brush*.47);
+   float feather=clamp(.55*fwidth(road),.15,2.);
+   float pavement=1.-smoothstep(3.1-feather,3.1+feather,road+grain*.16);
+   float wear=.08*(1.-smoothstep(.06,.39,abs(abs(road-1.51)-.88)));
+   float stripe=(1.-smoothstep(.018,.105,abs(road-2.82)))*
+                 smoothstep(3.1,4.3,max(crossRoad,access));
+   vec3 asphalt=mix(vec3(.203,.155,.146),vec3(.053,.056,.092),dusk);
+   soil=mix(soil*(1.+.16*shoulder),asphalt*(1.+.25*grain+.08*sand+wear+stripe*.88),pavement);
+   soil*=1.-.51*lighting.r*(1.-dusk);
+   soil*=1.-.53*lighting.g;
+   soil+=vec3(.48,.285,.119)*lighting.b*(.21+dusk*.92);
+   vec3 haze=mix(vec3(.429,.273,.207),vec3(.102,.09,.164),dusk);
+   float dust=.28*smoothstep(45.,190.,distanceToGround)+.7*smoothstep(145.,840.,distanceToGround);
+   return mix(soil,haze,dust);
+ }
  void main(){
    vec3 d=normalize(direction);
    float theta=atan(-d.x,d.z);
@@ -171,6 +214,26 @@ window.createSunset=function(kit){
    c=mix(c,c*vec3(.72,.87,1.05),reverse);
    c=mix(c,mix(vec3(.26,.42,.55),vec3(.006,.032,.119),dusk),smoothstep(-.08,.84,-y));
    c=mix(c,vec3(.12,.082,.096),smoothstep(.905,.995,y));
+   // Both panoramas have a photographed audience below the palm line.
+   // Confine it to the field in front of the stage. Use the actual eye
+   // position so the back lot holds still as the balcony orbits.
+   if(y>.782){
+     float dist=min(900.,(eye.y+2.26)/max(.0001,-d.y));
+     vec2 p=eye.xz+d.xz*dist;
+     if(d.z<.53||p.y<44.){
+       float field=smoothstep(.16,.53,d.z)*smoothstep(18.,44.,p.y);
+       vec3 earth=desert(p,dist);
+       // A low, ragged line of distant scrub ties the palms into the plain.
+       // Use a direction here so the skyline is stable for both eyes.
+       if(y<.91){
+         float grove=textureLod(yard,d.xz*vec2(.064,.128)+d.y*vec2(.06,.46),0.).a;
+         float leaves=textureLod(yard,d.xz*vec2(.72,1.44)+d.y*vec2(.54,2.8),0.).a;
+         float edge=.812+.025*grove+.017*leaves;
+         earth*=1.-(.29-.13*leaves)*(1.-smoothstep(edge-.012,edge+.031,y));
+       }
+       c=mix(c,earth,smoothstep(.782,.802,y)*(1.-field));
+     }
+   }
    result=vec4(c,1.);
  }`);
  // Cube directions only. The shader projects this behind the last depth.
@@ -183,16 +246,21 @@ window.createSunset=function(kit){
  const rig=flush();
  buildSunsetDeck(kit);
  buildSunsetField(kit);
+ const glints=[];
+ const yard=buildSunsetYard(kit,glints);
  for(let i=-6;i<=6;i++)lantern([i*1.93,.691,-16.56],false);
- quad([-78,-2.26,-45],[-78,-2.26,84],[78,-2.26,84],[78,-2.26,-45],rgb(0x231d24));
+ // Keep the dark floor under the audience only, inside the perimeter.
+ quad([-34,-2.26,-4.3],[-57,-2.26,28],[57,-2.26,28],[34,-2.26,-4.3],rgb(0x231d24));
+ quad([-57,-2.26,28],[-57,-2.26,73],[57,-2.26,73],[57,-2.26,28],rgb(0x231d24));
  // Audience beds follow the rails, leaving the pit and the centre aisle clear.
  for(const s of [-1,1]){
-   const bed=(left,right,z0,z1)=>{
-     const l=s*left,r=s*right,h=-.96;
-     quad([l,h,z0],[r,h,z0],[r,h,z1],[l,h,z1],[1,1,1],8);
+   const edge=z=>s*min(57,34+(z+4.3)*.712);
+   const bed=(left,z0,z1)=>{
+     const l=s*left,h=-.96;
+     quad([l,h,z0],[edge(z0),h,z0],[edge(z1),h,z1],[l,h,z1],[1,1,1],8);
    };
-   bed(3.56,65,-4.23,5.5);bed(5.96,65,5.5,14.66);
-   bed(.91,65,14.66,43.5);bed(4.1,65,43.5,48.6);bed(0,65,48.6,73);
+   bed(3.56,-4.23,5.5);bed(5.96,5.5,14.66);
+   bed(.91,14.66,28);bed(.91,28,43.5);bed(4.1,43.5,48.6);bed(0,48.6,73);
  }
  // Low crowd-control fence follows all four turns of the thrust.
  function rail(x,z,x1,z1){
@@ -213,7 +281,6 @@ window.createSunset=function(kit){
  // A separate seed keeps Bloom's arrangements fixed as this stage evolves.
  let seed=64821;
  function random(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}
- const glints=[];
  function section(x,z,angle,width,near=false){
    const dx=cos(angle)*width/2,dz=sin(angle)*width/2;
    const fresh=random()<(near ? .52 : .37);
@@ -255,5 +322,5 @@ window.createSunset=function(kit){
    }
  }
  const audience=flush();
- return {surface,sky,horizon,rig,structures,audience,glitter:mesh(glints,[3,1,3,1,1]),outdoorRigs};
+ return {surface,sky,horizon,rig,structures,audience,glitter:mesh(glints,[3,1,3,1,1]),outdoorRigs,yard};
 };

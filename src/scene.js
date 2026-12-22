@@ -32,7 +32,7 @@ function program(vs,fs){
   if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));gl.attachShader(p,s);
  }
  gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p));
- const u={};for(const k of ['dusk','festival','field','horizon','twilight','jumps[0]','rhythm','micLight','vp','eye','clock','pink','blue','gold','beams[0]','lamp[0]','screen','foliage','pit','meadow','mode'])u[k]=gl.getUniformLocation(p,k);
+ const u={};for(const k of ['dusk','festival','field','horizon','twilight','yard','jumps[0]','rhythm','micLight','vp','eye','clock','pink','blue','gold','beams[0]','lamp[0]','screen','foliage','pit','meadow','mode'])u[k]=gl.getUniformLocation(p,k);
  return {p,u};
 }
 function mesh(data,format,dynamic=false){
@@ -540,6 +540,14 @@ const glitter=mesh(flares,[3,1,3,1,1]);
 // Prepare both static sets before XR starts. No shader compilation, image upload
 // or mesh rebuild inside a stick event, and only the selected venue is drawn.
 const festival=window.createSunset({shared,crowdMotion,program,mesh,flush,box,tube,quad,light,rgb,lantern,rigs});
+gl.activeTexture(gl.TEXTURE0+11);
+gl.bindTexture(texture,gl.createTexture());
+gl.texImage2D(texture,0,gl.RGBA,1024,512,0,gl.RGBA,gl.UNSIGNED_BYTE,festival.yard);
+gl.generateMipmap(texture);
+gl.texParameteri(texture,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
+gl.texParameteri(texture,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+festival.yard=null;
+gl.activeTexture(gl.TEXTURE0+3);
 let outdoor=false,dusk=0;
 function setVenue(name,progress=0){
  outdoor=name==='sunset';setDusk(progress);lastT=undefined;
@@ -661,7 +669,7 @@ function render(vp,eye,time=0,preset=0,viewportH=gl.drawingBufferHeight,clear=tr
    draw(festival.structures);
    if(eye[1]<=19)draw(festival.rig);
    draw(stands[EncoreCam.mic.level]);if(eye[1]<=19)draw(festival.audience);
-   u=use(festival.sky);gl.uniform1i(u.horizon,7);gl.uniform1i(u.twilight,9);
+   u=use(festival.sky);gl.uniform1i(u.horizon,7);gl.uniform1i(u.twilight,9);gl.uniform1i(u.yard,11);
    gl.depthFunc(gl.LEQUAL);draw(festival.horizon);gl.depthFunc(gl.LESS);
  }else{
    draw(hard);draw(stands[EncoreCam.mic.level]);draw(fixtures);if(eye[1]>19)draw(floorCrowd);else draw(house);draw(garden);

@@ -4283,6 +4283,307 @@ window.buildSunsetField=function({box,quad,rgb,light,tube}){
 };
 
 </script><script>
+// Touring tractor and 14 m box trailer. Local +Z points toward the grille.
+'use strict';
+window.buildTourTruck=function({box,tube,quad,rgb,shadow},x,z,yaw,variant=0){
+ const c=Math.cos(yaw),s=Math.sin(yaw),sides=[-1,1];
+ const p=(u,h,v)=>[x+c*u+s*v,h-2.26,z-s*u+c*v];
+ const block=(u,h,v,w,t,d,color)=>box(p(u,h,v),[w,t,d],color,yaw);
+ function facing(u,h,v,w,t,color){
+  const a=Math.sign(v),at=(i,j)=>p(u+i*w/2,h+j*t/2,v);
+  quad(at(-1,-1),at(1,-1),at(1,1),at(-1,1),rgb(color),0,undefined,[a*s,0,a*c]);
+ }
+ const paint=[0xced1d0,0x393e50,0x933528,0xb1b5b8,0x2b434f][variant%5];
+ const steel=0x6d7276,trim=0xaeadab,black=0x111116,glass=0x192733;
+ shadow(x,z,2.6,19,yaw,4.08);
+
+ // Continuous chassis rails and the kingpin gap behind the sleeper.
+ block(0,.93,-2.5,1.48,.46,13.86,black);
+ block(0,.75,5.47,1.6,.49,7.9,black);
+ block(0,2.63,-2.46,2.54,2.9,14,0xd9d6cf);
+ block(0,1.16,-2.46,2.59,.19,14.05,steel);
+ block(0,.45,-9.39,2.34,.14,.18,trim);
+ for(const side of sides){
+  const normal=[side*c,0,-side*s];
+  function panel(u,h0,h1,v0,v1,color,kind=0){
+   const at=(h,v)=>p(side*u,h,v);
+   quad(at(h0,v0),at(h1,v0),at(h1,v1),at(h0,v1),rgb(color),kind,undefined,normal);
+  }
+  // Alloy cap, vertical ribs and broken reflective tape along the sill.
+  block(side*1.246,4.09,-2.46,.107,.11,14.03,trim);
+  for(let i=0;i<12;i++){
+   const v=-9.42+i*1.26;
+   panel(1.303,1.27,4.04,v,v+.062,0xb7b4ac);
+   panel(1.32,1.12,1.21,v,v+.53,i%2?0xe2d7c7:0xb64430);
+  }
+  for(const v of [-9.34,-3.15,4.31])panel(1.32,3.86,3.97,v,v+.16,0xe38c34,1);
+  facing(side*.63,2.62,-9.50,1.21,2.69,0xb3b2ad);
+  facing(side*.32,2.59,-9.54,.064,2.72,steel);
+  facing(side*1.02,1.14,-9.53,.32,.13,0xb11d17);
+  block(side*.89,.79,-9.39,.1,.65,.13,steel);
+  // Tractor steps, fenders and wing mirrors.
+  block(side*1.03,.835,5.87,.46,.61,2.69,steel);
+  block(side*1.04,1.245,8.35,.49,.39,1.95,paint);
+  block(side*1.17,2.32,7.19,.24,.45,.18,black);
+  facing(side*1.02,1.31,9.37,.4,.17,0xddd5bd);
+ }
+
+ // Sections run from nose to rear, with the windshield and roof fairing
+ // sloping back toward the top of the trailer.
+ function body(r,profile){
+  for(let i=1;i<profile.length;i++){
+   const [h,v]=profile[i-1],[top,end,color]=profile[i];
+   quad(p(-r,h,v),p(r,h,v),p(r,top,end),p(-r,top,end),rgb(color));
+   if(end===v)continue;
+   for(const a of sides){
+    quad(p(a*r,1.07,v),p(a*r,h,v),p(a*r,top,end),p(a*r,1.07,end),
+         rgb(paint),0,undefined,[a*c,0,-a*s]);
+   }
+  }
+ }
+ body(.84,[[1.06,9.34],[1.72,9.34,paint],[2.05,7.48,paint]]);
+ body(1.12,[[1.04,7.48],[2.05,7.48,paint],[2.93,7.12,glass],[3.11,7.04,paint],
+            [3.94,5.73,paint],[3.94,4.96,paint],[1.04,4.96,black]]);
+ facing(0,1.21,9.39,1.32,.96,black);
+ for(const h of [.91,1.18,1.45])facing(0,h,9.44,1.27,.055,trim);
+ block(0,.605,9.38,2.49,.36,.22,steel);
+ for(const a of sides){
+  const win=(h,v)=>p(a*1.157,h,v);
+  const normal=[a*c,0,-a*s];
+  quad(win(2.08,6.09),win(2.92,6.09),win(2.92,7.06),win(2.08,7.38),rgb(glass),0,undefined,normal);
+  // Two trailer axles, two drive axles and a single steering axle.
+  for(const v of [-8.02,-6.82,2.37,3.59,8.27]){
+   tube(p(a*.85,.515,v),p(a*1.242,.515,v),.515,black,8);
+   const hub=(h,d)=>p(a*1.27,.515+h,v+d);
+   for(const k of sides)quad(hub(0,-.27),hub(.233*k,-.135),hub(.233*k,.135),hub(0,.27),
+                              rgb(trim),0,undefined,normal);
+  }
+ }
+};
+
+</script><script>
+// Desert fan palm in the static Sunset mesh, in metres from the service yard.
+'use strict';
+window.sunsetPalm=function({quad,rgb},x,z,height,seed){
+ const {sin,cos,imul}=Math;
+ seed=imul(seed,0x9e3779b1)^imul(Math.round(10*x),0x85ebca6b)^Math.round(10*z);
+ const rnd=()=>((seed=(imul(seed,1664525)+1013904223)>>>0)/4294967296);
+ const angle=rnd()*Math.PI*2,lean=height*(.02+.083*rnd()),scale=.83+.28*rnd();
+ const cx=cos(angle)*lean,cz=sin(angle)*lean,top=height-2.26;
+ // A broad root flare narrows into a leaning stem with a rough collar of old leaf bases.
+ function ring(t,r){
+  const bend=t*(1.6-.6*t);
+  return Array.from({length:5},(_,i)=>{
+   const a=angle+i*2*Math.PI/5;
+   return [x+cx*bend+r*scale*cos(a),top-(1-t)*height,z+cz*bend+r*scale*sin(a)];
+  });
+ }
+ let base=ring(0,.41);
+ for(const [t,r,bark] of [[.08,.25,0x533d30],[.48,.195,0x715345],[.85,.16,0x65493a],
+                           [.95,.34,0x482f21],[1,.23,0x34271c]]){
+  const next=ring(t,r);
+  for(let i=0;i<5;i++){
+   const j=(i+1)%5;
+   quad(base[i],next[i],next[j],base[j],rgb(bark));
+  }
+  base=next;
+ }
+ // Older brown fans hang down against the stem. Spiral up to the new upright
+ // leaves, splitting each arch into three uneven fingers with sky between.
+ for(let i=0;i<22;i++){
+  const age=i/21,a=angle+i*2.39996+.3*rnd(),u=cos(a),v=sin(a);
+  const tilt=-.98+2.19*age+.28*(rnd()-.5),bend=.16+.22*rnd();
+  const reach=scale*(1.85+.75*rnd()+.35*sin(age*Math.PI));
+  const width=scale*(.43+.29*rnd()),roll=.82*(rnd()-.5);
+  const leaf=rgb(i<4?0x634324:i<9?0x39351c:rnd()<.5?0x393e20:0x293518);
+  function point(t,s){
+   const b=tilt+bend*(1-2*t),radius=.1+t*reach*cos(b),side=width*s;
+   return [x+cx+u*radius-v*side,top+.78*age-.54+t*reach*sin(b)+roll*side,z+cz+v*radius+u*side];
+  }
+  quad(point(0,-.08),point(0,.08),point(.53,.62),point(.53,-.62),leaf);
+  for(const j of [-1,0,1]){
+   const tip=.94+.11*rnd()-.09*Math.abs(j),shade=.71+.49*rnd();
+   quad(point(.53,(j-.5)*.41),point(.53,(j+.5)*.41),
+        point(tip-.12,j*.74+.21),point(tip,j*.74-.13),leaf.map(c=>c*shade));
+  }
+ }
+};
+
+</script><script>
+// The production yard starts behind the wing screens. No audience, deck or
+// walkable floor is added here. All props share the stage's static mesh.
+'use strict';
+window.buildSunsetYard=function(kit,glints){
+ const {box,tube,quad,rgb}=kit;
+ const {sin,cos,abs,min,max,PI}=Math;
+ const ground=-2.26,steel=0x68676b,black=0x18171c,canvas=0xece4da;
+ const sides=[-1,1];
+ const at=(x,h,z)=>[x,ground+h,z];
+ let seed=327321;
+ const rand=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
+
+ // Pack sunlight occlusion, contact shadows, work lights and grain in one
+ // static map of the 256 x 128 m lot, extending down the sides of the
+ // field. See desert() in sunset.js. No extra shadow pass in either eye.
+ const width=1024,height=512,scale=width/256;
+ const mapX=x=>(128+x)*scale,mapZ=z=>(32-z)*scale;
+ const map=new Uint8Array(width*height*4);
+ let noise=17773;
+ for(let i=3;i<map.length;i+=4){
+  noise=(Math.imul(noise,1664525)+1013904223)>>>0;
+  map[i]=noise>>>24;
+ }
+ function shadow(x,z,w,l,yaw,h){
+  // Sweep the footprint away from the setting sun. The two local axes
+  // and the normal to the sweep bound its six-sided projection.
+  const c=cos(yaw),s=sin(yaw),u=-.99*h,v=-2.55*h;
+  const a=(c*u-s*v)/2,b=(s*u+c*v)/2;
+  const diag=(abs(c*.932+s*.362)*w+abs(s*.932-c*.362)*l)/2;
+  const dx=(abs(c)*w+abs(s)*l)/2+1,dz=(abs(c)*l+abs(s)*w)/2+1;
+  const x0=max(0,Math.floor(mapX(x-dx+u))),x1=min(width,mapX(x+dx));
+  const z0=max(0,Math.floor(mapZ(z+dz))),z1=min(height,mapZ(z-dz+v));
+  for(let j=z0;j<z1;j++)for(let i=x0;i<x1;i++){
+   const px=(i+.5)/scale-128-x,pz=32-(j+.5)/scale-z,k=(j*width+i)*4;
+   const r=c*px-s*pz,t=s*px+c*pz;
+   const edge=max(abs(r-a)-abs(a)-w/2,abs(t-b)-abs(b)-l/2,abs(.932*px-.362*pz)-diag);
+   const contact=max(abs(r)-w/2,abs(t)-l/2);
+   map[k]=max(map[k],min(255,146-255*edge));
+   map[k+1]=max(map[k+1],min(255,178-200*contact));
+  }
+ }
+ // Diffuse canopy shadows lose definition as they stretch across the sand.
+ function crown(x,z,h){
+  const u=mapX(x-h*.99),v=mapZ(z-h*2.55);
+  for(let j=max(0,Math.floor(v-25));j<min(height,v+25);j++)for(let i=max(0,Math.floor(u-13));i<min(width,u+13);i++){
+   const k=(j*width+i)*4;
+   const t=1-((i-u+.38*(j-v))/10)**2-((j-v)/23)**2;
+   if(t>0)map[k]=max(map[k],t*(55+map[k+3]*.61));
+  }
+ }
+ function flood(x,z,h){
+  box(at(x,.46,z),[1.12,.92,.87],black);
+  box(at(x,h/2,z),[.14,h,.14],steel);
+  box(at(x,h,z),[1.6,.12,.17],black);
+  shadow(x,z,1.1,.88,0,1);
+  for(const s of sides){
+   box(at(x+s*.46,h+.14,z),[.72,.47,.32],black);
+   box(at(x+s*.46,h+.14,z+.17),[.62,.34,.06],0xffe3ae,0,1);
+   glints.push(...at(x+s*.46,h+.14,z+.25),1.55,1,.84,.55,.88,0);
+  }
+  glints.push(...at(x,h,z+.36),6.2,1,.63,.28,.28,-1);
+  const u=mapX(x),v=mapZ(z+1.5),r=h*1.27*scale;
+  for(let j=max(0,Math.floor(v-r));j<min(height,v+r);j++)for(let i=max(0,Math.floor(u-r));i<min(width,u+r);i++){
+   const t=1-((i-u)**2+(j-v)**2)/(r*r),k=4*(j*width+i)+2;
+   if(t>0)map[k]=max(map[k],255*t*t);
+  }
+ }
+
+ // Artist and crew tents. The beveled ridge and dark valance make the
+ // stretched fabric catch the low sun differently on each side.
+ function tent(x,z,r,h,closed){
+  const top=at(x,h+2.13,z),post=(i,y)=>at(x+r*(i===0||i===3?-1:1),y,z+r*(i<2?-1:1));
+  for(let i=0;i<4;i++){
+   const j=(i+1)%4;
+   const peak=k=>at(x+(post(k,h)[0]-x)*.14,h+1.49,z+(post(k,h)[2]-z)*.14);
+   quad(post(i,h),peak(i),peak(j),post(j,h),rgb(canvas));
+   quad(peak(i),top,top,peak(j),rgb(0xe6dccc),0,undefined,[0,1,0]);
+   quad(post(i,h),post(j,h),post(j,h-.23),post(i,h-.23),rgb(0xbdb1a9));
+   if(closed||i===0)quad(post(i,h-.23),post(j,h-.23),post(j,0),post(i,0),rgb(0xc8b9ac));
+   box(post(i,h/2),[.09,h,.09],steel);
+  }
+  if(!closed)box(at(x,.51,z),[r*1.58,1.02,r*.82],black);
+  shadow(x,z,r*2,r*2,0,h+.35);
+ }
+ // Road cases and trailer-mounted generators with louvres, bumpers and wheels.
+ function power(x,z,accent){
+  box(at(x,.55,z),[4.72,.41,1.95],black);
+  box(at(x,1.52,z),[4.45,1.61,1.9],accent);
+  box(at(x,2.37,z),[4.53,.13,2.02],steel);
+  for(const s of sides){
+   box(at(x+s*1.17,1.51,z+.961),[1.74,1.18,.04],black);
+   for(let i=0;i<4;i++)box(at(x+s*1.17,1.07+i*.26,z+1.0),[1.71,.053,.05],steel);
+   tube(at(x+s*1.42,.41,z+.76),at(x+s*1.42,.41,z+1.1),.41,black,7);
+  }
+  shadow(x,z,4.6,2,0,2.4);
+ }
+ function cases(x,z,count){
+  for(let i=0;i<count;i++){
+   const X=x+i*1.41,Z=z+rand()*.45,h=rand()<.4?1.56:.91;
+   box(at(X,h*.5,Z),[1.28,h,.93],black);
+   for(const y of [.13,h-.21,h])box(at(X,y,Z),[1.3,.04,.96],steel);
+   box(at(X,h-.37,Z+.48),[.32,.16,.04],0xd9cc9a);
+  }
+  shadow(x+(count-1)*.7,z+.25,count*1.4,1.2,0,1.26);
+ }
+ // The stage roof, side screens and perimeter scrim separate the public
+ // barricade from the loading bays. Keep both access lanes clear.
+ shadow(0,-11.5,38,15,0,16.5);
+ for(const s of sides){
+  shadow(s*26.5,-5.1,15,.42,0,13);
+  box(at(50*s,1.28,-5.1),[30,2.56,.15],0x242328);
+  box(at(50*s,2.59,-5.1),[30,.065,.18],steel);
+  for(let i=0;i<=10;i++)box(at((35+3*i)*s,1.31,-5.02),[.095,2.62,.13],steel);
+  shadow(s*50,-5.1,30,.2,0,2.56);
+ }
+ const truckKit={...kit,shadow};
+ const truck=(x,z,yaw,variant)=>buildTourTruck(truckKit,x,z,yaw,variant);
+ truck(-22,-23,PI+.035,1);
+ truck(-27.1,-22,PI,0);
+ truck(24,-22.8,PI-.065,2);
+ truck(22.6,-50.4,PI/2,0);
+ truck(-54.2,-31,PI/2+.045,3);
+ truck(54.6,-27.6,-PI/2-.17,4);
+ for(const x of [-14,-5.6,2.8])tent(x,-26.9,4.04,3.1,x===-14);
+ tent(47,-14.8,3.45,2.64,false);
+ tent(54.2,-14.8,3.45,2.64,true);
+ tent(-48,-16.2,4.8,3.24,false);
+ tent(-58.1,-16.2,4.8,3.24,true);
+ power(12,-22.9,0xd29341);power(12,-27.6,0xc0b8a3);
+ power(-48,-23.6,0xdfbf73);power(46.2,-21,0x959a96);
+ cases(20.7,-9.3,4);cases(-30,-9.1,5);
+ cases(28.7,-16.7,3);cases(-15,-20.8,3);cases(7,-19.8,4);
+ for(const [x,z,h] of [[-32,-16,7.2],[32,-22,7],[-44,-34,6.5],[44,-32,7.6],
+   [-17,-33,6.4],[16,-33,6.5],[-19,-53,7],[8,-52,6.5]])flood(x,z,h);
+
+ // The access road continues past each wing, with a small support camp
+ // on its far side. Leave an open strip beside the public barricade.
+ for(const s of sides){
+  const z=s<0?4:-8;
+  tent(86*s,z,4.2,2.95,true);
+  tent(86*s,z+8.7,4.2,2.95,false);
+  tent(95*s,z+3,4.15,2.95,true);
+  power(87*s,z-6.8,0xab9a78);
+  flood(81*s,z-6,8.8);
+  flood(66*s,-10,7.4);
+ }
+
+ // Palm groups and creosote beyond the hardstand. Vary their spacing and
+ // height enough to avoid a mirror image across the two wings.
+ for(const [x,z,h] of [[-64,-22,10],[-68,-26,13],[-57,-49,11],[-51,-52,13.8],[-31,-57,9],
+  [-9,-62,12.4],[-5,-63,9.3],[18,-59,11],[49,-53,13.2],[54,-57,10.5],[63,-18,12.8],[67,-23,9.5],
+  [-62,8,12.7],[-65,15,16.8],[-59,11,9.4],[-89,-14,16.4],[-84,-15,12.1],[-68,-2,14.2],
+  [67,2,13.6],[65,6,10.1],[62,19,15.6],[83,13,13.5],[87,16,17.6],[83,-20,12.1]]){
+  sunsetPalm(kit,x,z,h,Math.floor(rand()*4294967296));
+  shadow(x,z,.54,.53,0,h);
+  crown(x,z,h);
+ }
+ for(let i=0;i<235;i++){
+  const x=(rand()-.5)*180,z=23-106*rand();
+  if((abs(x)<64&&z>-56)||abs(z+39)<8||abs(x-39)<8)continue;
+  if(z>-26&&(abs(x)>69||abs(z+10)<2))continue;
+  const r=.44+rand()*1.43,h=r*(.38+rand()*.47);
+  for(let j=0;j<6;j++){
+   const pt=(a,k,v)=>at(x+k*r*sin(a),h*v,z+k*r*cos(a));
+   const a=j*PI/3,b=a+PI/3;
+   quad(pt(a,1,0),pt(a,.5,.66+rand()*.34),pt(b,.5,.68),pt(b,1,0),rgb(j%2?0x675733:0x454526));
+   quad(pt(a,.5,.67),pt(a,0,1),pt(b,0,1),pt(b,.5,.7),rgb(0x77683e),0,undefined,[0,1,0]);
+  }
+  shadow(x,z,r*1.57,r*1.57,0,h);
+ }
+ return map;
+};
+
+</script><script>
 // A distant cylindrical panorama supplies the horizon. Everything nearer,
 // including the front rows, thrust and delay towers, sits in shared stage space.
 'use strict';
@@ -4407,6 +4708,10 @@ window.createSunset=function(kit){
      float spec=pow(max(dot(N,normalize(sun+v)),0.),48.);
      c=col*(vec3(.33,.31,.36)+vec3(.77,.51,.29)*sat(dot(N,sun))*(1.-dusk)+.15*blue*sat(N.y));
      c+=col*amber*(.39*rim+.72*spec);
+     if(w.z< -19.6||(abs(w.x)>19.&&w.z< -6.)){
+       // A warm key on the yard gives way to blue skylight after sunset.
+       c*=mix(vec3(1.05,.94,.86),vec3(.62,.69,.98),dusk);
+     }
    }
    vec3 dust=vec3(.64,.398,.268)+glow*vec3(.72,.28,.03);
    dust=mix(dust,vec3(.135,.072,.19)+.09*pink,dusk);
@@ -4425,8 +4730,47 @@ window.createSunset=function(kit){
    gl_Position=p.xyww;
  }`,shared+`
  in vec3 direction;
- uniform sampler2D horizon,twilight;
+ uniform sampler2D horizon,twilight,yard;
  out vec4 result;
+ // Project the desert on the same floor as the 3D props, including beyond
+ // the XR far plane. The static map supplies shadows and pools of light.
+ vec3 desert(vec2 p,float distanceToGround){
+   vec2 uv=p/vec2(256.,-128.)+vec2(.5,.25);
+   vec3 lighting=texture(yard,uv).rgb;
+   lighting*=1.-smoothstep(.46,.5,max(abs(uv.x-.5),abs(uv.y-.5)));
+   float grain=texture(yard,uv*1.87).a-.5;
+   float sand=texture(yard,uv*.109).a-.5;
+   float flats=texture(yard,uv*.024).a-.5;
+   float brush=texture(yard,uv*.43).a-.5;
+   float wash=texture(yard,uv*vec2(.004,.009)).a-.5;
+   float rough=smoothstep(45.,87.,length(p)+sand*5.);
+   float creosote=smoothstep(.06,.33,brush+flats*.42+sand*.76+wash*.4);
+   vec3 soil=mix(vec3(.49,.312,.205),vec3(.118,.104,.155),dusk);
+   soil*=1.+.24*grain+.14*flats+.13*sand+rough*(.26*wash+.3*sand+.27*flats);
+   soil*=1.-rough*creosote*vec3(.56,.48,.46);
+   // Cross road and two spurs to the loading bays. The east road curves
+   // out of the compound. Worn shoulders and wheel tracks follow the bend.
+   float crossRoad=abs(p.y+39.+.105*max(abs(p.x)-58.,0.));
+   float bypass=max(abs(abs(p.x)-75.-18.*smoothstep(12.,100.,p.y)),-p.y-41.);
+   float east=abs(p.x-38.-23.*smoothstep(53.,145.,-p.y));
+   float west=max(abs(p.x+38.),-p.y-39.);
+   float access=min(bypass,max(min(east,west),p.y+14.));
+   float road=min(crossRoad,access);
+   float shoulder=1.-smoothstep(3.45,5.25,road+grain*.47+brush*.47);
+   float feather=clamp(.55*fwidth(road),.15,2.);
+   float pavement=1.-smoothstep(3.1-feather,3.1+feather,road+grain*.16);
+   float wear=.08*(1.-smoothstep(.06,.39,abs(abs(road-1.51)-.88)));
+   float stripe=(1.-smoothstep(.018,.105,abs(road-2.82)))*
+                 smoothstep(3.1,4.3,max(crossRoad,access));
+   vec3 asphalt=mix(vec3(.203,.155,.146),vec3(.053,.056,.092),dusk);
+   soil=mix(soil*(1.+.16*shoulder),asphalt*(1.+.25*grain+.08*sand+wear+stripe*.88),pavement);
+   soil*=1.-.51*lighting.r*(1.-dusk);
+   soil*=1.-.53*lighting.g;
+   soil+=vec3(.48,.285,.119)*lighting.b*(.21+dusk*.92);
+   vec3 haze=mix(vec3(.429,.273,.207),vec3(.102,.09,.164),dusk);
+   float dust=.28*smoothstep(45.,190.,distanceToGround)+.7*smoothstep(145.,840.,distanceToGround);
+   return mix(soil,haze,dust);
+ }
  void main(){
    vec3 d=normalize(direction);
    float theta=atan(-d.x,d.z);
@@ -4456,6 +4800,26 @@ window.createSunset=function(kit){
    c=mix(c,c*vec3(.72,.87,1.05),reverse);
    c=mix(c,mix(vec3(.26,.42,.55),vec3(.006,.032,.119),dusk),smoothstep(-.08,.84,-y));
    c=mix(c,vec3(.12,.082,.096),smoothstep(.905,.995,y));
+   // Both panoramas have a photographed audience below the palm line.
+   // Confine it to the field in front of the stage. Use the actual eye
+   // position so the back lot holds still as the balcony orbits.
+   if(y>.782){
+     float dist=min(900.,(eye.y+2.26)/max(.0001,-d.y));
+     vec2 p=eye.xz+d.xz*dist;
+     if(d.z<.53||p.y<44.){
+       float field=smoothstep(.16,.53,d.z)*smoothstep(18.,44.,p.y);
+       vec3 earth=desert(p,dist);
+       // A low, ragged line of distant scrub ties the palms into the plain.
+       // Use a direction here so the skyline is stable for both eyes.
+       if(y<.91){
+         float grove=textureLod(yard,d.xz*vec2(.064,.128)+d.y*vec2(.06,.46),0.).a;
+         float leaves=textureLod(yard,d.xz*vec2(.72,1.44)+d.y*vec2(.54,2.8),0.).a;
+         float edge=.812+.025*grove+.017*leaves;
+         earth*=1.-(.29-.13*leaves)*(1.-smoothstep(edge-.012,edge+.031,y));
+       }
+       c=mix(c,earth,smoothstep(.782,.802,y)*(1.-field));
+     }
+   }
    result=vec4(c,1.);
  }`);
  // Cube directions only. The shader projects this behind the last depth.
@@ -4468,16 +4832,21 @@ window.createSunset=function(kit){
  const rig=flush();
  buildSunsetDeck(kit);
  buildSunsetField(kit);
+ const glints=[];
+ const yard=buildSunsetYard(kit,glints);
  for(let i=-6;i<=6;i++)lantern([i*1.93,.691,-16.56],false);
- quad([-78,-2.26,-45],[-78,-2.26,84],[78,-2.26,84],[78,-2.26,-45],rgb(0x231d24));
+ // Keep the dark floor under the audience only, inside the perimeter.
+ quad([-34,-2.26,-4.3],[-57,-2.26,28],[57,-2.26,28],[34,-2.26,-4.3],rgb(0x231d24));
+ quad([-57,-2.26,28],[-57,-2.26,73],[57,-2.26,73],[57,-2.26,28],rgb(0x231d24));
  // Audience beds follow the rails, leaving the pit and the centre aisle clear.
  for(const s of [-1,1]){
-   const bed=(left,right,z0,z1)=>{
-     const l=s*left,r=s*right,h=-.96;
-     quad([l,h,z0],[r,h,z0],[r,h,z1],[l,h,z1],[1,1,1],8);
+   const edge=z=>s*min(57,34+(z+4.3)*.712);
+   const bed=(left,z0,z1)=>{
+     const l=s*left,h=-.96;
+     quad([l,h,z0],[edge(z0),h,z0],[edge(z1),h,z1],[l,h,z1],[1,1,1],8);
    };
-   bed(3.56,65,-4.23,5.5);bed(5.96,65,5.5,14.66);
-   bed(.91,65,14.66,43.5);bed(4.1,65,43.5,48.6);bed(0,65,48.6,73);
+   bed(3.56,-4.23,5.5);bed(5.96,5.5,14.66);
+   bed(.91,14.66,28);bed(.91,28,43.5);bed(4.1,43.5,48.6);bed(0,48.6,73);
  }
  // Low crowd-control fence follows all four turns of the thrust.
  function rail(x,z,x1,z1){
@@ -4498,7 +4867,6 @@ window.createSunset=function(kit){
  // A separate seed keeps Bloom's arrangements fixed as this stage evolves.
  let seed=64821;
  function random(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}
- const glints=[];
  function section(x,z,angle,width,near=false){
    const dx=cos(angle)*width/2,dz=sin(angle)*width/2;
    const fresh=random()<(near ? .52 : .37);
@@ -4540,7 +4908,7 @@ window.createSunset=function(kit){
    }
  }
  const audience=flush();
- return {surface,sky,horizon,rig,structures,audience,glitter:mesh(glints,[3,1,3,1,1]),outdoorRigs};
+ return {surface,sky,horizon,rig,structures,audience,glitter:mesh(glints,[3,1,3,1,1]),outdoorRigs,yard};
 };
 
 </script><script>
@@ -4578,7 +4946,7 @@ function program(vs,fs){
   if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));gl.attachShader(p,s);
  }
  gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p));
- const u={};for(const k of ['dusk','festival','field','horizon','twilight','jumps[0]','rhythm','micLight','vp','eye','clock','pink','blue','gold','beams[0]','lamp[0]','screen','foliage','pit','meadow','mode'])u[k]=gl.getUniformLocation(p,k);
+ const u={};for(const k of ['dusk','festival','field','horizon','twilight','yard','jumps[0]','rhythm','micLight','vp','eye','clock','pink','blue','gold','beams[0]','lamp[0]','screen','foliage','pit','meadow','mode'])u[k]=gl.getUniformLocation(p,k);
  return {p,u};
 }
 function mesh(data,format,dynamic=false){
@@ -5086,6 +5454,14 @@ const glitter=mesh(flares,[3,1,3,1,1]);
 // Prepare both static sets before XR starts. No shader compilation, image upload
 // or mesh rebuild inside a stick event, and only the selected venue is drawn.
 const festival=window.createSunset({shared,crowdMotion,program,mesh,flush,box,tube,quad,light,rgb,lantern,rigs});
+gl.activeTexture(gl.TEXTURE0+11);
+gl.bindTexture(texture,gl.createTexture());
+gl.texImage2D(texture,0,gl.RGBA,1024,512,0,gl.RGBA,gl.UNSIGNED_BYTE,festival.yard);
+gl.generateMipmap(texture);
+gl.texParameteri(texture,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
+gl.texParameteri(texture,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+festival.yard=null;
+gl.activeTexture(gl.TEXTURE0+3);
 let outdoor=false,dusk=0;
 function setVenue(name,progress=0){
  outdoor=name==='sunset';setDusk(progress);lastT=undefined;
@@ -5207,7 +5583,7 @@ function render(vp,eye,time=0,preset=0,viewportH=gl.drawingBufferHeight,clear=tr
    draw(festival.structures);
    if(eye[1]<=19)draw(festival.rig);
    draw(stands[EncoreCam.mic.level]);if(eye[1]<=19)draw(festival.audience);
-   u=use(festival.sky);gl.uniform1i(u.horizon,7);gl.uniform1i(u.twilight,9);
+   u=use(festival.sky);gl.uniform1i(u.horizon,7);gl.uniform1i(u.twilight,9);gl.uniform1i(u.yard,11);
    gl.depthFunc(gl.LEQUAL);draw(festival.horizon);gl.depthFunc(gl.LESS);
  }else{
    draw(hard);draw(stands[EncoreCam.mic.level]);draw(fixtures);if(eye[1]>19)draw(floorCrowd);else draw(house);draw(garden);
