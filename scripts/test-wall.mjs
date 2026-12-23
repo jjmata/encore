@@ -13,6 +13,7 @@ for (const name of ['camera','wall']) {
 }
 
 let active = 3, vao, geometry, aspect, blending, panelOpacity, errors = 0, probes = 0, draws = 0, uploads = 0
+let rotation = 0, orient;
 let venue = 'bloom'
 const copies = [], released = []
 function copy(type, source) {
@@ -35,6 +36,7 @@ const gl = new Proxy({
   uniform1i(name, unit) { assert.equal(name, 'cameraFeed'); assert.equal(unit, 6) },
   uniform1f(name, value) { assert.equal(name, 'panelOpacity'); panelOpacity = value },
   uniform2f(name, x, y) { assert.equal(name, 'fit'); aspect = [x, y] },
+  uniformMatrix2fv(name, transpose, value) { assert.equal(name,'orient');orient=Array.from(value) },
   texImage2D(...args) { copy('allocate',args.at(-1)) },
   texSubImage2D(...args) { copy('update',args.at(-1)) },
   getError() { probes++; const e = errors; errors = 0; return e },
@@ -56,7 +58,7 @@ const eye = [.045,1.63,-9.665]
 const toward = C.look(eye,[0,6.17,-17.33],82)
 const vp = cam => C.multiply(C.projection(cam.fov,1.2),C.view(cam.eye,cam.yaw,cam.pitch))
 const visible = vp(toward)
-const render = (source, matrix = visible) => wall.render(matrix, eye, source, () => { uploads++ }, undefined, venue)
+const render = (source, matrix = visible) => wall.render(matrix, eye, source, () => { uploads++ }, undefined, venue, rotation)
 const waiting = {videoWidth:0,videoHeight:0,readyState:0}
 assert(render(waiting))
 assert.equal(draws, 0)
@@ -97,6 +99,16 @@ stereo(waiting)
 const frame = {displayWidth:720, displayHeight:1280}
 stereo(frame,'allocate')
 assert(Math.abs(aspect[0] - (16/9)**2) < 1e-6 && aspect[1] === 1, 'portrait video fits at full height')
+rotation=90
+stereo(frame)
+assert.deepEqual(aspect,[1,1],'rotate the portrait source to wide format without re-upload')
+assert.deepEqual(orient,[0,-1,1,0])
+rotation=270
+stereo(frame)
+assert.deepEqual(orient,[0,1,-1,0])
+rotation=0
+stereo(frame)
+assert.deepEqual(orient,[1,0,0,1])
 venue = 'bloom'
 stereo(frame)
 stereo({...frame},'update')

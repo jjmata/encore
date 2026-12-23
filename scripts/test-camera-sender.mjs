@@ -10,7 +10,7 @@ assert.ok(html.includes('href="../">your stage</a>'))
 assert.match(html, /Desk → Videowall → Get Videowall code/)
 assert.match(html, /<video [^>]*muted playsinline/)
 assert.match(html, /id="front"[^>]* checked/)
-assert.match(html, /src="\.\.\/phone\/link.js\?v=5"/)
+assert.match(html, /src="\.\.\/phone\/link.js\?v=6"/)
 assert.match(read('sender.js'), /getDisplayMedia/)
 const settle = () => new Promise(resolve => setImmediate(resolve))
 function track(kind='video') {
@@ -238,3 +238,29 @@ console.log('Passed camera pairing, lens controls, video-only capture, wake lock
   ui.cancel.onclick()
 }
 console.log('Passed independent Videowall screen capture, no-audio, permission and cancellation checks')
+
+// Full-screen captures propagate orientation without locking pixel dimensions,
+// reopening the picker, or sending data to a previous pairing.
+{
+  const video = track(), changes = [], constraints = [];
+  video.getSettings = () => ({displaySurface:'monitor'});
+  video.applyConstraints = async options => constraints.push(JSON.parse(JSON.stringify(options)));
+  const {ui,page,pair,sent} = camera(undefined,undefined,async()=>new MediaStream([video]));
+  const orientation = Object.assign(new EventTarget(),{angle:0,type:'portrait-primary'});
+  page.screen = {orientation};
+  page.navigator.userAgent = 'iPad';
+  const link = pair();
+  link.orientation = (angle, landscape) => { changes.push([angle,landscape]); return true };
+  await ui.shareScreen.onclick();
+  assert.deepEqual(constraints,[{frameRate:{max:30}}]);
+  assert.deepEqual(changes,[[0,false]]);
+  orientation.angle=90;orientation.type='landscape-primary';
+  orientation.dispatchEvent(new Event('change'));
+  page.dispatchEvent(new Event('orientationchange'));
+  assert.deepEqual(changes,[[0,false],[90,true]]);
+  assert.equal(sent.length,1);
+  ui.cancel.onclick();
+  orientation.angle=0;orientation.type='portrait-primary';
+  orientation.dispatchEvent(new Event('change'));
+  assert.equal(changes.length,2);
+}

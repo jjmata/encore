@@ -1,7 +1,7 @@
 'use strict';
 // One short-lived rendezvous, then one private channel between the two browsers.
 // Only the paired channel negotiates video. No media calls through the public ID.
-window.EncorePhoneLink = function({role='phone', code, reverse=false, playlist, onCode, onMatch, onVideo, onEnd, onLive}) {
+window.EncorePhoneLink = function({role='phone', code, reverse=false, playlist, onCode, onMatch, onVideo, onEnd, onLive, onOrientation}) {
   if (role !== 'phone' && role !== 'camera') throw Error('Unknown input');
   // A phone sharing its display must never pair to the rear camera wall.
   const camera = role === 'camera';
@@ -13,7 +13,7 @@ window.EncorePhoneLink = function({role='phone', code, reverse=false, playlist, 
   const sending = reverse ? waiting : !waiting;
   const validPlaylist = id => typeof id === 'string' && /^PL[A-Za-z0-9_-]{10,78}$/.test(id);
   if (playlist !== undefined && (sending || camera || !validPlaylist(playlist))) throw Error('Invalid playlist');
-  let youtube = false, receivedPlaylist;
+  let youtube = false, receivedPlaylist, wallOrientation = false;
   const number = max => crypto.getRandomValues(new Uint32Array(1))[0] % max;
   if (!waiting && !(reverse ? /^[a-f0-9]{32}$/ : /^\d{6}$/).test(code)) throw Error('Invalid pairing code');
   const pin = code || (reverse
@@ -87,7 +87,13 @@ window.EncorePhoneLink = function({role='phone', code, reverse=false, playlist, 
       if (!sending || !/^\d{4}$/.test(data?.match)) return end(lost);
       matched = true;
       youtube = !camera && data.youtube === true;
+      wallOrientation = camera && data.wallOrientation === true;
       onMatch(data.match, youtube);
+      return;
+    }
+    if (camera && !sending && typeof onOrientation === 'function' && data?.wallOrientation) {
+      const {angle,landscape} = data.wallOrientation;
+      if ([0,90,180,270].includes(angle) && typeof landscape === 'boolean') onOrientation({angle,landscape});
       return;
     }
     if (data?.ice) {
@@ -126,7 +132,7 @@ window.EncorePhoneLink = function({role='phone', code, reverse=false, playlist, 
         matched = true;
         const match = String(1000 + number(9000));
         onMatch(match);
-        send(playlist ? {match, youtube:true} : {match});
+        send(playlist ? {match, youtube:true} : camera && typeof onOrientation === 'function' ? {match,wallOrientation:true} : {match});
       }
     });
   }
@@ -153,6 +159,14 @@ window.EncorePhoneLink = function({role='phone', code, reverse=false, playlist, 
   });
   return {
     close,
+    orientation(angle, landscape) {
+      if (!closed && sending && camera && wallOrientation && matched && capture && channel?.open &&
+          [0,90,180,270].includes(angle) && typeof landscape === 'boolean') {
+        send({wallOrientation:{angle,landscape}});
+        return true;
+      }
+      return false;
+    },
     async share(stream) {
       if (closed || !sending || !matched || pc) { release(stream); return }
       capture = stream;

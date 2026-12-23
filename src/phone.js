@@ -112,6 +112,10 @@
         el('Mount').hidden = el('GetCode').hidden = false;
       };
     }
+    if (camera) {
+      el('Rotate').onclick = () => monitor.rotateWall();
+      el('AutoRotate').onclick = () => monitor.rotateWall(true);
+    }
     function show(action, message, title='', value='') {
       const live = monitor.owner === owner;
       button.textContent = action;
@@ -131,6 +135,7 @@
       }
       hint.hidden = qr.hidden;
       preview.hidden = !live;
+      if (camera) el('RotationControls').hidden = !live;
       el('Steps').hidden = live;
       el('Live').hidden = !live;
       el('View').classList.toggle('connected', live);
@@ -338,7 +343,7 @@
       report.hidden = true;
       show('Cancel',token ? 'QR found. Connecting to your phone…' : 'Connecting to the pairing service…');
       try {
-        await Promise.all([import('./phone/peerjs-1.5.5.min.js'), import('./phone/link.js?v=5')]);
+        await Promise.all([import('./phone/peerjs-1.5.5.min.js'), import('./phone/link.js?v=6')]);
         if (generation !== id) return;
         link = window.EncorePhoneLink({
           role, playlist, ...(token ? {reverse:true,code:token} : {}),
@@ -351,6 +356,9 @@
             matched = true;
             show('Disconnect','If the numbers match, tap '+instruction+' on your device.', 'Match number', match);
           },
+          ...(camera ? {onOrientation(value) {
+            if (generation === id) monitor.setOrientation(value);
+          }} : {}),
           onVideo(stream) {
             if (generation !== id || !pairing) { stream.getTracks().forEach(t => t.stop()); return }
             pairing = matched = false;

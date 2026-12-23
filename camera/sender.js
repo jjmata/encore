@@ -36,6 +36,7 @@
   function reset(message='') {
     const current = session;
     session = null;
+    current?.orientationCleanup?.();
     current?.link?.close();
     stop(current?.stream);
     current?.lock?.release().catch(() => {});
@@ -56,6 +57,38 @@
       current.lock = lock;
       lock.addEventListener('release', () => { current.lock = null }, {once:true});
     } catch {} finally { current.requesting = false }
+  }
+  // Entire-device captures may keep their original coded aspect even
+  // after iOS rotates the display. Pass just the orientation to the paired
+  // receiver, never screen contents beyond the existing video track.
+  function watchOrientation(current, track) {
+    const settings = track.getSettings?.() || {};
+    const ios = /iPad|iPhone|iPod/.test(navigator.userAgent || '') ||
+      (/Mac/.test(navigator.platform || '') && navigator.maxTouchPoints > 1);
+    if (!ios || (settings.displaySurface && settings.displaySurface !== 'monitor')) return;
+    const orientation = window.screen?.orientation;
+    let last;
+    function update() {
+      if (session !== current) return;
+      const raw = orientation?.angle ?? window.orientation;
+      if (!Number.isFinite(raw)) return;
+      const angle = ((raw % 360) + 360) % 360;
+      if (![0,90,180,270].includes(angle)) return;
+      const type = orientation?.type;
+      const landscape = type ? type.startsWith('landscape') : (angle===90 || angle===270);
+      const next = angle+':'+landscape;
+      if (next === last) return;
+      if (current.link.orientation?.(angle, landscape)) last = next;
+    }
+    orientation?.addEventListener?.('change',update);
+    window.addEventListener('orientationchange',update);
+    document.addEventListener('visibilitychange',update);
+    current.orientationCleanup = () => {
+      orientation?.removeEventListener?.('change',update);
+      window.removeEventListener('orientationchange',update);
+      document.removeEventListener('visibilitychange',update);
+    };
+    update();
   }
   async function playPreview() {
     const current = session;
@@ -133,11 +166,12 @@
     try {
       current.stream = new MediaStream([track]);
       if (screen) {
-        // Preserve the selected screen aspect ratio. Hints are best-effort;
+        // Do not constrain screen width/height: iOS may need to swap them
+        // when the device rotates. Hints are best-effort;
         // unsupported constraints must not remove the stop control.
         try {
           if ('contentHint' in track) track.contentHint = 'detail';
-          track.applyConstraints?.({width:{max:1920},height:{max:1920},frameRate:{max:30}}).catch(() => {});
+          track.applyConstraints?.({frameRate:{max:30}}).catch(() => {});
         } catch {}
       } else {
         const facing = track.getSettings?.().facingMode;
@@ -150,6 +184,7 @@
       playPreview();
       keepAwake();
       await current.link.share(current.stream);
+      if (screen && current === session) watchOrientation(current, track);
     } catch {
       stop(capture);
       if (current === session) reset('Could not send video. Pair again with a new Videowall code.');

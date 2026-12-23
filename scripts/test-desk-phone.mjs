@@ -314,7 +314,7 @@ assert(desk.enabled && !monitor.active && !draw().fit)
 const pending = ui.phoneAction.onclick()
 ui.showMusic.onclick()
 await pending
-assert.deepEqual(imports, ['./phone/peerjs-1.5.5.min.js','./phone/link.js?v=5'])
+assert.deepEqual(imports, ['./phone/peerjs-1.5.5.min.js','./phone/link.js?v=6'])
 assert(!links.length && !monitor.phone.pending, 'cancel while loading cannot start a late connection')
 ui.showPhone.onclick()
 await ui.phoneAction.onclick()
@@ -579,4 +579,36 @@ console.log('Passed Phone and Videowall pairing, XR handoff, upload recovery, ca
   assert.deepEqual(tries,['attemptBoth','attemptBoth'])
   assert.equal(input.track.readyState,'ended')
   ui.phoneAction.onclick()
+}
+
+// The actual paired Videowall uses incoming aspect changes automatically,
+// with metadata fallback only when a source stays in its previous orientation.
+{
+  const {ui,page,desk,links,monitor} = stage('https://shows.example/')
+  const wall = page.EncoreCamera
+  desk.open();ui.showCamera.onclick();await ui.cameraAction.onclick()
+  const link = links.at(-1);link.onMatch('1234');link.onVideo(stream())
+  const video = wall.source
+  Object.assign(video,{videoWidth:720,videoHeight:1280,readyState:4})
+  link.onOrientation({angle:0,landscape:false})
+  assert.equal(wall.rotation,0)
+  link.onOrientation({angle:90,landscape:true})
+  assert.equal(wall.rotation,90,'correct old portrait frame only after source rotates')
+  Object.assign(video,{videoWidth:1280,videoHeight:720})
+  video.onresize()
+  assert.equal(wall.rotation,0,'no double rotation when browser updates aspect')
+  link.onOrientation({angle:0,landscape:false})
+  assert.equal(wall.rotation,270)
+  Object.assign(video,{videoWidth:720,videoHeight:1280})
+  wall.tick()
+  assert.equal(wall.rotation,0)
+  assert(!ui.cameraRotationControls.hidden)
+  ui.cameraRotate.onclick();assert.equal(wall.rotation,90)
+  ui.cameraRotate.onclick();assert.equal(wall.rotation,180)
+  ui.cameraAutoRotate.onclick();assert.equal(wall.rotation,0)
+  assert.equal(monitor.rotation,0,'lyrics receive no wall rotation')
+  await ui.cameraAction.onclick()
+  assert(ui.cameraRotationControls.hidden && !wall.live)
+  link.onOrientation({angle:90,landscape:true})
+  assert.equal(wall.rotation,0,'previous pairing cannot change orientation')
 }

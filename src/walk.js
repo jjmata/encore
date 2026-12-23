@@ -202,7 +202,7 @@ function paintWall(vp,eye){
  try{
    if(!wall)wall=window.createEncoreWall(gl);
    if(!wall){camera.disconnect('The rear screen is unavailable on this device.');return}
-   if(wall.render(vp,eye,camera.source,camera.onUpload,colors,venue)===false)camera.failed();
+   if(wall.render(vp,eye,camera.source,camera.onUpload,colors,venue,camera.rotation)===false)camera.failed();
  }catch(err){
    console.error(err);
    camera.disconnect('The rear screen could not start.');

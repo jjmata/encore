@@ -292,7 +292,7 @@ dd{margin:0;text-align:right;color:var(--pink)}
 .pairArt svg{width:40px;height:40px;color:var(--pink)}
 .pairCaption{color:var(--pink);font-size:15px}
 .pairNumber{display:block;font-size:clamp(32px,6vw,54px);font-weight:600;letter-spacing:.055em;font-variant-numeric:tabular-nums;line-height:1.35;color:white;user-select:text;-webkit-user-select:text}
-.pairPreview{width:100%;background:#0a080e}
+.pairPreview{width:100%;background:#0a080e;overflow:hidden}
 .pairPreview video{display:block;width:100%;height:clamp(185px,32vh,300px);object-fit:contain;pointer-events:none}
 .pairAction:not(.push){min-height:45px;padding:10px 22px;border-radius:25px;font-size:15px;border:1px solid #ffd5e64a;color:var(--pink)}
 .pairAction:not(.push):hover{background:#ffbad218}

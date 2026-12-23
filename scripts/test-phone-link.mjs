@@ -82,10 +82,10 @@ function open(code, role, playlist, reverse) {
     setTimeout(fn) { timers.add(fn); return fn }, clearTimeout(fn) { timers.delete(fn) }}
   page.window = page
   script.runInNewContext(page)
-  const state = {videos:[], ends:[]}
+  const state = {videos:[], ends:[], orientations:[]}
   state.link = page.EncorePhoneLink({code, role, playlist, reverse,
     onCode(value) { state.code = value }, onMatch(value, youtube) { state.match = value; state.youtube = youtube },
-    onVideo(stream) { state.videos.push(stream) }, onEnd(msg) { state.ends.push(msg) },
+    onVideo(stream) { state.videos.push(stream) }, ...(role === 'camera' && !code ? {onOrientation(value) { state.orientations.push({...value}) }} : {}), onEnd(msg) { state.ends.push(msg) },
     onLive(id) { state.live = true; state.playlist = id }
   })
   return state
@@ -142,6 +142,12 @@ async function pair(role, playlist) {
   await Promise.all([lyrics.phone.link.share(screenStream),camera.phone.link.share(cameraStream)])
   await settle()
   assert(camera.stage.live && lyrics.stage.live)
+  assert(camera.phone.link.orientation(90,true))
+  assert(!camera.phone.link.orientation(45,true))
+  assert(!lyrics.phone.link.orientation(90,true))
+  await settle()
+  assert.deepEqual(camera.stage.orientations,[{angle:90,landscape:true}])
+  assert.deepEqual(lyrics.stage.orientations,[])
   assert.equal(cameraStream.getAudioTracks()[0].readyState, 'ended')
   camera.stage.link.close()
   await settle()

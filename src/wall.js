@@ -4,7 +4,7 @@ window.createEncoreWall = function(gl) {
   'use strict';
   const x=9, y=5.0625, center=6.17, z=-17.33; // 18 m, 16:9. The lighting rail is at 11.98 m.
   const t=gl.TEXTURE_2D;
-  let program, texture, vao, buffer, vpLoc, eyeLoc, fitLoc, warmLoc, coolLoc, opacityLoc;
+  let program, texture, vao, buffer, vpLoc, eyeLoc, fitLoc, rotationLoc, warmLoc, coolLoc, opacityLoc;
   let count=0, limit=0, width=0, height=0, previous=null, stamp, kind='', probeUpdate=false;
   const warm=[1,.28,.56], cool=[.44,.37,1];
 
@@ -113,6 +113,7 @@ window.createEncoreWall = function(gl) {
     shader(gl.FRAGMENT_SHADER,shared+`
       uniform vec3 eye;
       uniform vec2 fit;
+      uniform mat2 orient;
       uniform float panelOpacity;
       in vec3 world,light;
       flat in float finish;
@@ -133,7 +134,7 @@ window.createEncoreWall = function(gl) {
         }
         vec2 uv=q*vec2(.5,-.5)+.5;
         vec2 st=(uv-.5)*fit+.5;
-        vec3 image=texture(cameraFeed,st).rgb;
+        vec3 image=texture(cameraFeed,orient*(st-.5)+.5).rgb;
         // Contain the whole shot. On narrow phones the unused cabinets carry
         // a low-key wash in colors drawn from the singer and the lighting rig.
         vec2 outside=abs(st-.5)-.5;
@@ -161,7 +162,7 @@ window.createEncoreWall = function(gl) {
     gl.linkProgram(program);
     if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
     const uniform=name=>gl.getUniformLocation(program,name);
-    vpLoc=uniform('vp');eyeLoc=uniform('eye');fitLoc=uniform('fit');
+    vpLoc=uniform('vp');eyeLoc=uniform('eye');fitLoc=uniform('fit');rotationLoc=uniform('orient');
     warmLoc=uniform('warm');coolLoc=uniform('cool');
     opacityLoc=uniform('panelOpacity');
     gl.useProgram(program);
@@ -207,7 +208,7 @@ window.createEncoreWall = function(gl) {
     onUpload?.();
     return true;
   }
-  function render(vp,eye,source,onUpload,palette,venue){
+  function render(vp,eye,source,onUpload,palette,venue,rotation=0){
     if(!program||eye[2]<=z||!visible(vp))return true;
     if(!source){previous=null;width=height=0;return true}
     try{
@@ -219,7 +220,13 @@ window.createEncoreWall = function(gl) {
       // Block Sunset's animated backdrop across the whole panel, including
       // portrait sidebars. Bloom keeps its hint of moving stage beams.
       gl.uniform1f(opacityLoc,venue==='sunset'?1:.78);
-      const ratio=(x/y)*(height/width);
+      const quarter=rotation===90||rotation===270;
+      const ratio=(x/y)*(quarter?width/height:height/width);
+      // Inverse mapping from display UV to source UV. The frame's own
+      // rotation metadata is already honored by WebGL; this is a correction
+      // only for sideways captures or an explicit user override.
+      const orient = rotation===90?[0,-1,1,0]:rotation===180?[-1,0,0,-1]:rotation===270?[0,1,-1,0]:[1,0,0,1];
+      gl.uniformMatrix2fv(rotationLoc,false,orient);
       gl.uniform2f(fitLoc,Math.max(1,ratio),Math.max(1,1/ratio));
       gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
       try{
