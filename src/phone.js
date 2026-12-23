@@ -42,8 +42,8 @@
     const tab = $(camera ? 'showCamera' : 'showPhone');
     const report = $(camera ? 'cameraReport' : 'mirrorReport');
     const hint = $(camera ? 'cameraScanHint' : 'scanHint');
-    const start = camera ? 'Get camera code' : 'Get pairing code';
-    const instruction = camera ? 'Start camera' : 'Share screen';
+    const start = camera ? 'Get Videowall code' : 'Get pairing code';
+    const instruction = camera ? 'Start camera or Share screen' : 'Share screen';
     const address = new URL(role + '/', base);
     // Scanning a stage QR (e.g. on a cast TV) should open the matching
     // PIN entry immediately, despite phone-displays-QR being the default.
@@ -82,7 +82,7 @@
       ended(reason) {
         const messages = {
           'Hidden timeout': 'Sharing stopped after 15 seconds with VR hidden.',
-          'Source ended': camera ? 'The camera stopped.' : 'The phone video track ended.',
+          'Source ended': camera ? 'The Videowall source stopped.' : 'The phone video track ended.',
           'Video unavailable': 'The video preview could not play.',
           'Upload failed': 'The stage could not display the video.'
         };
@@ -228,19 +228,19 @@
           role, playlist, ...(token ? {reverse:true,code:token} : {}),
           onCode(pin) {
             if (generation !== id) return;
-            show('Cancel','Enter this code on your phone within three minutes.', camera ? 'Camera code' : 'Pairing code', pin.slice(0,3)+' '+pin.slice(3));
+            show('Cancel','Enter this code on your device within three minutes.', camera ? 'Videowall code' : 'Pairing code', pin.slice(0,3)+' '+pin.slice(3));
           },
           onMatch(match) {
             if (generation !== id) return;
             matched = true;
-            show('Disconnect','If the numbers match, tap '+instruction+' on your phone.', 'Match number', match);
+            show('Disconnect','If the numbers match, tap '+instruction+' on your device.', 'Match number', match);
           },
           onVideo(stream) {
             if (generation !== id || !pairing) { stream.getTracks().forEach(t => t.stop()); return }
             pairing = matched = false;
             const video = monitor.attach(stream, owner);
             if (!video || generation !== id) return;
-            show(camera ? 'Stop camera' : 'Stop mirroring','Waiting for the first picture…');
+            show(camera ? 'Stop Videowall' : 'Stop mirroring','Waiting for the first picture…');
             const ready = () => {
               if (generation === id) status.textContent = 'Connected · Video only';
             };
@@ -249,8 +249,9 @@
           },
           onEnd(message) {
             if (generation !== id) return;
-            if (monitor.owner === owner) monitor.disconnect(message);
-            else reset(message);
+            const reason = camera && /^Camera (stopped|disconnected)\.$/.test(message) ? 'Videowall source stopped.' : message;
+            if (monitor.owner === owner) monitor.disconnect(reason);
+            else reset(reason);
           }
         });
       } catch {

@@ -7,11 +7,11 @@ const read = name => readFileSync(new URL('../camera/' + name,import.meta.url),'
 const script = new Script(read('sender.js'))
 const html = read('index.html')
 assert.ok(html.includes('href="../">your stage</a>'))
-assert.match(html, /Desk → Videowall → Get camera code/)
+assert.match(html, /Desk → Videowall → Get Videowall code/)
 assert.match(html, /<video [^>]*muted playsinline/)
 assert.match(html, /id="front"[^>]* checked/)
 assert.match(html, /src="\.\.\/phone\/link.js\?v=5"/)
-assert.doesNotMatch(read('sender.js'), /getDisplayMedia/)
+assert.match(read('sender.js'), /getDisplayMedia/)
 const settle = () => new Promise(resolve => setImmediate(resolve))
 function track(kind='video') {
   return {kind, readyState:'live', stop() { this.readyState = 'ended' }}
@@ -21,7 +21,7 @@ class MediaStream {
   getTracks() { return this.tracks }
   getVideoTracks() { return this.tracks.filter(t => t.kind === 'video') }
 }
-function camera(getUserMedia,wakeLock) {
+function camera(getUserMedia,wakeLock,getDisplayMedia) {
   const ui = Object.fromEntries([...html.matchAll(/ id="([^"]+)"/g)].map(([,id]) => [id, {
     value:'', classList:{add(){}, remove(){}, toggle(){}}
   }]))
@@ -30,7 +30,7 @@ function camera(getUserMedia,wakeLock) {
   const document = Object.assign(new EventTarget(),{getElementById:id => ui[id]})
   const page = Object.assign(new EventTarget(),{
     isSecureContext:true, RTCPeerConnection:class {}, Peer:class {}, MediaStream, document,
-    navigator:{mediaDevices:{getUserMedia},wakeLock},
+    navigator:{mediaDevices:{getUserMedia,getDisplayMedia},wakeLock},
     EncorePhoneLink(options) {
       const link = {...options,close() { this.closed = true },share(stream) { sent.push(stream) }}
       links.push(link)
@@ -50,7 +50,7 @@ function camera(getUserMedia,wakeLock) {
     assert(ui.start.disabled)
     link.onMatch('2345')
     assert.equal(ui.match.textContent,'2345')
-    assert(!ui.start.disabled && !ui.check.hidden)
+    assert(!ui.check.hidden)
     return link
   }
   return {ui,document,page,links,sent,submit,pair}
@@ -173,3 +173,68 @@ for (const action of ['cancel','pagehide','remote']) {
   assert.equal(video.readyState,'ended')
 }
 console.log('Passed camera pairing, lens controls, video-only capture, wake lock and cleanup checks')
+
+// The independent Videowall channel accepts screen capture even on a
+// device with no camera. It must never ask for audio or camera access.
+{
+  const video = track(), audio = track('audio'), requests = []
+  const {ui,pair,page,sent,document} = camera(undefined,undefined,async options=>{
+    requests.push(options)
+    return new MediaStream([video,audio])
+  })
+  const link = pair()
+  assert(ui.cameraChoice.hidden && ui.start.disabled && !ui.shareScreen.disabled)
+  assert.equal(requests.length,0)
+  await ui.shareScreen.onclick()
+  assert.equal(requests.length,1)
+  assert.equal(requests[0].audio,false)
+  assert.equal(requests[0].video,true)
+  assert.equal(sent[0].getVideoTracks()[0],video)
+  assert.equal(audio.readyState,'ended')
+  assert(ui.viewfinder.hidden && !ui.live.hidden && !ui.screenLiveHint.hidden)
+  assert.equal(ui.preview.srcObject,undefined,'no recursive capture preview')
+  link.onLive()
+  assert.equal(ui.indicator.textContent,'Screen live')
+  assert.equal(ui.cancel.textContent,'Stop sharing')
+  document.dispatchEvent(new Event('visibilitychange'))
+  assert(!link.closed,'switching to a graphics app must not close the feed')
+  ui.cancel.onclick()
+  assert(link.closed && video.readyState === 'ended' && ui.live.hidden)
+}
+{
+  const video = track()
+  let cameraCalls=0, screenCalls=0
+  const {ui,pair,sent} = camera(async()=>{cameraCalls++; return new MediaStream([video])},undefined,async()=>{
+    screenCalls++
+    throw Object.assign(Error(),{name:'NotAllowedError'})
+  })
+  pair()
+  await ui.shareScreen.onclick()
+  assert.equal(screenCalls,1)
+  assert.equal(cameraCalls,0)
+  assert.match(ui.status.textContent,/Nothing shared/)
+  assert(!ui.start.disabled && !ui.shareScreen.disabled)
+  await ui.start.onclick()
+  assert.equal(cameraCalls,1)
+  assert.equal(sent[0].getVideoTracks()[0],video)
+  ui.cancel.onclick()
+}
+{
+  let grant
+  const {ui,pair,sent} = camera(async()=>{throw Error('Unexpected camera')},undefined,()=>new Promise(resolve=>grant=resolve))
+  const link=pair()
+  const picker=ui.shareScreen.onclick()
+  assert(ui.start.disabled && ui.shareScreen.disabled)
+  ui.cancel.onclick()
+  const late=track()
+  grant(new MediaStream([late]))
+  await picker
+  assert(link.closed && !sent.length && late.readyState==='ended')
+}
+{
+  const {ui,pair} = camera(async()=>new MediaStream([track()]))
+  pair()
+  assert(ui.shareScreen.disabled && !ui.screenUnsupported.hidden && !ui.start.disabled)
+  ui.cancel.onclick()
+}
+console.log('Passed independent Videowall screen capture, no-audio, permission and cancellation checks')

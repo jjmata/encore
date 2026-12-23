@@ -572,23 +572,23 @@ dd{margin:0;text-align:right;color:var(--pink)}
   <div class="deskStrip">
    <div id="cameraSteps" class="pairSteps">
     <h3>Go live on the big screen</h3>
-    <p>Use a phone as your stage camera. You can keep using the stage monitor or a separate phone for lyrics.</p>
+    <p>Share a camera or an iPad/computer screen for concert visuals. The lyrics phone remains independent.</p>
     <ol>
-     <li>On the same Wi-Fi, <span id="cameraScanHint" hidden>scan the QR code or </span>open this link on the camera phone.<br><a id="cameraUrl" class="pairUrl" target="_blank" rel="noopener noreferrer"></a></li>
-     <li>Select <strong>Get camera code</strong> here. Enter the six digits on the camera phone.</li>
-     <li>Check the four digits match, then tap <strong>Start camera</strong> on that phone. Turn it sideways for a wide shot.</li>
+     <li>On the same Wi-Fi, <span id="cameraScanHint" hidden>scan the QR code or </span>open this link on the visual source device.<br><a id="cameraUrl" class="pairUrl" target="_blank" rel="noopener noreferrer"></a></li>
+     <li>Select <strong>Get Videowall code</strong> here. Enter the six digits on that device.</li>
+     <li>Check the four digits match, then tap <strong>Start camera</strong> or <strong>Share screen</strong>. Use a landscape source for full-width visuals.</li>
     </ol>
    </div>
    <div id="cameraLive" hidden>
-    <h3>You’re on the big screen</h3>
-    <p>Place the camera phone sideways, facing you. Keep its camera page open and the phone unlocked.</p>
+    <h3>Videowall is live</h3>
+    <p>Keep the source device unlocked. Aim its camera at the performer, or switch to the shared graphics or concert visuals.</p>
     <p>Go to the mic and look behind you. You can also see the screen from the balcony.</p>
-    <p>The camera sends video only. Leaving VR stops sharing.</p>
+    <p>The source sends video only. Leaving VR stops sharing.</p>
    </div>
   </div>
   <div id="cameraControls" class="pairControls">
    <div id="cameraDisplay" class="pairDisplay">
-    <img id="cameraQr" hidden alt="Scan to open Encore’s stage camera" class="pairQr">
+    <img id="cameraQr" hidden alt="Scan to open Encore’s Videowall pairing page" class="pairQr">
     <div id="cameraArt" class="pairArt" aria-hidden="true"><svg><use href="#encoreMark"/></svg></div>
     <div id="cameraDigits" class="pairDigits" hidden>
      <div id="cameraCaption" class="pairCaption"></div>
@@ -596,7 +596,7 @@ dd{margin:0;text-align:right;color:var(--pink)}
     </div>
     <div id="cameraPreview" class="pairPreview" hidden></div>
    </div>
-   <button class="push pairAction" id="cameraAction">Get camera code</button>
+   <button class="push pairAction" id="cameraAction">Get Videowall code</button>
    <p id="cameraStatus" class="pairStatus" role="status"></p>
   </div>
  </section>
@@ -3493,8 +3493,8 @@ window.createMirrorFeed = function(config) {
     const tab = $(camera ? 'showCamera' : 'showPhone');
     const report = $(camera ? 'cameraReport' : 'mirrorReport');
     const hint = $(camera ? 'cameraScanHint' : 'scanHint');
-    const start = camera ? 'Get camera code' : 'Get pairing code';
-    const instruction = camera ? 'Start camera' : 'Share screen';
+    const start = camera ? 'Get Videowall code' : 'Get pairing code';
+    const instruction = camera ? 'Start camera or Share screen' : 'Share screen';
     const address = new URL(role + '/', base);
     // Scanning a stage QR (e.g. on a cast TV) should open the matching
     // PIN entry immediately, despite phone-displays-QR being the default.
@@ -3533,7 +3533,7 @@ window.createMirrorFeed = function(config) {
       ended(reason) {
         const messages = {
           'Hidden timeout': 'Sharing stopped after 15 seconds with VR hidden.',
-          'Source ended': camera ? 'The camera stopped.' : 'The phone video track ended.',
+          'Source ended': camera ? 'The Videowall source stopped.' : 'The phone video track ended.',
           'Video unavailable': 'The video preview could not play.',
           'Upload failed': 'The stage could not display the video.'
         };
@@ -3679,19 +3679,19 @@ window.createMirrorFeed = function(config) {
           role, playlist, ...(token ? {reverse:true,code:token} : {}),
           onCode(pin) {
             if (generation !== id) return;
-            show('Cancel','Enter this code on your phone within three minutes.', camera ? 'Camera code' : 'Pairing code', pin.slice(0,3)+' '+pin.slice(3));
+            show('Cancel','Enter this code on your device within three minutes.', camera ? 'Videowall code' : 'Pairing code', pin.slice(0,3)+' '+pin.slice(3));
           },
           onMatch(match) {
             if (generation !== id) return;
             matched = true;
-            show('Disconnect','If the numbers match, tap '+instruction+' on your phone.', 'Match number', match);
+            show('Disconnect','If the numbers match, tap '+instruction+' on your device.', 'Match number', match);
           },
           onVideo(stream) {
             if (generation !== id || !pairing) { stream.getTracks().forEach(t => t.stop()); return }
             pairing = matched = false;
             const video = monitor.attach(stream, owner);
             if (!video || generation !== id) return;
-            show(camera ? 'Stop camera' : 'Stop mirroring','Waiting for the first picture…');
+            show(camera ? 'Stop Videowall' : 'Stop mirroring','Waiting for the first picture…');
             const ready = () => {
               if (generation === id) status.textContent = 'Connected · Video only';
             };
@@ -3700,8 +3700,9 @@ window.createMirrorFeed = function(config) {
           },
           onEnd(message) {
             if (generation !== id) return;
-            if (monitor.owner === owner) monitor.disconnect(message);
-            else reset(message);
+            const reason = camera && /^Camera (stopped|disconnected)\.$/.test(message) ? 'Videowall source stopped.' : message;
+            if (monitor.owner === owner) monitor.disconnect(reason);
+            else reset(reason);
           }
         });
       } catch {

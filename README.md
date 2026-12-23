@@ -100,11 +100,15 @@ The phone requests screen video only. Encore does not request the phone mic, rec
 ### Use a phone as a stage camera
 
 1. Open [Encore](https://encorekaraoke.club/) and select **Desk → Videowall**. If you also want lyrics on the mic stand, pair a different phone through **Desk → Phone** in either order.
-2. On the camera phone, join the same Wi-Fi and open [Stage camera](https://encorekaraoke.club/camera/) or scan the Videowall tab’s QR code from a desktop. Select **Get camera code** on the stage and enter those six digits on the camera phone. The Phone and Videowall codes are separate.
+2. On the camera phone, join the same Wi-Fi and open [Stage camera](https://encorekaraoke.club/camera/) or scan the Videowall tab’s QR code from a desktop. Select **Get Videowall code** on the stage and enter those six digits on the camera phone. The Phone and Videowall codes are separate.
 3. Check the four digits match. Choose **Front** or **Rear**, tap **Start camera** and allow camera access. Aim the phone sideways at the performer and keep its page visible and unlocked. Check the framing in the Desk preview.
 4. Select **Go to mic**, enter VR and look behind you. On desktop, use **Balcony** to see the video wall. Encore skips wall drawing and texture uploads when the wall is out of view. The camera connection keeps receiving video so the screen is ready when you turn around.
 
-The camera sends video only. Music playback and the Quest microphone work as before. **Stop camera** ends just that feed. Stopping the lyric mirror leaves the camera running. Leaving VR stops both. Open **?** after a session for separate local video reports.
+The camera sends video only. Music playback and the Quest microphone work as before. **Stop Videowall** ends just that feed. Stopping the lyric mirror leaves the camera running. Leaving VR stops both. Open **?** after a session for separate local video reports.
+
+### Use an iPad or computer for concert visuals
+
+Pair the visual source through **Desk → Videowall** and [the same pairing page](https://encorekaraoke.club/camera/). Check the four matching digits, tap **Share screen**, then select a tab/window or Share Entire Screen. Leave the pairing page open and switch to your graphics or video app. The preview appears in the stage Desk, not the source device (avoiding a recursive screen capture). The rear wall preserves the original aspect ratio and sends picture only; no screen audio or mic is captured. The lyrics phone can remain connected separately. A source browser must support screen sharing; iPadOS Safari 27 or later is the intended device path, subject to device testing. Protected media may be blacked out. Use Focus and only share content you have permission to display.
 
 ## Hosting Encore
 
