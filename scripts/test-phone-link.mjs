@@ -30,7 +30,7 @@ class Peer extends EventEmitter {
     queueMicrotask(() => this.emit('open', id))
   }
   connect(id, options) {
-    assert.match(options.label, /^encore-(phone|camera)$/)
+    assert.match(options.label, /^encore-(phone|camera|phone-reverse)$/)
     const other = peers.get(id)
     const local = new Channel()
     queueMicrotask(() => {
@@ -77,13 +77,13 @@ class RTCPeerConnection {
   }
   close() { this.closed = true }
 }
-function open(code, role, playlist) {
+function open(code, role, playlist, reverse) {
   const page = {crypto, Peer, RTCPeerConnection, MediaStream,
     setTimeout(fn) { timers.add(fn); return fn }, clearTimeout(fn) { timers.delete(fn) }}
   page.window = page
   script.runInNewContext(page)
   const state = {videos:[], ends:[]}
-  state.link = page.EncorePhoneLink({code, role, playlist,
+  state.link = page.EncorePhoneLink({code, role, playlist, reverse,
     onCode(value) { state.code = value }, onMatch(value, youtube) { state.match = value; state.youtube = youtube },
     onVideo(stream) { state.videos.push(stream) }, onEnd(msg) { state.ends.push(msg) },
     onLive(id) { state.live = true; state.playlist = id }
@@ -194,6 +194,29 @@ for (const stoppedBy of ['stage', 'browser']) {
   await settle()
   assert.equal(phone.ends.length, 1, 'unknown stage code ends the attempt')
   assert(!phone.match)
+}
+{
+  const phone = open(undefined,'phone',undefined,true)
+  await settle()
+  assert.match(phone.code,/^[a-f0-9]{32}$/)
+  assert(peers.has('encore-phone-reverse-'+phone.code))
+  const stage = open(phone.code,'phone',undefined,true)
+  await settle()
+  assert.equal(stage.match, phone.match)
+  assert.match(stage.match,/^\d{4}$/)
+  assert.equal(peers.size,0)
+  assert.equal(stage.videos.length,0)
+  const stream = new MediaStream([track('video'),track('audio')])
+  await phone.link.share(stream)
+  await settle()
+  assert(stage.live && phone.live)
+  assert.equal(stage.videos.length,1)
+  assert.equal(stream.getAudioTracks()[0].readyState,'ended')
+  stage.link.close()
+  await settle()
+  assert.equal(stream.getVideoTracks()[0].readyState,'ended')
+  assert.throws(() => open('123456','phone',undefined,true), /Invalid pairing code/)
+  assert.throws(() => open(undefined,'camera',undefined,true), /Reverse pairing/)
 }
 assert.equal(peers.size, 0)
 assert.equal(timers.size, 0)

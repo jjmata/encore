@@ -177,6 +177,7 @@ assert(!main.ui.phoneAction.disabled)
 assert.equal(main.ui.phoneStatus.textContent, initialHint)
 main.desk.open()
 main.ui.showPhone.onclick()
+main.ui.phoneDirection.onclick() // explicit stage QR alternate
 await main.ui.phoneAction.onclick()
 assert(main.ui.monitorTools.hidden && main.ui.deskMirror.hidden)
 await main.ui.shareButton.onclick()

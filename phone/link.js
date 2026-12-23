@@ -1,22 +1,29 @@
 'use strict';
 // One short-lived rendezvous, then one private channel between the two browsers.
 // Only the paired channel negotiates video. No media calls through the public ID.
-window.EncorePhoneLink = function({role='phone', code, playlist, onCode, onMatch, onVideo, onEnd, onLive}) {
+window.EncorePhoneLink = function({role='phone', code, reverse=false, playlist, onCode, onMatch, onVideo, onEnd, onLive}) {
   if (role !== 'phone' && role !== 'camera') throw Error('Unknown input');
   // A phone sharing its display must never pair to the rear camera wall.
-  const camera = role === 'camera', label = 'encore-' + role;
-  const sending = code !== undefined;
+  const camera = role === 'camera';
+  if (reverse && camera) throw Error('Reverse pairing is for phone mirroring only');
+  const label = reverse ? 'encore-phone-reverse' : 'encore-' + role;
+  // In reverse pairing the phone hosts the rendezvous, but remains the
+  // video sender. Use a high-entropy QR token, not a guessable numeric room.
+  const waiting = code === undefined;
+  const sending = reverse ? waiting : !waiting;
   const validPlaylist = id => typeof id === 'string' && /^PL[A-Za-z0-9_-]{10,78}$/.test(id);
   if (playlist !== undefined && (sending || camera || !validPlaylist(playlist))) throw Error('Invalid playlist');
   let youtube = false, receivedPlaylist;
   const number = max => crypto.getRandomValues(new Uint32Array(1))[0] % max;
-  if (sending && !/^\d{6}$/.test(code)) throw Error('Invalid pairing code');
-  const pin = code || String(100000 + number(900000));
-  const room = (camera ? 'encore-camera-' : 'encore-stage-') + pin;
+  if (!waiting && !(reverse ? /^[a-f0-9]{32}$/ : /^\d{6}$/).test(code)) throw Error('Invalid pairing code');
+  const pin = code || (reverse
+    ? Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2,'0')).join('')
+    : String(100000 + number(900000)));
+  const room = (reverse ? 'encore-phone-reverse-' : camera ? 'encore-camera-' : 'encore-stage-') + pin;
   const config = {iceServers:[{urls:'stun:stun.l.google.com:19302'}]};
-  const peer = new Peer(sending ? crypto.randomUUID() : room, {secure:true, config});
+  const peer = new Peer(waiting ? room : crypto.randomUUID(), {secure:true, config});
   const lost = 'Connection lost. Pair again with both devices on the same Wi-Fi.';
-  const expired = 'Pairing expired. Get a new code on the stage.';
+  const expired = reverse ? 'Pairing expired. Get a fresh QR on your phone.' : 'Pairing expired. Get a new code on the stage.';
   let channel, pc, timer, grace, capture, matched = false, closed = false;
   const release = stream => stream?.getTracks().forEach(track => track.stop());
   function timeout(ms, message) {
@@ -126,7 +133,7 @@ window.EncorePhoneLink = function({role='phone', code, playlist, onCode, onMatch
   timeout(20000, 'Could not reach the pairing service. Check your connection and try again.');
   peer.on('open', () => {
     if (closed) return;
-    if (!sending) {
+    if (waiting) {
       timeout(180000, expired);
       onCode(pin);
     } else {
@@ -135,12 +142,12 @@ window.EncorePhoneLink = function({role='phone', code, playlist, onCode, onMatch
     }
   });
   peer.on('connection', connection => {
-    if (sending || connection.label !== label) connection.close();
+    if (!waiting || connection.label !== label) connection.close();
     else attach(connection);
   });
   peer.on('call', call => call.close());
   peer.on('error', err => {
-    if (err.type === 'peer-unavailable') end(camera ? 'Check the code on the Videowall tab or get a new one.' : 'No stage found. Check the code or get a fresh one.');
+    if (err.type === 'peer-unavailable') end(reverse ? 'No phone found. Generate a fresh QR on your phone.' : camera ? 'Check the code on the Videowall tab or get a new one.' : 'No stage found. Check the code or get a fresh one.');
     else if (err.type === 'unavailable-id') end('Code already in use. Try again for a new code.');
     else if (!channel?.open) end('Pairing failed. Check your network and try again.');
   });

@@ -72,7 +72,7 @@ Quest may stop sending a picture when YouTube goes into the background. Some vid
 
 1. Open [the YouTube experiment](https://encorekaraoke.club/?test=youtube). Paste a YouTube playlist link with `list=PL…`. A watch link that includes the playlist also works. Single videos and automatic mixes are unsupported.
 2. Choose **Preview here** to try the official YouTube player in Desk. This optional step stops the mic and audience. Leaving the tab closes the preview.
-3. Choose **Pair for stage**. Open [the pairing page](https://encorekaraoke.club/phone/) on your phone, enter the code from Desk and check the four matching digits. On desktop you can open the pairing link in a second tab and share just that tab.
+3. Choose **Pair for stage**. Open [the stage-code pairing page](https://encorekaraoke.club/phone/?direction=stage) on your phone, enter the code from Desk and check the four matching digits. On desktop you can open the pairing link in a second tab and share just that tab.
 4. Select **Share screen** on the paired device. If you share your entire screen, notifications can appear on stage. Tap **Play** in YouTube, turn the phone sideways and keep the player visible. Check the picture in Desk before selecting **Go to mic** or entering VR.
 
 The player starts the playlist fresh on the paired device. Music and playback controls stay there. Encore sends the playlist ID over the paired connection after you agree to share. The stage receives screen video only. Some videos restrict embedding or screen sharing. **Stop mirroring** or exit VR to disconnect. Regular phone pairing still uses the mic stand.
@@ -80,12 +80,14 @@ The player starts the playlist fresh on the paired device. Music and playback co
 ### Mirror an iPhone to the stage
 
 1. Put both devices on the same Wi-Fi. Open [Encore](https://encorekaraoke.club/) and select **Desk → Phone** before entering VR.
-2. Scan the QR code on a desktop screen or open [the pairing page](https://encorekaraoke.club/phone/) directly in Safari on your iPhone (iOS 27 or later). Select **Get pairing code** on the stage. Enter the six digits on your phone within three minutes and tap **Pair with stage**.
+2. On iPhone (Safari on iOS 27 or later), open [the pairing page](https://encorekaraoke.club/phone/) and tap **Show my QR code**. On Quest, tap **Scan phone QR**, allow the outward-facing camera, and hold the phone in front of it. The camera closes when the QR is recognized. The phone QR is valid for three minutes; camera frames are decoded locally, never recorded, sent or stored.
 3. Check that both devices show the same four digits. If they differ, cancel. Turn on Focus to hide notifications. The headset can see everything on the shared screen.
 4. Tap **Share screen**, choose **Share Entire Screen** and wait for the countdown. Check that the clock moves in the Desk preview. Select **Go to mic** to see your phone mounted on the stand. Leave Safari open, switch to your music app and open the lyrics. Keep the phone unlocked.
 5. Play the music through the phone or its speakers. Enter VR on Quest. The virtual phone rotates with yours. The right grip still mutes the stage mic. Exit VR, select **Stop mirroring** or stop sharing on the phone to disconnect.
 
-The QR code contains only the pairing page address. Encore starts pairing when you select **Get pairing code**. The [Mirror phone shortcut](https://encorekaraoke.club/?test=phone) opens Desk directly on **Phone**. Mirroring hides the floor monitor. Stop sharing to return to the previous line of your pasted or imported lyrics.
+**Alternate direction (phone scans stage):** If a friend is controlling the phone while you cast to a TV, or your browser cannot access the outward-facing camera, select **Show stage QR instead** on the stage. Scan the stage QR with the phone (it opens the stage-code entry automatically), or open [the stage-code pairing page](https://encorekaraoke.club/phone/?direction=stage) directly. Select **Get pairing code**, enter the six digits on the phone, and confirm the four-digit match before sharing. This remains the direction for Videowall and the dedicated YouTube playlist link.
+
+The [Mirror phone shortcut](https://encorekaraoke.club/?test=phone) opens Desk directly on **Phone**. Mirroring hides the floor monitor. Stop sharing to return to the previous line of your pasted or imported lyrics.
 
 Once the four digits match, **Go to mic** keeps the phone connected even if Safari is still starting the video. Encore retries interrupted video frames during VR entry. Stopping the share, exiting VR or leaving VR fully hidden for 15 seconds ends the connection.
 
@@ -177,7 +179,7 @@ The check command parses the game, the companion pages and their JavaScript, ver
 
 Enable the local Git hook once per clone with `git config --local core.hooksPath .githooks`. It checks a temporary copy of the exact commit being pushed to `main` and blocks the push on failure. If Git cannot find Node on its path, set `git config --local encore.node /absolute/path/to/node`. The hook only runs in configured clones. GitHub Pages uses its built-in branch deployment.
 
-Phone mirroring needs [phone/](phone/). Videowall uses [camera/](camera/) and the shared code in [phone/](phone/). The [PeerJS 1.5.5 browser build](phone/peerjs-1.5.5.min.js) comes from the peerjs npm package, distributed under the [MIT license](phone/peerjs-LICENSE.txt). The main stage loads this library only when pairing is requested. Local tab and window sharing work without PeerJS.
+Phone mirroring needs [phone/](phone/). Videowall uses [camera/](camera/) and the shared code in [phone/](phone/). The [PeerJS 1.5.5 browser build](phone/peerjs-1.5.5.min.js) comes from the peerjs npm package, distributed under the [MIT license](phone/peerjs-LICENSE.txt). The main stage loads this library only when pairing is requested. Local tab and window sharing work without PeerJS. Reverse phone pairing uses the local [jsQR 1.4.0 decoder](src/vendor/jsQR.js) ([Apache 2.0 license](src/vendor/jsQR-LICENSE.txt)), loaded only while scanning.
 
 Commit the source and rebuilt HTML together. To try an older version, select a commit in the [game file history](https://github.com/jjmata/encore/commits/main/index.html) and download its raw `index.html`.
 

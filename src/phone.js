@@ -45,11 +45,31 @@
     const start = camera ? 'Get camera code' : 'Get pairing code';
     const instruction = camera ? 'Start camera' : 'Share screen';
     const address = new URL(role + '/', base);
-    const qr = el('Qr'), canScan = renderCode(qr, address);
-    target.href = address.href;
-    target.textContent = address.host + address.pathname;
+    // Scanning a stage QR (e.g. on a cast TV) should open the matching
+    // PIN entry immediately, despite phone-displays-QR being the default.
+    const forwardAddress = new URL(address);
+    if (!camera) forwardAddress.searchParams.set('direction','stage');
+    const qr = el('Qr'), canScan = renderCode(qr, forwardAddress);
+    target.href = forwardAddress.href;
+    target.textContent = forwardAddress.host + forwardAddress.pathname + forwardAddress.search;
     tab.hidden = false;
     let link = null, pairing = false, matched = false, generation = 0, playlist;
+    let reverse = !camera, previousReverse, scanning = false, scanStream, scanTimer, scanDeadline;
+    const scanVideo = !camera && $('phoneScanVideo'), direction = !camera && $('phoneDirection');
+    if (!camera) {
+      $('phoneReverseUrl').href = address.href;
+      $('phoneReverseUrl').textContent = address.host + address.pathname;
+      direction.onclick = () => {
+        if (monitor.owner === owner || matched || playlist) return;
+        reverse = !reverse;
+        reset();
+      };
+      // Do not leave physical camera access running if the headset is hidden.
+      window.addEventListener('pagehide', () => { if (scanning) reset() });
+      document.addEventListener?.('visibilitychange', () => {
+        if (document.hidden && scanning) reset('Scanning stopped. Try again when visible.');
+      });
+    }
     const portrait = {mount:'mic', width:.084, height:.18};
     const landscape = {mount:'mic', width:.18, height:.084};
     const owner = monitor.phone = {
@@ -75,6 +95,8 @@
       const regular = ['Heading','Setup','Playback'].map(part => el(part).textContent);
       owner.pairPlaylist = id => {
         if (monitor.active || pairing || button.disabled) return false;
+        previousReverse = reverse;
+        reverse = false;
         playlist = id;
         el('Heading').textContent = 'Pair for YouTube';
         el('Setup').textContent = 'Your playlist opens after you share. On desktop, open the pairing link in a second tab and share that tab.';
@@ -85,6 +107,7 @@
       };
       owner.clearPlaylist = () => {
         playlist = undefined;
+        reverse = previousReverse;
         [el('Heading').textContent, el('Setup').textContent, el('Playback').textContent] = regular;
         el('Mount').hidden = el('GetCode').hidden = false;
       };
@@ -96,8 +119,16 @@
       number.textContent = value;
       caption.textContent = title;
       el('Digits').hidden = !value;
-      el('Art').hidden = canScan || !!value || live;
-      qr.hidden = !canScan || live || matched;
+      el('Art').hidden = (!reverse && canScan) || !!value || live || scanning;
+      qr.hidden = reverse || !canScan || live || matched;
+      if (!camera) {
+        scanVideo.hidden = !scanning;
+        $('phoneForwardSteps').hidden = reverse;
+        $('phoneReverseSteps').hidden = !reverse;
+        direction.hidden = live || matched || !!playlist;
+        direction.textContent = reverse ? 'Show stage QR instead' : 'Scan phone QR instead';
+        direction.setAttribute('aria-pressed', String(reverse));
+      }
       hint.hidden = qr.hidden;
       preview.hidden = !live;
       el('Steps').hidden = live;
@@ -108,30 +139,93 @@
       button.classList.toggle('push', !live && !pairing);
       monitor.syncTabs?.();
     }
+    function stopScan() {
+      scanning = false;
+      clearTimeout(scanTimer); clearTimeout(scanDeadline);
+      scanStream?.getTracks().forEach(t => t.stop());
+      scanStream = null;
+      if (scanVideo) {
+        if (scanVideo.srcObject) scanVideo.pause();
+        scanVideo.srcObject = null;
+        scanVideo.hidden = true;
+      }
+    }
     function reset(message='') {
       generation++;
+      stopScan();
       pairing = matched = false;
       link?.close(); link = null;
       if (playlist) owner.clearPlaylist();
-      show(start, message || 'Pairing codes are valid for three minutes.');
+      show(reverse ? 'Scan phone QR' : start, message || 'Pairing codes are valid for three minutes.');
     }
     monitor.cancelPending = () => { if (pairing) reset() };
     button.onclick = () => {
       if (monitor.owner === owner) { monitor.disconnect('Stopped'); return }
       if (pairing) { reset(); return }
       if (monitor.active) return;
-      return beginPairing();
+      return reverse ? beginScan() : beginPairing();
     };
-    async function beginPairing() {
+    async function beginScan() {
+      const id = ++generation;
+      if (!navigator.mediaDevices?.getUserMedia) {
+        reset('This browser does not expose a camera. Use Show stage QR instead.');
+        return;
+      }
+      pairing = scanning = true;
+      show('Cancel','Allow the headset camera, then point it at the phone QR.');
+      const valid = () => generation === id && scanning;
+      const fail = message => { if (valid()) reset(message + ' Use Show stage QR instead to pair without the headset camera.') };
+      scanDeadline = setTimeout(() => fail('No Encore QR was found.'), 60000);
+      try {
+        // Request only the outward-facing camera. Never fall back to the avatar camera.
+        const stream = await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{exact:'environment'},width:{ideal:1280},height:{ideal:960}}});
+        if (!valid()) { stream.getTracks().forEach(t => t.stop()); return }
+        scanStream = stream;
+        const track = stream.getVideoTracks()[0];
+        if (!track) { fail('No outward-facing camera is available.'); return }
+        track.addEventListener('ended', () => fail('Headset camera stopped.'), {once:true});
+        scanVideo.srcObject = stream;
+        await scanVideo.play();
+        if (!valid()) return;
+        // Local decoder works even where BarcodeDetector is unavailable.
+        await import('./src/vendor/jsQR.js?v=1.4.0');
+        if (!valid()) return;
+        if (typeof window.jsQR !== 'function') { fail('QR decoder unavailable.'); return }
+        const frame = document.createElement('canvas'), ctx = frame.getContext('2d',{willReadFrequently:true});
+        if (!ctx) { fail('QR scanning unavailable.'); return }
+        status.textContent = 'Hold the phone QR in the camera view.';
+        function read() {
+          if (!valid()) return;
+          try {
+            if (scanVideo.readyState >= 2 && scanVideo.videoWidth && scanVideo.videoHeight) {
+              const scale = Math.min(1, 960 / Math.max(scanVideo.videoWidth, scanVideo.videoHeight));
+              frame.width = Math.round(scanVideo.videoWidth * scale);
+              frame.height = Math.round(scanVideo.videoHeight * scale);
+              ctx.drawImage(scanVideo,0,0,frame.width,frame.height);
+              const pixels = ctx.getImageData(0,0,frame.width,frame.height);
+              const match = /^encore-phone-v1:([a-f0-9]{32})$/.exec(window.jsQR(pixels.data,pixels.width,pixels.height,{inversionAttempts:'dontInvert'})?.data || '');
+              if (match) {
+                stopScan();
+                beginPairing(match[1]);
+                return;
+              }
+            }
+            scanTimer = setTimeout(read,180);
+          } catch { fail('Could not read the camera picture.') }
+        }
+        read();
+      } catch { fail('The headset browser could not open its outward-facing camera.') }
+    }
+    async function beginPairing(token) {
       const id = ++generation;
       pairing = true;
       report.hidden = true;
-      show('Cancel','Connecting to the pairing service…');
+      show('Cancel',token ? 'QR found. Connecting to your phone…' : 'Connecting to the pairing service…');
       try {
-        await Promise.all([import('./phone/peerjs-1.5.5.min.js'), import('./phone/link.js?v=4')]);
+        await Promise.all([import('./phone/peerjs-1.5.5.min.js'), import('./phone/link.js?v=5')]);
         if (generation !== id) return;
         link = window.EncorePhoneLink({
-          role, playlist,
+          role, playlist, ...(token ? {reverse:true,code:token} : {}),
           onCode(pin) {
             if (generation !== id) return;
             show('Cancel','Enter this code on your phone within three minutes.', camera ? 'Camera code' : 'Pairing code', pin.slice(0,3)+' '+pin.slice(3));
