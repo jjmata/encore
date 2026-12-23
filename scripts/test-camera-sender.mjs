@@ -10,16 +10,20 @@ assert.ok(html.includes('href="../">your stage</a>'))
 assert.match(html, /Desk → Videowall → Get Videowall code/)
 assert.match(html, /<video [^>]*muted playsinline/)
 assert.match(html, /id="front"[^>]* checked/)
-assert.match(html, /src="\.\.\/phone\/link.js\?v=6"/)
+assert.match(html, /src="\.\.\/phone\/link.js\?v=7"/)
+assert.match(html, /src="sender.js\?v=4"/)
+assert.match(html, /id="includeAudio"[^>]*>/)
+assert.doesNotMatch(html, /id="includeAudio"[^>]*checked/)
 assert.match(read('sender.js'), /getDisplayMedia/)
 const settle = () => new Promise(resolve => setImmediate(resolve))
 function track(kind='video') {
-  return {kind, readyState:'live', stop() { this.readyState = 'ended' }}
+  return Object.assign(new EventTarget(),{kind, readyState:'live', stop() { this.readyState = 'ended' }})
 }
 class MediaStream {
   constructor(tracks) { this.tracks = tracks }
   getTracks() { return this.tracks }
   getVideoTracks() { return this.tracks.filter(t => t.kind === 'video') }
+  getAudioTracks() { return this.tracks.filter(t => t.kind === 'audio') }
 }
 function camera(getUserMedia,wakeLock,getDisplayMedia) {
   const ui = Object.fromEntries([...html.matchAll(/ id="([^"]+)"/g)].map(([,id]) => [id, {
@@ -32,7 +36,7 @@ function camera(getUserMedia,wakeLock,getDisplayMedia) {
     isSecureContext:true, RTCPeerConnection:class {}, Peer:class {}, MediaStream, document,
     navigator:{mediaDevices:{getUserMedia,getDisplayMedia},wakeLock},
     EncorePhoneLink(options) {
-      const link = {...options,close() { this.closed = true },share(stream) { sent.push(stream) }}
+      const link = {...options,close() { this.closed = true },share(stream, config) { this.config = config; sent.push(stream) }}
       links.push(link)
       return link
     }
@@ -40,7 +44,7 @@ function camera(getUserMedia,wakeLock,getDisplayMedia) {
   page.window = page
   script.runInNewContext(page)
   const submit = () => ui.pair.onsubmit({preventDefault(){}})
-  function pair() {
+  function pair(wallAudio) {
     ui.pin.value = '456 789'
     ui.pin.oninput()
     submit()
@@ -48,7 +52,7 @@ function camera(getUserMedia,wakeLock,getDisplayMedia) {
     assert.equal(link.role,'camera')
     assert.equal(link.code,'456789')
     assert(ui.start.disabled)
-    link.onMatch('2345')
+    link.onMatch('2345',false,wallAudio)
     assert.equal(ui.match.textContent,'2345')
     assert(!ui.check.hidden)
     return link
@@ -174,15 +178,17 @@ for (const action of ['cancel','pagehide','remote']) {
 }
 console.log('Passed camera pairing, lens controls, video-only capture, wake lock and cleanup checks')
 
-// The independent Videowall channel accepts screen capture even on a
-// device with no camera. It must never ask for audio or camera access.
-{
+// Audio starts unchecked. Old stages cannot accept any audio.
+for (const enabled of [false,true]) {
   const video = track(), audio = track('audio'), requests = []
   const {ui,pair,page,sent,document} = camera(undefined,undefined,async options=>{
     requests.push(options)
     return new MediaStream([video,audio])
   })
-  const link = pair()
+  const link = pair(enabled)
+  assert.equal(ui.audioChoice.hidden,!enabled)
+  assert.equal(ui.includeAudio.checked,false)
+  if (!enabled) ui.includeAudio.checked = true
   assert(ui.cameraChoice.hidden && ui.start.disabled && !ui.shareScreen.disabled)
   assert.equal(requests.length,0)
   await ui.shareScreen.onclick()
@@ -194,27 +200,81 @@ console.log('Passed camera pairing, lens controls, video-only capture, wake lock
   assert(ui.viewfinder.hidden && !ui.live.hidden && !ui.screenLiveHint.hidden)
   assert.equal(ui.preview.srcObject,undefined,'no recursive capture preview')
   link.onLive()
-  assert.equal(ui.indicator.textContent,'Screen live')
+  assert.equal(ui.indicator.textContent,'Screen live · Video only')
+  assert.equal(link.config,undefined)
   assert.equal(ui.cancel.textContent,'Stop sharing')
   document.dispatchEvent(new Event('visibilitychange'))
   assert(!link.closed,'switching to a graphics app must not close the feed')
   ui.cancel.onclick()
   assert(link.closed && video.readyState === 'ended' && ui.live.hidden)
 }
+for (const action of ['cancel','ended','remote','missing']) {
+  const requests = [], video = track(), audio = track('audio'), extra = track('audio')
+  audio.contentHint = ''
+  const {ui,pair,sent} = camera(undefined,undefined,async options=>{
+    requests.push(options)
+    return new MediaStream(action === 'missing' ? [video] : [audio,video,extra])
+  })
+  const link = pair(true)
+  ui.includeAudio.checked = true
+  const sharing = ui.shareScreen.onclick()
+  assert.equal(requests.length,1,'the share picker must run inside the click')
+  assert(ui.includeAudio.disabled)
+  await sharing
+  assert.equal(requests[0].audio.suppressLocalAudioPlayback,true)
+  assert.equal(requests[0].video.displaySurface,'browser')
+  assert.equal(requests[0].windowAudio,'window')
+  assert.equal(requests[0].systemAudio,'exclude')
+  assert.equal(sent[0].getVideoTracks()[0],video)
+  assert(ui.viewfinder.hidden && !ui.live.hidden)
+  link.onLive()
+  if (action === 'missing') {
+    assert.equal(sent[0].getTracks().length,1)
+    assert.equal(link.config,undefined)
+    assert.match(ui.indicator.textContent,/Video only/)
+    assert.match(ui.status.textContent,/No audio was shared/)
+  } else {
+    assert.equal(sent[0].getAudioTracks().length,1)
+    assert.equal(sent[0].getAudioTracks()[0],audio)
+    assert.equal(link.config.screenAudio,true)
+    assert.equal(audio.contentHint,'music')
+    assert.equal(extra.readyState,'ended')
+    assert.equal(audio.readyState,'live')
+    assert.match(ui.indicator.textContent,/audio live/)
+    if (action === 'ended') {
+      audio.readyState = 'ended'
+      audio.dispatchEvent(new Event('ended'))
+      assert.match(ui.indicator.textContent,/Video only/)
+      assert.equal(video.readyState,'live')
+      assert(!link.closed)
+    }
+  }
+  if (action === 'remote') link.onEnd('Connection lost.')
+  else ui.cancel.onclick()
+  assert.equal(video.readyState,'ended')
+  if (action !== 'missing') assert.equal(audio.readyState,'ended')
+  pair(true)
+  assert.equal(ui.includeAudio.checked,false,'consent is per pairing')
+  audio.dispatchEvent(new Event('ended'))
+  assert(ui.live.hidden && !ui.check.hidden)
+  ui.cancel.onclick()
+}
 {
   const video = track()
   let cameraCalls=0, screenCalls=0
-  const {ui,pair,sent} = camera(async()=>{cameraCalls++; return new MediaStream([video])},undefined,async()=>{
+  const {ui,pair,sent} = camera(async options=>{assert.equal(options.audio,false); cameraCalls++; return new MediaStream([video])},undefined,async()=>{
     screenCalls++
     throw Object.assign(Error(),{name:'NotAllowedError'})
   })
-  pair()
+  const link = pair(true)
+  ui.includeAudio.checked = true
   await ui.shareScreen.onclick()
   assert.equal(screenCalls,1)
   assert.equal(cameraCalls,0)
   assert.match(ui.status.textContent,/Nothing shared/)
-  assert(!ui.start.disabled && !ui.shareScreen.disabled)
+  assert(!ui.start.disabled && !ui.shareScreen.disabled && !ui.includeAudio.disabled)
   await ui.start.onclick()
+  assert.equal(link.config,undefined)
   assert.equal(cameraCalls,1)
   assert.equal(sent[0].getVideoTracks()[0],video)
   ui.cancel.onclick()
@@ -222,14 +282,15 @@ console.log('Passed camera pairing, lens controls, video-only capture, wake lock
 {
   let grant
   const {ui,pair,sent} = camera(async()=>{throw Error('Unexpected camera')},undefined,()=>new Promise(resolve=>grant=resolve))
-  const link=pair()
+  const link=pair(true)
+  ui.includeAudio.checked = true
   const picker=ui.shareScreen.onclick()
   assert(ui.start.disabled && ui.shareScreen.disabled)
   ui.cancel.onclick()
-  const late=track()
-  grant(new MediaStream([late]))
+  const late=track(), lateAudio=track('audio')
+  grant(new MediaStream([late,lateAudio]))
   await picker
-  assert(link.closed && !sent.length && late.readyState==='ended')
+  assert(link.closed && !sent.length && late.readyState==='ended' && lateAudio.readyState==='ended')
 }
 {
   const {ui,pair} = camera(async()=>new MediaStream([track()]))
@@ -237,7 +298,7 @@ console.log('Passed camera pairing, lens controls, video-only capture, wake lock
   assert(ui.shareScreen.disabled && !ui.screenUnsupported.hidden && !ui.start.disabled)
   ui.cancel.onclick()
 }
-console.log('Passed independent Videowall screen capture, no-audio, permission and cancellation checks')
+console.log('Passed Videowall screen capture, optional audio, fallback, permission and cancellation checks')
 
 // Full-screen captures propagate orientation without locking pixel dimensions,
 // reopening the picker, or sending data to a previous pairing.

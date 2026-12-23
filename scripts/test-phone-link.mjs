@@ -57,10 +57,22 @@ class MediaStream {
   getVideoTracks() { return this.tracks.filter(t => t.kind === 'video') }
   getAudioTracks() { return this.tracks.filter(t => t.kind === 'audio') }
 }
+let nextOfferTracks
 class RTCPeerConnection {
-  addTrack(t) { sent.push(t.kind) }
-  getReceivers() { return [this.receiver] }
-  async createOffer() { return {type:'offer', sdp:'offer'} }
+  tracks = []
+  addTrack(t, stream) {
+    if (this.stream) assert.equal(stream, this.stream, 'send both tracks in one sync group')
+    this.stream = stream
+    assert.ok(stream.getTracks().includes(t))
+    sent.push(t.kind)
+    this.tracks.push(t.kind)
+  }
+  getReceivers() { return this.receivers }
+  async createOffer() {
+    const kinds = nextOfferTracks ?? this.tracks
+    nextOfferTracks = undefined
+    return {type:'offer', sdp:'offer', kinds}
+  }
   async createAnswer() { return {type:'answer', sdp:'answer'} }
   async setLocalDescription(desc) {
     // An ICE candidate can arrive before the opposite side receives the SDP.
@@ -72,26 +84,29 @@ class RTCPeerConnection {
   async addIceCandidate(value) { ice.push([value, this.remoteDescription.type]) }
   async setRemoteDescription(desc) {
     this.remoteDescription = desc
-    if (desc.type === 'offer') this.ontrack(this.receiver = {track:track('video')})
-    else this.connected()
+    if (desc.type === 'offer') {
+      this.receivers = desc.kinds.map(kind => ({track:track(kind)}))
+      for (const receiver of this.receivers) this.ontrack(receiver)
+    } else this.connected()
   }
   close() { this.closed = true }
 }
-function open(code, role, playlist, reverse) {
+function open(code, role, playlist, reverse, wallAudio) {
   const page = {crypto, Peer, RTCPeerConnection, MediaStream,
     setTimeout(fn) { timers.add(fn); return fn }, clearTimeout(fn) { timers.delete(fn) }}
   page.window = page
   script.runInNewContext(page)
   const state = {videos:[], ends:[], orientations:[]}
-  state.link = page.EncorePhoneLink({code, role, playlist, reverse,
-    onCode(value) { state.code = value }, onMatch(value, youtube) { state.match = value; state.youtube = youtube },
+  state.link = page.EncorePhoneLink({code, role, playlist, reverse, wallAudio,
+    onCode(value) { state.code = value },
+    onMatch(value, youtube, audio) { state.match = value; state.youtube = youtube; state.wallAudio = audio },
     onVideo(stream) { state.videos.push(stream) }, ...(role === 'camera' && !code ? {onOrientation(value) { state.orientations.push({...value}) }} : {}), onEnd(msg) { state.ends.push(msg) },
     onLive(id) { state.live = true; state.playlist = id }
   })
   return state
 }
-async function pair(role, playlist) {
-  const stage = open(undefined, role, playlist)
+async function pair(role, playlist, wallAudio) {
+  const stage = open(undefined, role, playlist, false, wallAudio)
   await settle()
   assert.match(stage.code, /^\d{6}$/)
   const room = role === 'camera' ? 'encore-camera-' : 'encore-stage-'
@@ -103,6 +118,54 @@ async function pair(role, playlist) {
   assert.equal(peers.size, 0, 'paired devices retire their public IDs')
   assert.equal(stage.videos.length, 0, 'pairing alone never sends a picture')
   return {stage, phone}
+}
+for (const audioFirst of [false, true]) {
+  const {stage, phone} = await pair('camera', undefined, true)
+  assert.equal(phone.wallAudio, true)
+  const video = track('video'), audio = track('audio'), extra = track('audio')
+  sent.length = 0
+  if (audioFirst) nextOfferTracks = ['audio', 'video']
+  await phone.link.share(new MediaStream([video, audio, extra]), {screenAudio:true})
+  await settle()
+  assert.deepEqual(sent, ['video','audio'])
+  assert.equal(extra.readyState, 'ended')
+  assert.equal(audio.readyState, 'live')
+  assert.equal(stage.videos.length, 1, 'attach combined media exactly once')
+  const [remote] = stage.videos
+  assert.equal(remote.getVideoTracks().length, 1)
+  assert.equal(remote.getAudioTracks().length, 1)
+  assert.ok(stage.live && phone.live)
+  if (audioFirst) video.dispatchEvent(new Event('ended'))
+  else stage.link.close()
+  await settle()
+  assert.ok([video, audio, ...remote.getTracks()].every(t => t.readyState === 'ended'))
+}
+// A cached stage, camera-only request, unsupported source, or lyrics link
+// must all preserve video and discard any unexpected audio.
+for (const [role, capable, requested, ended] of [
+  ['camera', false, true], ['camera', true, false], ['camera', true, true, true], ['phone', true, true]
+]) {
+  const {stage, phone} = await pair(role, undefined, capable)
+  assert.equal(phone.wallAudio, capable && role === 'camera')
+  const audio = track('audio')
+  if (ended) audio.stop()
+  await phone.link.share(new MediaStream([track('video'), audio]), {screenAudio:requested})
+  await settle()
+  assert.equal(audio.readyState, 'ended')
+  assert.equal(stage.videos[0].getAudioTracks().length, 0)
+  stage.link.close()
+  await settle()
+}
+for (const [advertised, offered] of [
+  [false, ['video','audio']], [true, ['video']], [true, ['audio','audio']],
+  [true, ['video','video']], [true, ['video','audio','audio']]
+]) {
+  const {stage, phone} = await pair('camera', undefined, true)
+  nextOfferTracks = offered
+  await phone.link.share(new MediaStream([track('video'),track('audio')]), {screenAudio:advertised})
+  await settle()
+  assert.equal(stage.videos.length, 0, 'unexpected tracks must never reach playback')
+  assert.equal(stage.ends.length, 1)
 }
 {
   const id = 'PLC77007E23FF423C6'
@@ -219,7 +282,7 @@ for (const stoppedBy of ['stage', 'browser']) {
   assert.equal(stage.videos.length,1)
   assert.equal(stream.getAudioTracks()[0].readyState,'ended')
   // The new default QR direction and an independent Videowall source must
-  // coexist. The transport remains video-only for screen as well as camera.
+  // coexist. Neither source requests audio here.
   const wall = await pair('camera')
   const wallVideo = new MediaStream([track('video'),track('audio')])
   await wall.phone.link.share(wallVideo)
@@ -240,4 +303,4 @@ for (const stoppedBy of ['stage', 'browser']) {
 }
 assert.equal(peers.size, 0)
 assert.equal(timers.size, 0)
-console.log('Passed phone pairing, video-only streaming, teardown and invalid code checks')
+console.log('Passed phone pairing, Videowall audio negotiation, video-only streaming, teardown and invalid code checks')

@@ -1,4 +1,4 @@
-// Independent video-only links for the mic stand and the concert screen.
+// Independent links for the mic stand and the concert screen.
 // Neither opening the Desk nor selecting a tab starts a connection.
 (() => {
   'use strict';
@@ -73,7 +73,7 @@
     const portrait = {mount:'mic', width:.084, height:.18};
     const landscape = {mount:'mic', width:.18, height:.084};
     const owner = monitor.phone = {
-      preview,
+      preview, wallAudio: camera,
       get fit() { return camera ? null : playlist ? monitor.wideFit : portrait },
       get rotated() { return camera || playlist ? null : landscape },
       get pending() { return pairing },
@@ -112,9 +112,75 @@
         el('Mount').hidden = el('GetCode').hidden = false;
       };
     }
+    let stopAudio;
     if (camera) {
       el('Rotate').onclick = () => monitor.rotateWall();
       el('AutoRotate').onclick = () => monitor.rotateWall(true);
+    }
+    // Keep the soundtrack out of the microphone effects and the preview's
+    // retry loop. Playback must also work when the wall is out of view.
+    function playWallAudio(track, id) {
+      const sound = el('Sound'), volume = el('Volume'), play = el('Play');
+      const controls = el('AudioControls');
+      const source = new MediaStream([track]);
+      const active = () => generation === id && sound.srcObject === source;
+      const update = () => {
+        if (!active()) return;
+        status.textContent = !play.hidden ? 'Connected · Select Play audio' :
+          track.muted ? 'Connected · Waiting for audio' :
+          sound.volume === 0 ? 'Connected · Audio muted' : 'Connected · Video + audio';
+      };
+      function adjust() {
+        sound.volume = Number(volume.value) / 100;
+        el('Level').textContent = volume.value + '%';
+        update();
+      }
+      async function playMusic() {
+        if (!active()) return;
+        try {
+          await sound.play();
+          if (active()) play.hidden = true;
+        } catch {
+          if (active()) play.hidden = false;
+        }
+        update();
+      }
+      function resume() { if (sound.paused) playMusic() }
+      function end() {
+        if (!active()) return;
+        stopAudio();
+        status.textContent = 'Connected · Video only';
+      }
+      stopAudio = () => {
+        stopAudio = null;
+        track.removeEventListener('mute', update);
+        track.removeEventListener('unmute', update);
+        track.removeEventListener('ended', end);
+        $('toMic').removeEventListener('click', resume);
+        $('vr').removeEventListener('click', resume);
+        sound.onpause = sound.onplaying = null;
+        sound.pause();
+        sound.srcObject = null;
+        controls.hidden = play.hidden = true;
+        play.onclick = volume.oninput = null;
+      };
+      play.hidden = true;
+      controls.hidden = false;
+      play.onclick = playMusic;
+      volume.oninput = adjust;
+      sound.onpause = sound.onplaying = () => {
+        if (!active()) return;
+        play.hidden = !sound.paused;
+        update();
+      };
+      $('toMic').addEventListener('click', resume);
+      $('vr').addEventListener('click', resume);
+      track.addEventListener('mute', update);
+      track.addEventListener('unmute', update);
+      track.addEventListener('ended', end);
+      sound.srcObject = source;
+      adjust();
+      playMusic();
     }
     function show(action, message, title='', value='') {
       const live = monitor.owner === owner;
@@ -157,6 +223,7 @@
     }
     function reset(message='') {
       generation++;
+      stopAudio?.();
       stopScan();
       pairing = matched = false;
       link?.close(); link = null;
@@ -343,10 +410,10 @@
       report.hidden = true;
       show('Cancel',token ? 'QR found. Connecting to your phone…' : 'Connecting to the pairing service…');
       try {
-        await Promise.all([import('./phone/peerjs-1.5.5.min.js'), import('./phone/link.js?v=6')]);
+        await Promise.all([import('./phone/peerjs-1.5.5.min.js'), import('./phone/link.js?v=7')]);
         if (generation !== id) return;
         link = window.EncorePhoneLink({
-          role, playlist, ...(token ? {reverse:true,code:token} : {}),
+          role, playlist, wallAudio: owner.wallAudio, ...(token ? {reverse:true,code:token} : {}),
           onCode(pin) {
             if (generation !== id) return;
             show('Cancel','Enter this code on your device within three minutes.', camera ? 'Videowall code' : 'Pairing code', pin.slice(0,3)+' '+pin.slice(3));
@@ -365,8 +432,10 @@
             const video = monitor.attach(stream, owner);
             if (!video || generation !== id) return;
             show(camera ? 'Stop Videowall' : 'Stop mirroring','Waiting for the first picture…');
+            const audio = owner.wallAudio && stream.getAudioTracks?.()[0];
+            if (audio && audio.readyState !== 'ended') playWallAudio(audio, id);
             const ready = () => {
-              if (generation === id) status.textContent = 'Connected · Video only';
+              if (generation === id && !stopAudio) status.textContent = 'Connected · Video only';
             };
             if (video.readyState >= 2) ready();
             else video.addEventListener('loadeddata', ready, {once:true});

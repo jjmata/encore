@@ -10,7 +10,8 @@ const emit = (to, type, fields) => to.dispatchEvent(Object.assign(new Event(type
 
 const settle = () => new Promise(resolve => setImmediate(resolve))
 const markup = readFileSync(new URL('../src/index.html', import.meta.url), 'utf8')
-const sliders = Object.fromEntries([...markup.matchAll(/<input id="(\w+)" type="range"([^>]*)>/g)]
+const mix = markup.match(/<dialog id="mix"[^>]*>([\s\S]*?)<\/dialog>/)[1]
+const sliders = Object.fromEntries([...mix.matchAll(/<input id="(\w+)" type="range"([^>]*)>/g)]
   .map(([,id,attrs]) => [id, Object.fromEntries([...attrs.matchAll(/(min|max|step|value)="(\d+)"/g)]
     .map(([,key,value]) => [key,value]))]))
 
@@ -177,7 +178,6 @@ async function enterVR({onStage = true, muted, monitor, camera, denyXR, micError
   return {draw, visible, rhythm, hops, venues, dusk: () => dusk, check, stopped, off, session, track, page, ui, stats, contexts, graph, view: () => lastView, requests: () => requests}
 }
 
-const mix = markup.match(/<dialog id="mix"[^>]*>([\s\S]*?)<\/dialog>/)[1]
 assert.deepEqual(Object.keys(sliders), ['level', 'echo', 'echoDelay'])
 assert.equal((mix.match(/<button /g) || []).length, 1, 'close is the only button in mic settings')
 assert.doesNotMatch(markup, /micToggle|micCut|Enable mic|Turn off mic/i)

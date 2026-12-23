@@ -3,6 +3,7 @@
   const $ = id => document.getElementById(id);
   const pin = $('pin'), connect = $('connect'), start = $('start'), cancel = $('cancel');
   const preview = $('preview'), indicator = $('indicator'), shareScreen = $('shareScreen');
+  const includeAudio = $('includeAudio');
   const cameraAvailable = typeof navigator.mediaDevices?.getUserMedia === 'function';
   const screenAvailable = typeof navigator.mediaDevices?.getDisplayMedia === 'function';
   const supported = window.isSecureContext && (cameraAvailable || screenAvailable) &&
@@ -22,17 +23,22 @@
     $('cameraChoice').hidden = !cameraAvailable;
     $('screenUnsupported').hidden = screenAvailable;
     $('screenIntro').hidden = !screenAvailable;
+    $('audioChoice').hidden = !screenAvailable || !session?.wallAudio;
     for (const name of ['pair', 'check', 'live']) $(name).hidden = view !== name;
     cancel.hidden = !session;
     cancel.textContent = showing ? (screen ? 'Stop sharing' : 'Stop camera') : 'Cancel';
     pin.disabled = !supported || !!session;
     connect.disabled = pin.disabled || pin.value.length !== 6;
     start.disabled = $('lens').disabled = view !== 'check' || !cameraAvailable || !!session?.requestingCapture;
-    shareScreen.disabled = view !== 'check' || !screenAvailable || !!session?.requestingCapture;
+    includeAudio.disabled = shareScreen.disabled = view !== 'check' || !screenAvailable || !!session?.requestingCapture;
     $('status').hidden = !message;
     $('status').textContent = message;
   }
   const stop = stream => stream?.getTracks().forEach(track => track.stop());
+  function liveLabel(current) {
+    if (current.kind === 'camera') return 'Camera live';
+    return current.stream.getAudioTracks().some(t => t.readyState === 'live') ? 'Screen + audio live' : 'Screen live · Video only';
+  }
   function reset(message='') {
     const current = session;
     session = null;
@@ -113,15 +119,18 @@
     try {
       current.link = window.EncorePhoneLink({
         role:'camera', code:pin.value,
-        onMatch(value) {
+        onMatch(value, _youtube, wallAudioSupported) {
           if (current !== session) return;
+          current.wallAudio = wallAudioSupported === true;
+          includeAudio.checked = false;
           pin.value = '';
           $('match').textContent = value;
           state('check');
         },
         onLive() {
           if (current !== session || !current.stream) return;
-          indicator.textContent = current.kind === 'screen' ? 'Screen live' : 'Camera live';
+          current.live = true;
+          indicator.textContent = liveLabel(current);
           indicator.classList.add('ready');
         },
         onEnd(message) { if (current === session) reset(current.kind === 'screen' && /camera/i.test(message) ? 'Videowall screen sharing stopped.' : message) }
@@ -135,14 +144,18 @@
     const screen = kind === 'screen';
     if (!current || current.stream || current.requestingCapture || (screen ? shareScreen.disabled : start.disabled)) return;
     const rear = $('rear').checked;
+    const wantAudio = screen && current.wallAudio && includeAudio.checked;
     current.requestingCapture = true;
     current.kind = kind;
-    start.disabled = $('lens').disabled = shareScreen.disabled = true;
+    start.disabled = $('lens').disabled = shareScreen.disabled = includeAudio.disabled = true;
     let capture;
     try {
       // The share picker must run synchronously from the user's tap.
       capture = screen
-        ? await navigator.mediaDevices.getDisplayMedia({video:true,audio:false})
+        ? await navigator.mediaDevices.getDisplayMedia(wantAudio ? {
+          video:{displaySurface:'browser'}, audio:{suppressLocalAudioPlayback:true},
+          windowAudio:'window', systemAudio:'exclude'
+        } : {video:true,audio:false})
         : await navigator.mediaDevices.getUserMedia({
         video:{facingMode:rear ? {exact:'environment'} : 'user',
           width:{ideal:1280}, height:{ideal:720}, frameRate:{ideal:24}},
@@ -161,10 +174,18 @@
     if (current !== session) { stop(capture); return }
     current.requestingCapture = false;
     const [track] = capture.getVideoTracks();
-    for (const other of capture.getTracks()) if (other !== track) other.stop();
+    const audio = wantAudio && capture.getAudioTracks().find(t => t.readyState === 'live');
+    for (const other of capture.getTracks()) if (other !== track && other !== audio) other.stop();
     if (!track || track.readyState === 'ended') { stop(capture); state('check',screen ? 'No screen selected. Try again.' : 'No live camera. Try again.'); return }
     try {
-      current.stream = new MediaStream([track]);
+      current.stream = new MediaStream(audio ? [track,audio] : [track]);
+      if (audio) {
+        audio.addEventListener('ended', () => {
+          if (current !== session) return;
+          if (current.live) indicator.textContent = liveLabel(current);
+          state('live','Audio sharing stopped. Screen sharing continues.');
+        }, {once:true});
+      }
       if (screen) {
         // Do not constrain screen width/height: iOS may need to swap them
         // when the device rotates. Hints are best-effort;
@@ -172,6 +193,7 @@
         try {
           if ('contentHint' in track) track.contentHint = 'detail';
           track.applyConstraints?.({frameRate:{max:30}}).catch(() => {});
+          if (audio && 'contentHint' in audio) audio.contentHint = 'music';
         } catch {}
       } else {
         const facing = track.getSettings?.().facingMode;
@@ -180,10 +202,10 @@
       }
       indicator.textContent = 'Connecting…';
       indicator.classList.remove('ready');
-      state('live');
+      state('live', wantAudio && !audio ? 'No audio was shared. To try again, stop sharing and select a Chrome tab with Share tab audio enabled.' : '');
       playPreview();
       keepAwake();
-      await current.link.share(current.stream);
+      await current.link.share(current.stream, audio ? {screenAudio:true} : undefined);
       if (screen && current === session) watchOrientation(current, track);
     } catch {
       stop(capture);

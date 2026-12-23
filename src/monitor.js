@@ -22,21 +22,24 @@
       get owner() { return current?.owner },
       attach(stream, owner) {
         const [track] = stream.getVideoTracks();
-        if (current || !track || track.readyState === 'ended' || stream.getTracks().length !== 1) {
+        const audio = camera && owner === this.phone && owner.wallAudio && stream.getAudioTracks?.()[0];
+        if (current || !track || track.readyState === 'ended' || stream.getTracks().length !== (audio ? 2 : 1)) {
           release(stream);
           owner.ended('Expected one live video track. Try again.');
           return;
         }
         const video = document.createElement('video');
         video.muted = video.playsInline = video.disablePictureInPicture = video.disableRemotePlayback = true;
-        const slot = current = {stream, video, owner};
+        const slot = current = {stream, video, owner, audio};
         const finish = reason => { if (current === slot) this.disconnect(reason) };
         try {
           this.fit = owner.fit;
           owner.preview.append(video);
           track.addEventListener('ended', () => finish('Source ended'), {once:true});
           video.onresize = () => this.fitVideo(true);
-          video.srcObject = stream;
+          // XR can pause or rebind the preview. Keep music playing separately.
+          if (audio) audio.enabled = xrState !== 'hidden';
+          video.srcObject = audio ? new MediaStream([track]) : stream;
           slot.feed = window.createMirrorFeed({monitor, track, video, finish,
             phone: owner === this.phone, retryPreview: owner.retryPreview,
             label, report: text => owner.report?.(text)});
@@ -99,7 +102,11 @@
         this.disconnect('Stopped');
         this.cancelPending?.();
       },
-      xrState(state) { xrState = state; current?.feed?.xrState(state) },
+      xrState(state) {
+        xrState = state;
+        if (current?.audio) current.audio.enabled = state !== 'hidden';
+        current?.feed?.xrState(state);
+      },
       tick() { current?.feed?.tick(); this.fitVideo() },
       onUpload() { current?.feed?.onUpload() },
       failed() { current?.feed?.failed() }

@@ -72,7 +72,7 @@
 </div>
 <div id="joystick" hidden><div></div></div>
 <aside id="visits" class="hud" hidden aria-label="Analytics cookies">
- <span>Allow <a href="https://policies.google.com/technologies/partner-sites" target="_blank" rel="noopener noreferrer">Google Analytics</a> cookies to count visits by device, VR entries and mic use? No audio is sent.</span>
+ <span>Allow <a href="https://policies.google.com/technologies/partner-sites" target="_blank" rel="noopener noreferrer">Google Analytics</a> cookies to count visits by device, VR entries and mic use? Analytics receives no audio.</span>
  <button id="declineVisits">Decline</button><button id="allowVisits">Allow</button>
 </aside>
 <div id="loading" role="status"><svg><use href="#encoreMark"/></svg><span>Lighting the stage…</span></div>
@@ -214,18 +214,23 @@
   <div class="deskStrip">
    <div id="cameraSteps" class="pairSteps">
     <h3>Go live on the big screen</h3>
-    <p>Share a camera or an iPad/computer screen for concert visuals. The lyrics phone remains independent.</p>
+    <p>Share a camera or screen. For music, open the link in Chrome on the computer playing the song.</p>
     <ol>
      <li>On the same Wi-Fi, <span id="cameraScanHint" hidden>scan the QR code or </span>open this link on the visual source device.<br><a id="cameraUrl" class="pairUrl" target="_blank" rel="noopener noreferrer"></a></li>
      <li>Select <strong>Get Videowall code</strong> here. Enter the six digits on that device.</li>
-     <li>Check the four digits match, then tap <strong>Start camera</strong> or <strong>Share screen</strong>. Use a landscape source for full-width visuals.</li>
+     <li>Check the four digits match. Choose <strong>Start camera</strong> or <strong>Share screen</strong>. For music, check <strong>Include audio</strong> before sharing.</li>
     </ol>
    </div>
    <div id="cameraLive" hidden>
     <h3>Videowall is live</h3>
-    <p>Keep the source device unlocked. Aim its camera at the performer, or switch to the shared graphics or concert visuals.</p>
-    <p>Go to the mic and look behind you. You can also see the screen from the balcony.</p>
-    <p>The source sends video only. Leaving VR stops sharing.</p>
+    <p>Look behind you at the mic or switch to the balcony. Keep the sharing device unlocked. Leaving VR stops sharing.</p>
+    <div id="cameraAudioControls" hidden>
+     <audio id="cameraSound"></audio>
+     <div class="row"><label for="cameraVolume">Videowall volume</label><output id="cameraLevel" for="cameraVolume">70%</output></div>
+     <input id="cameraVolume" type="range" min="0" max="100" value="70">
+     <button type="button" class="push" id="cameraPlay" hidden>Play audio</button>
+     <p>Control the song on the sharing device. The right grip mutes only your mic.</p>
+    </div>
    </div>
   </div>
   <div id="cameraControls" class="pairControls">

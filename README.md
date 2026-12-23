@@ -10,7 +10,7 @@
 2. Start at low volume. Press **2** to stand at the mic and allow microphone access if asked. Use **[** and **]** to step through the sample lines on the monitor.
 3. Open **Desk → Stage monitor** to paste your own lyrics or import a text file. The white line is the current cue. The pink line comes next.
 4. Open **Mic** to adjust **PA level**, **Arena echo** and **Echo delay**. Your voice plays locally. Encore never records or uploads it.
-5. On the hosted game, open **Desk → Videowall** to put a live camera on the big screen in either venue. You can use it with or without a separate lyrics phone.
+5. Open **Desk → Videowall** to show a live camera or share a screen with optional audio. You can use it with or without a separate lyrics phone.
 
 **Desk → Listen** loads an official Spotify or Apple Music player from a shared song, album or playlist link. Loading a player stops the mic and audience sound. Leaving Listen closes the player. For a performance, play music separately and use your own cues or mirror your phone. The player requires an internet connection and may offer only a preview.
 
@@ -106,9 +106,15 @@ The phone requests screen video only. Encore does not request the phone mic, rec
 
 The camera sends video only. Music playback and the Quest microphone work as before. **Stop Videowall** ends just that feed. Stopping the lyric mirror leaves the camera running. Leaving VR stops both. Open **?** after a session for separate local video reports.
 
-### Use an iPad or computer for concert visuals
+### Share a screen with optional audio
 
-Pair the visual source through **Desk → Videowall** and [the same pairing page](https://encorekaraoke.club/camera/). Check the four matching digits, tap **Share screen**, then select a tab/window or Share Entire Screen. Leave the pairing page open and switch to your graphics or video app. The preview appears in the stage Desk, not the source device (avoiding a recursive screen capture). The rear wall preserves the original aspect ratio and sends picture only; no screen audio or mic is captured. The lyrics phone can remain connected separately. A source browser must support screen sharing; iPadOS Safari 27 or later is the intended device path, subject to device testing. Protected media may be blacked out. Use Focus and only share content you have permission to display.
+1. On the stage, choose **Desk → Videowall → Get Videowall code**. Open [Videowall](https://encorekaraoke.club/camera/) on the same Wi-Fi in the Chrome profile playing YouTube. Enter the six digits and check the four-digit match.
+2. For music, check **Include audio** before selecting **Share screen**. Under **Chrome Tab**, choose the video title and enable **Share tab audio**. If an installed YouTube app is missing from the list, open the video in a regular Chrome tab. A shared window can include sound from other tabs or apps. Check what the picker offers.
+3. Check the preview and **Video + audio** status on stage. If prompted, select **Play audio**. Set **Videowall volume** before entering VR. Leave the sender open and control playback on the computer. Encore asks Chrome to silence local tab playback, but some sources still play on the computer.
+
+The sender never requests a microphone. The shared sound travels alongside the picture over the paired WebRTC connection. Music keeps playing when you turn away from the wall or mute the stage mic. **Stop Videowall** or exit VR to end both tracks.
+
+Screen sharing defaults to video only. You can still share graphics from an iPad or another supported browser. If a browser returns no audio, the picture continues and the sender reports **Video only**. Reload both pages before pairing if **Include audio** is missing. Protected media may appear blank and full-screen shares can show notifications.
 
 ## Hosting Encore
 

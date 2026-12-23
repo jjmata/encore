@@ -60,6 +60,10 @@ fieldset input:focus-visible+span{outline:2px solid #f7bdd5}
 #check p:last-of-type,#live p{font-size:15px;margin-bottom:0}
 #viewfinder{position:relative}
 #screenChoice{border-top:1px solid #fff3;margin-top:22px;padding-top:18px}
+#screenIntro{margin-bottom:0}
+#audioChoice label{display:flex;align-items:center;justify-content:center;gap:10px;min-height:44px;color:var(--pink);font-weight:600;cursor:pointer}
+#includeAudio{margin:0;width:19px;height:19px;accent-color:var(--pink)}
+#audioChoice #audioHint{font-size:14px}
 #screenUnsupported{font-size:14px;margin-top:12px}
 main.active.screen{display:block;width:min(100%,440px)}
 main.active.screen #cancel{width:100%}
@@ -98,7 +102,7 @@ main.active{width:min(100%,760px)}
  </form>
  <section id="check" hidden>
   <h1>Check your stage</h1>
-  <p>Only share video if these four digits match the <strong>Videowall</strong> tab in Desk.</p>
+  <p>Share only if these four digits match the <strong>Videowall</strong> tab in Desk.</p>
   <output id="match" aria-label="Match number"></output>
   <div id="cameraChoice">
   <fieldset id="lens" aria-label="Choose camera">
@@ -109,7 +113,11 @@ main.active{width:min(100%,760px)}
   <button type="button" id="start" disabled>Start camera</button>
   </div>
   <div id="screenChoice">
-   <p id="screenIntro">Or share your iPad or computer screen for graphics and concert visuals. Choose a window/tab if offered, or use Share Entire Screen. Notifications may appear; use Focus for privacy.</p>
+   <p id="screenIntro">Or share a tab, window or screen. Sharing your entire screen may show notifications.</p>
+   <div id="audioChoice" hidden>
+    <label><input type="checkbox" id="includeAudio" aria-describedby="audioHint" autocomplete="off">Include audio</label>
+    <p id="audioHint">For YouTube, choose <strong>Chrome Tab</strong> and enable <strong>Share tab audio</strong>. Window audio may include other tabs.</p>
+   </div>
    <button type="button" id="shareScreen" disabled>Share screen</button>
    <p id="screenUnsupported" hidden>Screen sharing is unavailable in this browser. Try Safari on iPadOS/iOS 27 or later, or a supported desktop browser.</p>
   </div>
@@ -121,15 +129,15 @@ main.active{width:min(100%,760px)}
  <section id="live" hidden>
   <h1 id="indicator" aria-live="polite">Connecting…</h1>
   <p id="cameraLiveHint">Keep this page open and the phone unlocked. Turn sideways to fill the stage screen.</p>
-  <p id="screenLiveHint" hidden>Switch to your concert visuals. Keep this browser page open and this device unlocked. The stage shows the shared picture; audio stays on this device.</p>
+  <p id="screenLiveHint" hidden>Keep this page open and your device unlocked. Check the preview on your stage.</p>
  </section>
  <p role="status" id="status" hidden></p>
  <button type="button" id="cancel" hidden>Cancel</button>
- <footer>Encore sends only the video source you choose, with no microphone or screen audio. Pairing uses PeerJS Cloud. Video travels directly to your stage.</footer>
+ <footer>Pairing uses PeerJS Cloud. Video and any audio you choose to share go directly to your stage. This page never requests microphone access.</footer>
  <noscript>Open this page in a browser with JavaScript enabled.</noscript>
 </main>
 <script src="../phone/peerjs-1.5.5.min.js"></script>
-<script src="../phone/link.js?v=6"></script>
-<script src="sender.js?v=3"></script>
+<script src="../phone/link.js?v=7"></script>
+<script src="sender.js?v=4"></script>
 </body>
 </html>

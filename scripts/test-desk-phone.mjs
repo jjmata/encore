@@ -29,11 +29,18 @@ function stage(url = 'https://shows.example/', secure = true, baseUrl = '', webR
   const $ = id => ui[id] ||= element()
   $('showPhone').hidden = true
   $('showCamera').hidden = true
+  $('cameraAudioControls').hidden = $('cameraPlay').hidden = true
+  $('cameraVolume').value = '70'
+  $('cameraSound').paused = true
   $('showYoutube').hidden = $('youtubePlayer').hidden = true
   $('mirrorReport').hidden = true
   const page = Object.assign(new EventTarget(), {
     EncoreConfig: {baseUrl, soundcheck: true}, URL, URLSearchParams, location: new URL(url), isSecureContext: secure, navigator: {},
     performance: {now: () => now}, clearTimeout, setTimeout, RTCPeerConnection: webRTC ? class {} : undefined,
+    MediaStream: class {
+      constructor(tracks) { this.tracks = tracks }
+      getTracks() { return Array.from(this.tracks) }
+    },
     document: {getElementById: $, createElement: element, querySelectorAll: () => []},
     async loadModule(path) { imports.push(path) },
     EncorePhoneLink(callbacks) {
@@ -68,7 +75,8 @@ function stage(url = 'https://shows.example/', secure = true, baseUrl = '', webR
 
 function stream(extra = []) {
   const track = Object.assign(new EventTarget(), {kind:'video', readyState:'live', stop() { this.readyState = 'ended' }})
-  return {track, getVideoTracks: () => [track], getTracks: () => [track, ...extra]}
+  return {track, getVideoTracks: () => [track], getAudioTracks: () => extra.filter(t => t.kind === 'audio'),
+    getTracks: () => [track, ...extra]}
 }
 
 const markup = readFileSync(new URL('../src/index.html', import.meta.url), 'utf8')
@@ -213,6 +221,7 @@ for (const query of ['', '?dev']) for (const first of ['camera', 'phone']) {
     await ui[role+'Action'].onclick()
     const link = channels[role] = links.at(-1)
     assert.equal(link.role, role)
+    assert.equal(link.wallAudio, role === 'camera')
     link.onCode('456321')
     link.onMatch('8364')
     if (role === 'camera') assert.match(ui.cameraStatus.textContent, /Start camera/)
@@ -220,6 +229,7 @@ for (const query of ['', '?dev']) for (const first of ['camera', 'phone']) {
     link.onVideo(outgoing[role])
     const video = inputs[role].source
     assert(ui[role+'Preview'].child === video && video.srcObject === outgoing[role] && video.muted)
+    assert(ui.cameraAudioControls.hidden && !ui.cameraSound.srcObject)
     if (role === 'camera' && role === first) assert(desk.enabled && !monitor.active)
   }
   assert(!desk.enabled && monitor.live && wall.live)
@@ -239,6 +249,77 @@ for (const query of ['', '?dev']) for (const first of ['camera', 'phone']) {
   for (const {track} of Object.values(outgoing)) assert.equal(track.readyState, 'ended')
   assert.match(ui.cameraReport.textContent, /Stage camera/)
   assert.match(ui.mirrorReport.textContent, /Phone mirror/)
+}
+
+// A wall's music must survive a hidden preview or a failed texture upload.
+// A missing user gesture must leave the video playing with a visible retry.
+for (const mode of ['normal', 'blocked', 'ended', 'late', 'duplicate']) {
+  const {ui, page, desk, links} = stage()
+  const wall = page.EncoreCamera
+  desk.open()
+  ui.showCamera.onclick()
+  await ui.cameraAction.onclick()
+  const link = links.at(-1)
+  link.onMatch('8888')
+  const makeAudio = () => Object.assign(new EventTarget(), {
+    kind:'audio', readyState:'live', stop() { this.readyState = 'ended' }
+  })
+  const music = makeAudio(), input = stream(mode === 'duplicate' ? [music, makeAudio()] : [music])
+  const sound = ui.cameraSound
+  let rejectPlay
+  const play = sound.play
+  if (mode === 'blocked') sound.play = async () => { throw Error('NotAllowedError') }
+  if (mode === 'late') sound.play = () => new Promise((_, reject) => { rejectPlay = reject })
+  link.onVideo(input)
+  if (mode === 'duplicate') {
+    assert(link.closed && !wall.live && !sound.srcObject && ui.cameraAudioControls.hidden)
+    assert(input.getTracks().every(t => t.readyState === 'ended'))
+    continue
+  }
+  await new Promise(resolve => setImmediate(resolve))
+  const video = ui.cameraPreview.child
+  video.dispatchEvent(new Event('loadeddata'))
+  assert(wall.live && video.muted && !ui.cameraAudioControls.hidden)
+  assert.deepEqual(video.srcObject.getTracks(), [input.track])
+  assert.deepEqual(sound.srcObject.getTracks(), [music])
+  assert.equal(sound.volume, .7)
+  if (mode === 'blocked') {
+    assert(!ui.cameraPlay.hidden && sound.paused)
+    assert.match(ui.cameraStatus.textContent, /Play audio/)
+    sound.play = play
+    await ui.cameraPlay.onclick()
+  }
+  if (mode === 'late') {
+    wall.stop()
+    rejectPlay(Error('Canceled'))
+    await new Promise(resolve => setImmediate(resolve))
+    assert(ui.cameraPlay.hidden && ui.cameraAudioControls.hidden && !sound.srcObject)
+    continue
+  }
+  assert(!sound.paused && ui.cameraPlay.hidden)
+  assert.match(ui.cameraStatus.textContent, /Video \+ audio/)
+  ui.cameraVolume.value = '25'
+  ui.cameraVolume.oninput()
+  assert.equal(sound.volume, .25)
+  assert.equal(ui.cameraLevel.textContent, '25%')
+  ui.toMic.onclick()
+  wall.xrState('visible')
+  wall.failed()
+  assert(!sound.paused && music.enabled && wall.live)
+  wall.xrState('hidden')
+  assert(!music.enabled)
+  wall.xrState('visible')
+  assert(music.enabled && sound.volume === .25)
+  if (mode === 'ended') {
+    music.stop()
+    music.dispatchEvent(new Event('ended'))
+    assert(wall.live && !sound.srcObject && ui.cameraAudioControls.hidden)
+    assert.match(ui.cameraStatus.textContent, /Video only/)
+  }
+  if (mode === 'normal') link.onEnd('Screen disconnected')
+  else wall.stop()
+  assert(!wall.live && link.closed && !sound.srcObject && sound.paused && ui.cameraAudioControls.hidden)
+  assert(input.getTracks().every(t => t.readyState === 'ended'))
 }
 
 async function matchedStage() {
@@ -314,7 +395,7 @@ assert(desk.enabled && !monitor.active && !draw().fit)
 const pending = ui.phoneAction.onclick()
 ui.showMusic.onclick()
 await pending
-assert.deepEqual(imports, ['./phone/peerjs-1.5.5.min.js','./phone/link.js?v=6'])
+assert.deepEqual(imports, ['./phone/peerjs-1.5.5.min.js','./phone/link.js?v=7'])
 assert(!links.length && !monitor.phone.pending, 'cancel while loading cannot start a late connection')
 ui.showPhone.onclick()
 await ui.phoneAction.onclick()
