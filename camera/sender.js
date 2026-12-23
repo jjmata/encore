@@ -10,6 +10,14 @@
     window.RTCPeerConnection && window.Peer && window.EncorePhoneLink;
   let session = null;
 
+  function shareLabel() {
+    shareScreen.textContent = !session?.wallAudio ? 'Share screen' :
+      includeAudio.checked ? 'Share screen with audio' : 'Share screen without audio';
+  }
+  includeAudio.onchange = () => {
+    shareLabel();
+    $('status').hidden = true;
+  };
   function state(view, message='') {
     const showing = view === 'live';
     const screen = session?.kind === 'screen';
@@ -24,6 +32,8 @@
     $('screenUnsupported').hidden = screenAvailable;
     $('screenIntro').hidden = !screenAvailable;
     $('audioChoice').hidden = !screenAvailable || !session?.wallAudio;
+    $('audioUnavailable').hidden = view !== 'check' || !screenAvailable || !!session?.wallAudio;
+    shareLabel();
     for (const name of ['pair', 'check', 'live']) $(name).hidden = view !== name;
     cancel.hidden = !session;
     cancel.textContent = showing ? (screen ? 'Stop sharing' : 'Stop camera') : 'Cancel';
@@ -154,7 +164,8 @@
       capture = screen
         ? await navigator.mediaDevices.getDisplayMedia(wantAudio ? {
           video:{displaySurface:'browser'}, audio:{suppressLocalAudioPlayback:true},
-          windowAudio:'window', systemAudio:'exclude'
+          audioSelection:'preferred', windowAudio:'window', systemAudio:'exclude',
+          monitorTypeSurfaces:'exclude', selfBrowserSurface:'exclude'
         } : {video:true,audio:false})
         : await navigator.mediaDevices.getUserMedia({
         video:{facingMode:rear ? {exact:'environment'} : 'user',
@@ -177,6 +188,17 @@
     const audio = wantAudio && capture.getAudioTracks().find(t => t.readyState === 'live');
     for (const other of capture.getTracks()) if (other !== track && other !== audio) other.stop();
     if (!track || track.readyState === 'ended') { stop(capture); state('check',screen ? 'No screen selected. Try again.' : 'No live camera. Try again.'); return }
+    if (wantAudio && !audio) {
+      // Don't commit the one-shot WebRTC offer to a silent picture. Release
+      // capture immediately and retry on a fresh click within this pairing.
+      const surface = track.getSettings?.().displaySurface;
+      stop(capture);
+      const reason = surface === 'browser' ? 'The tab had no audio track. Turn on Share tab audio in the picker.' :
+        surface === 'window' ? 'The window had no audio track. Open YouTube in a regular Chrome tab and choose it under Chrome Tab.' :
+        'No audio track was returned. Open both pages in Chrome and select the YouTube tab with Share tab audio on.';
+      state('check', reason + ' Still paired. Try again or uncheck Include audio for video only.');
+      return;
+    }
     try {
       current.stream = new MediaStream(audio ? [track,audio] : [track]);
       if (audio) {
@@ -202,7 +224,7 @@
       }
       indicator.textContent = 'Connecting…';
       indicator.classList.remove('ready');
-      state('live', wantAudio && !audio ? 'No audio was shared. To try again, stop sharing and select a Chrome tab with Share tab audio enabled.' : '');
+      state('live');
       playPreview();
       keepAwake();
       await current.link.share(current.stream, audio ? {screenAudio:true} : undefined);

@@ -11,7 +11,7 @@ assert.match(html, /Desk → Videowall → Get Videowall code/)
 assert.match(html, /<video [^>]*muted playsinline/)
 assert.match(html, /id="front"[^>]* checked/)
 assert.match(html, /src="\.\.\/phone\/link.js\?v=7"/)
-assert.match(html, /src="sender.js\?v=4"/)
+assert.match(html, /src="sender.js\?v=5"/)
 assert.match(html, /id="includeAudio"[^>]*>/)
 assert.doesNotMatch(html, /id="includeAudio"[^>]*checked/)
 assert.match(read('sender.js'), /getDisplayMedia/)
@@ -187,6 +187,8 @@ for (const enabled of [false,true]) {
   })
   const link = pair(enabled)
   assert.equal(ui.audioChoice.hidden,!enabled)
+  assert.equal(ui.audioUnavailable.hidden,enabled)
+  assert.equal(ui.shareScreen.textContent, enabled ? 'Share screen without audio' : 'Share screen')
   assert.equal(ui.includeAudio.checked,false)
   if (!enabled) ui.includeAudio.checked = true
   assert(ui.cameraChoice.hidden && ui.start.disabled && !ui.shareScreen.disabled)
@@ -208,15 +210,17 @@ for (const enabled of [false,true]) {
   ui.cancel.onclick()
   assert(link.closed && video.readyState === 'ended' && ui.live.hidden)
 }
-for (const action of ['cancel','ended','remote','missing']) {
+for (const action of ['cancel','ended','remote']) {
   const requests = [], video = track(), audio = track('audio'), extra = track('audio')
   audio.contentHint = ''
   const {ui,pair,sent} = camera(undefined,undefined,async options=>{
     requests.push(options)
-    return new MediaStream(action === 'missing' ? [video] : [audio,video,extra])
+    return new MediaStream([audio,video,extra])
   })
   const link = pair(true)
   ui.includeAudio.checked = true
+  ui.includeAudio.onchange()
+  assert.equal(ui.shareScreen.textContent,'Share screen with audio')
   const sharing = ui.shareScreen.onclick()
   assert.equal(requests.length,1,'the share picker must run inside the click')
   assert(ui.includeAudio.disabled)
@@ -225,39 +229,71 @@ for (const action of ['cancel','ended','remote','missing']) {
   assert.equal(requests[0].video.displaySurface,'browser')
   assert.equal(requests[0].windowAudio,'window')
   assert.equal(requests[0].systemAudio,'exclude')
+  assert.equal(requests[0].audioSelection,'preferred')
+  assert.equal(requests[0].monitorTypeSurfaces,'exclude')
+  assert.equal(requests[0].selfBrowserSurface,'exclude')
   assert.equal(sent[0].getVideoTracks()[0],video)
   assert(ui.viewfinder.hidden && !ui.live.hidden)
   link.onLive()
-  if (action === 'missing') {
-    assert.equal(sent[0].getTracks().length,1)
-    assert.equal(link.config,undefined)
+  assert.equal(sent[0].getAudioTracks().length,1)
+  assert.equal(sent[0].getAudioTracks()[0],audio)
+  assert.equal(link.config.screenAudio,true)
+  assert.equal(audio.contentHint,'music')
+  assert.equal(extra.readyState,'ended')
+  assert.equal(audio.readyState,'live')
+  assert.match(ui.indicator.textContent,/audio live/)
+  if (action === 'ended') {
+    audio.readyState = 'ended'
+    audio.dispatchEvent(new Event('ended'))
     assert.match(ui.indicator.textContent,/Video only/)
-    assert.match(ui.status.textContent,/No audio was shared/)
-  } else {
-    assert.equal(sent[0].getAudioTracks().length,1)
-    assert.equal(sent[0].getAudioTracks()[0],audio)
-    assert.equal(link.config.screenAudio,true)
-    assert.equal(audio.contentHint,'music')
-    assert.equal(extra.readyState,'ended')
-    assert.equal(audio.readyState,'live')
-    assert.match(ui.indicator.textContent,/audio live/)
-    if (action === 'ended') {
-      audio.readyState = 'ended'
-      audio.dispatchEvent(new Event('ended'))
-      assert.match(ui.indicator.textContent,/Video only/)
-      assert.equal(video.readyState,'live')
-      assert(!link.closed)
-    }
+    assert.equal(video.readyState,'live')
+    assert(!link.closed)
   }
   if (action === 'remote') link.onEnd('Connection lost.')
   else ui.cancel.onclick()
   assert.equal(video.readyState,'ended')
-  if (action !== 'missing') assert.equal(audio.readyState,'ended')
+  assert.equal(audio.readyState,'ended')
   pair(true)
   assert.equal(ui.includeAudio.checked,false,'consent is per pairing')
   audio.dispatchEvent(new Event('ended'))
   assert(ui.live.hidden && !ui.check.hidden)
   ui.cancel.onclick()
+}
+for (const surface of ['browser','window','monitor',undefined]) {
+  const first=track(), second=track(), audio=track('audio'), requests=[]
+  if (surface) first.getSettings = () => ({displaySurface:surface})
+  const {ui,pair,sent,links} = camera(undefined,undefined,async options=>{
+    requests.push(options)
+    return new MediaStream(requests.length === 1 ? [first] : [second,audio])
+  })
+  const link=pair(true)
+  ui.includeAudio.checked=true
+  ui.includeAudio.onchange()
+  await ui.shareScreen.onclick()
+  assert(!ui.check.hidden && ui.live.hidden && ui.includeAudio.checked && !ui.shareScreen.disabled)
+  assert.equal(first.readyState,'ended')
+  assert(!sent.length && !link.closed && !ui.status.hidden)
+  assert.match(ui.status.textContent,/Still paired/)
+  assert.match(ui.status.textContent,surface==='window' ? /regular Chrome tab/ : /Share tab audio/)
+  const retryWithAudio=surface!=='monitor'
+  if (!retryWithAudio) {
+    ui.includeAudio.checked=false
+    ui.includeAudio.onchange()
+    assert(ui.status.hidden)
+    assert.equal(ui.shareScreen.textContent,'Share screen without audio')
+  }
+  await ui.shareScreen.onclick()
+  assert.equal(links.length,1)
+  assert.equal(requests.length,2)
+  assert.equal(!!requests[1].audio,retryWithAudio)
+  assert.equal(sent.length,1)
+  assert.equal(sent[0].getVideoTracks()[0],second)
+  assert.equal(sent[0].getAudioTracks().length,retryWithAudio ? 1 : 0)
+  link.onLive()
+  assert.match(ui.indicator.textContent,retryWithAudio ? /audio live/ : /Video only/)
+  ui.cancel.onclick()
+  assert.equal(second.readyState,'ended')
+  assert.equal(audio.readyState,'ended')
 }
 {
   const video = track()

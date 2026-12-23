@@ -116,8 +116,9 @@ main.active{width:min(100%,760px)}
    <p id="screenIntro">Or share a tab, window or screen. Sharing your entire screen may show notifications.</p>
    <div id="audioChoice" hidden>
     <label><input type="checkbox" id="includeAudio" aria-describedby="audioHint" autocomplete="off">Include audio</label>
-    <p id="audioHint">For YouTube, choose <strong>Chrome Tab</strong> and enable <strong>Share tab audio</strong>. Window audio may include other tabs.</p>
+    <p id="audioHint">For YouTube, open this page in Chrome. Choose the video under <strong>Chrome Tab</strong> and turn on <strong>Share tab audio</strong>. Window audio may include other tabs or apps.</p>
    </div>
+   <p id="audioUnavailable" hidden>For music, reload the stage and get a new Videowall code. This pairing supports video only.</p>
    <button type="button" id="shareScreen" disabled>Share screen</button>
    <p id="screenUnsupported" hidden>Screen sharing is unavailable in this browser. Try Safari on iPadOS/iOS 27 or later, or a supported desktop browser.</p>
   </div>
@@ -138,6 +139,6 @@ main.active{width:min(100%,760px)}
 </main>
 <script src="../phone/peerjs-1.5.5.min.js"></script>
 <script src="../phone/link.js?v=7"></script>
-<script src="sender.js?v=4"></script>
+<script src="sender.js?v=5"></script>
 </body>
 </html>

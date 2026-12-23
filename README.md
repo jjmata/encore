@@ -114,7 +114,7 @@ The camera sends video only. Music playback and the Quest microphone work as bef
 
 The sender never requests a microphone. The shared sound travels alongside the picture over the paired WebRTC connection. Music keeps playing when you turn away from the wall or mute the stage mic. **Stop Videowall** or exit VR to end both tracks.
 
-Screen sharing defaults to video only. You can still share graphics from an iPad or another supported browser. If a browser returns no audio, the picture continues and the sender reports **Video only**. Reload both pages before pairing if **Include audio** is missing. Protected media may appear blank and full-screen shares can show notifications.
+Screen sharing defaults to video only. If you select **Include audio** and the browser returns no audio track, Encore releases that capture and keeps the pairing open. Select **Share screen with audio** again to retry, or uncheck **Include audio** to send just the picture. If the checkbox is missing, reload both pages and pair again. Protected media may appear blank and full-screen shares can show notifications.
 
 ## Hosting Encore
 
