@@ -3684,7 +3684,9 @@ window.createMirrorFeed = function(config) {
       show('Cancel','Allow the headset camera, then point it at the phone QR.');
       const valid = () => generation === id && scanning;
       const fail = message => { if (valid()) reset(message + ' Use Show stage QR instead to pair without the headset camera.') };
-      scanDeadline = setTimeout(() => fail('No Encore QR was found.'), 60000);
+      let frames = 0, otherCode = false;
+      scanDeadline = setTimeout(() => fail(otherCode ? 'QR detected, but not an Encore phone pairing code.' :
+        frames ? 'No QR detected after checking '+frames+' camera frames.' : 'No camera frames were available.'), 60000);
       try {
         const stream = await openPhysicalCamera(valid, message => { if (valid()) status.textContent = message });
         if (!stream || !valid()) { stream?.getTracks().forEach(t => t.stop()); return }
@@ -3701,24 +3703,57 @@ window.createMirrorFeed = function(config) {
         if (typeof window.jsQR !== 'function') { fail('QR decoder unavailable.'); return }
         const frame = document.createElement('canvas'), ctx = frame.getContext('2d',{willReadFrequently:true});
         if (!ctx) { fail('QR scanning unavailable.'); return }
+        let nativeDetector;
+        try {
+          if (typeof window.BarcodeDetector === 'function') {
+            nativeDetector = new window.BarcodeDetector({formats:['qr_code']});
+          }
+        } catch {}
+        let detecting = false;
         status.textContent = 'Hold the phone QR in the camera view.';
+        function recognize(value) {
+          if (!valid() || typeof value !== 'string' || !value) return false;
+          const match = /^encore-phone-v1:([a-f0-9]{32})$/i.exec(value.trim());
+          if (match) {
+            stopScan();
+            beginPairing(match[1].toLowerCase());
+            return true;
+          }
+          otherCode = true;
+          status.textContent = 'QR detected, but it is not an Encore phone pairing code. Use Show my QR code on the phone.';
+          return false;
+        }
         function read() {
           if (!valid()) return;
           try {
             if (scanVideo.readyState >= 2 && scanVideo.videoWidth && scanVideo.videoHeight) {
-              const scale = Math.min(1, 960 / Math.max(scanVideo.videoWidth, scanVideo.videoHeight));
-              frame.width = Math.round(scanVideo.videoWidth * scale);
-              frame.height = Math.round(scanVideo.videoHeight * scale);
-              ctx.drawImage(scanVideo,0,0,frame.width,frame.height);
+              const vw = scanVideo.videoWidth, vh = scanVideo.videoHeight;
+              // Alternate detailed whole-frame scans and a centered crop.
+              // The crop gives smaller phone QRs more pixels to the decoder.
+              const cropped = frames % 2 === 1;
+              const sw = cropped ? Math.round(vw*.70) : vw;
+              const sh = cropped ? Math.round(vh*.70) : vh;
+              const scale = cropped ? Math.min(2,1280/Math.max(sw,sh)) : Math.min(1,1600/Math.max(sw,sh));
+              frame.width = Math.max(1,Math.round(sw*scale));
+              frame.height = Math.max(1,Math.round(sh*scale));
+              ctx.drawImage(scanVideo, Math.round((vw-sw)/2), Math.round((vh-sh)/2), sw, sh, 0,0,frame.width,frame.height);
+              frames++;
               const pixels = ctx.getImageData(0,0,frame.width,frame.height);
-              const match = /^encore-phone-v1:([a-f0-9]{32})$/.exec(window.jsQR(pixels.data,pixels.width,pixels.height,{inversionAttempts:'dontInvert'})?.data || '');
-              if (match) {
-                stopScan();
-                beginPairing(match[1]);
-                return;
+              const decoded = window.jsQR(pixels.data,pixels.width,pixels.height,{inversionAttempts:'attemptBoth'});
+              if (recognize(decoded?.data)) return;
+              // Some browsers provide an additional hardware/OS QR detector.
+              // Don't wait for it or call it concurrently on every frame.
+              if (nativeDetector && !detecting) {
+                detecting = true;
+                Promise.resolve().then(() => valid() ? nativeDetector.detect(frame) : [])
+                  .then(codes => {
+                    if (!valid()) return;
+                    for (const code of codes || []) if (recognize(code.rawValue)) break;
+                  }).catch(() => { nativeDetector = null }).finally(() => { detecting = false });
               }
+              if (frames % 8 === 0 && !otherCode) status.textContent = 'Scanning camera picture ('+frames+' frames checked). Center the full phone QR.';
             }
-            scanTimer = setTimeout(read,180);
+            scanTimer = setTimeout(read,220);
           } catch { fail('Could not read the camera picture.') }
         }
         read();

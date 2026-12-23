@@ -79,7 +79,8 @@
         ...(flip ? {reverse:true} : {code:pin.value}),
         onCode(token) {
           if (!flip || !link || !/^[a-f0-9]{32}$/.test(token)) return;
-          const qr = window.qrcode(0,'Q');
+          // Medium correction produces a less dense code at the same displayed size.
+          const qr = window.qrcode(0,'M');
           qr.addData('encore-phone-v1:' + token); qr.make();
           $('reverseQr').src = qr.createDataURL(8,32);
           state('pair','Scan within three minutes.');

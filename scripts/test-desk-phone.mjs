@@ -539,3 +539,42 @@ console.log('Passed Phone and Videowall pairing, XR handoff, upload recovery, ca
   assert.match(ui.phoneStatus.textContent,/NotAllowedError/)
   assert(!links.length)
 }
+
+// Native QR detector is a supplement; standard decoder remains the fallback.
+{
+  const {ui,page,desk,links} = stage('https://shows.example/',true,'',true,true)
+  const input=stream()
+  input.track.getSettings=()=>({facingMode:'environment'})
+  page.navigator.mediaDevices={async getUserMedia(){return input}}
+  const token='a1b2c3d4e5f60718'.repeat(2)
+  page.jsQR=()=>null
+  page.BarcodeDetector=class { async detect(){return [{rawValue:'encore-phone-v1:'+token}]} }
+  Object.assign(ui.phoneScanVideo,{readyState:2,videoWidth:1280,videoHeight:960})
+  desk.open()
+  await ui.phoneAction.onclick()
+  await new Promise(r=>setImmediate(r))
+  assert.equal(links.at(-1).code,token)
+  assert.equal(input.track.readyState,'ended')
+  ui.phoneAction.onclick()
+}
+{
+  const {ui,page,desk,links} = stage('https://shows.example/',true,'',true,true)
+  const input=stream(), tries=[]
+  input.track.getSettings=()=>({facingMode:'environment'})
+  page.navigator.mediaDevices={async getUserMedia(){return input}}
+  page.jsQR=(data,w,h,options)=>{
+    tries.push(options.inversionAttempts)
+    if(tries.length===1) return {data:'https://example.test/'}
+    return {data:'encore-phone-v1:'+'ABCDEF0123456789'.repeat(2)}
+  }
+  Object.assign(ui.phoneScanVideo,{readyState:2,videoWidth:1280,videoHeight:960})
+  desk.open()
+  await ui.phoneAction.onclick()
+  assert.match(ui.phoneStatus.textContent,/not an Encore phone pairing code/)
+  assert(!links.length)
+  await new Promise(r=>setTimeout(r,300))
+  assert.equal(links.at(-1).code,'abcdef0123456789'.repeat(2))
+  assert.deepEqual(tries,['attemptBoth','attemptBoth'])
+  assert.equal(input.track.readyState,'ended')
+  ui.phoneAction.onclick()
+}
