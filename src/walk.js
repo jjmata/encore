@@ -195,18 +195,21 @@ if(camera)camera.changed=()=>{
  dirty=true;
  if(!camera.live){wall?.dispose();wall=null}
 };
-// Each eye uses the same live texture. Skip the wall entirely until a
-// camera is paired and keep its rendering independent of the lyric monitor.
+// The monitor can sample the same texture even when the rear wall is out of view.
 function paintWall(vp,eye){
  if(!camera?.live)return;
  try{
    if(!wall)wall=window.createEncoreWall(gl);
    if(!wall){camera.disconnect('The rear screen is unavailable on this device.');return}
-   if(wall.render(vp,eye,camera.source,camera.onUpload,colors,venue,camera.rotation)===false)camera.failed();
+   if(wall.render(vp,eye,camera.source,camera.onUpload,colors,venue,camera.rotation,desk.mirrorWall)===false)camera.failed();
  }catch(err){
    console.error(err);
    camera.disconnect('The rear screen could not start.');
  }
+}
+function paintDisplays(vp,eye){
+ paintWall(vp,eye);
+ desk.paint(gl,vp,eye,wall?.frame);
 }
 const nods=window.createEncoreRhythm(),jumps=window.createEncoreJump();
 let lastNodBpm=0,jumpCount=0;
@@ -258,13 +261,13 @@ function choose(n,perform=false){
  if(perform&&walking&&!session&&!busy)startMic(prepareMic(false));
  desk.atMic(n===1);
  if(n===1&&monitor?.fit?.mount==='mic')cam=C.look(cam.eye,[0,1.39-C.mic.drop,C.mic.z],cam.fov);
- // Frame a paired playlist or local YouTube preview on desktop. When a
- // local share enters VR, keep the singer facing the mic.
- if(n===1&&monitor?.fit&&monitor.fit===monitor.wideFit&&(monitor.owner===monitor.phone||(!session&&tests?.youtube))){
-  const {x,y,z}=monitor.fit;
+ // Frame the wide monitor on desktop. Let the singer look down at it in VR.
+ const wide=monitor?.fit&&monitor.fit===monitor.wideFit&&(monitor.owner===monitor.phone||(!session&&tests?.youtube));
+ if(n===1&&(wide||(desk.mirrorWall&&!session))){
+  const {x,y,z}=monitor.wideFit;
   cam=C.look(cam.eye,[x,y+.10,z],cam.fov);
  }
- if(venue==='bloom'&&!monitor?.active&&!desk.enabled&&n===1)cam=(voice||waiting)?C.look([.045,1.63,-9.665],[-.66,.32,2.6],74):C.look([.095,1.63,-10.11],[-1.48,.04,2],74);
+ if(venue==='bloom'&&!monitor?.active&&!desk.mirrorWall&&!desk.enabled&&n===1)cam=(voice||waiting)?C.look([.045,1.63,-9.665],[-.66,.32,2.6],74):C.look([.095,1.63,-10.11],[-1.48,.04,2],74);
  cam.baseFov=cam.fov;cam.y=cam.eye[1];
  if(!walking){
    cam.center??=n===0?[0,1.69,-3.4]:[0,0,-4.52];
@@ -349,7 +352,7 @@ function update(now){
  if(!dirty&&!playing&&!monitor?.live&&!camera?.live)return;
  const vp=C.multiply(C.projection(cam.fov,aspect),C.view(cam.eye,cam.yaw,cam.pitch));
  gl.viewport(0,0,canvas.width,canvas.height);
- scene.render(vp,cam.eye,clock,colors);paintWall(vp,cam.eye);desk.paint(gl,vp,cam.eye);
+ scene.render(vp,cam.eye,clock,colors);paintDisplays(vp,cam.eye);
  dirty=false;
  if(playing&&samples++>8)work+=dt;
  if(samples>=90){
@@ -613,7 +616,10 @@ vr.onclick=async()=>{
   s.addEventListener('visibilitychange',()=>visibilityXR(s));
   visibilityXR(s);
   gateMic(true); // Wait for the first tracked view before monitoring a desktop stream in VR.
-  stop();if(!walking||monitor?.active)choose(1);resetTracking();
+  stop();
+  // Don't anchor VR to the desktop monitor close-up or move a singer off the runway.
+  if(!walking||monitor?.active||(view===1&&desk.mirrorWall))choose(1);
+  resetTracking();
   if(!gl.getContextAttributes()?.xrCompatible&&gl.makeXRCompatible)await gl.makeXRCompatible();
   if(session!==s)return;
   let room;
@@ -725,8 +731,7 @@ function paintXR(now,frame){
    const vp=C.multiply(v.projectionMatrix,C.multiply(v.transform.inverse.matrix,base));
    const eye=[origin[0]+p.x*cs-p.z*sn,lift+p.y,origin[2]+p.x*sn+p.z*cs];
    scene.render(vp,eye,clock,colors,port.height,true,true);
-   paintWall(vp,eye);
-   desk.paint(gl,vp,eye);
+   paintDisplays(vp,eye);
    xrMixer.paint(v,mixStatus);
    drewView=true;
   }

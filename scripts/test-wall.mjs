@@ -58,9 +58,10 @@ const eye = [.045,1.63,-9.665]
 const toward = C.look(eye,[0,6.17,-17.33],82)
 const vp = cam => C.multiply(C.projection(cam.fov,1.2),C.view(cam.eye,cam.yaw,cam.pitch))
 const visible = vp(toward)
-const render = (source, matrix = visible) => wall.render(matrix, eye, source, () => { uploads++ }, undefined, venue, rotation)
+const render = (source, matrix = visible, mirror = false) => wall.render(matrix, eye, source, () => { uploads++ }, undefined, venue, rotation, mirror)
 const waiting = {videoWidth:0,videoHeight:0,readyState:0}
 assert(render(waiting))
+assert.equal(wall.frame, null)
 assert.equal(draws, 0)
 for (let i = 0; i < geometry.length; i += 4) {
   const [x,y,z,material] = geometry.subarray(i,i+4)
@@ -88,7 +89,20 @@ function stereo(source, expect) {
   assert.equal(blending, false)
 }
 const video = {videoWidth:1280, videoHeight:720, readyState:4, currentTime:.5}
-stereo(video,'allocate')
+const towardMonitor = vp(C.look(eye,[-.94,.94,-8.33],60))
+assert(render(video,towardMonitor,true))
+const shared = wall.frame
+assert.equal(shared.width,1280)
+assert.equal(shared.height,720)
+assert.equal(shared.quarter,false)
+assert.deepEqual(Array.from(shared.orient),[1,0,0,1])
+assert(render(video,towardMonitor,true))
+assert.equal(wall.frame,shared)
+assert.deepEqual(copies,['allocate'])
+assert.equal(uploads,1)
+assert.equal(draws,0,'upload once for both eyes without drawing a culled wall')
+assert.equal(active,3)
+stereo(video) // Both displays sample the existing upload.
 assert.deepEqual(aspect,[1,1])
 // Switch venues with the same camera frame, without creating a new wall.
 venue = 'sunset'
@@ -100,6 +114,13 @@ const frame = {displayWidth:720, displayHeight:1280}
 stereo(frame,'allocate')
 assert(Math.abs(aspect[0] - (16/9)**2) < 1e-6 && aspect[1] === 1, 'portrait video fits at full height')
 rotation=90
+const beforeRotation = uploads
+assert(render(frame,towardMonitor,true))
+assert.equal(uploads,beforeRotation)
+assert.equal(wall.frame.width,720)
+assert.equal(wall.frame.height,1280)
+assert.equal(wall.frame.quarter,true)
+assert.deepEqual(Array.from(wall.frame.orient),[0,-1,1,0])
 stereo(frame)
 assert.deepEqual(aspect,[1,1],'rotate the portrait source to wide format without re-upload')
 assert.deepEqual(orient,[0,-1,1,0])
@@ -119,17 +140,22 @@ const bitmap = {width:1280,height:640}
 stereo(bitmap,'allocate')
 assert.deepEqual(aspect,[1,1.125])
 const loaded = uploads
-assert.equal(render({...frame,throws:true}),false)
+assert.equal(render({...frame,throws:true},towardMonitor,true),false)
+assert.equal(wall.frame,null)
 assert.equal(render({...video,invalid:true}),false)
 assert.equal(render({...video,videoWidth:5800}),false)
 assert.equal(active,3)
 assert.equal(uploads,loaded)
 stereo(video,'allocate')
 const prior = draws
-assert(render(null))
+assert(render(null,towardMonitor))
+assert.equal(wall.frame,null)
 assert(render(waiting))
 assert.equal(draws,prior,'no stale camera image after disconnect')
+assert(render(video,towardMonitor,true))
+assert(wall.frame)
 wall.dispose()
+assert.equal(wall.frame,null)
 wall.dispose()
 assert.deepEqual(released.sort(),['buffer','program','texture','vao'])
 assert(render(video))
@@ -141,4 +167,4 @@ assert.equal(warnings, 1)
 assert.equal(active,3)
 assert.equal(vao,null)
 assert.deepEqual(released.sort(),['buffer','program','vao'])
-console.log('Passed rear wall placement, view culling, stereo, orientation, upload recovery and teardown')
+console.log('Passed rear wall placement, view culling, shared monitor texture, stereo, orientation, upload recovery and teardown')

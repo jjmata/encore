@@ -213,6 +213,9 @@ for (const [test,surface] of [['youtube','window'],['?stage=sunset&dev','browser
   const shot = stream()
   s.links[0].onVideo(shot)
   const wall = camera.source
+  s.ui.cameraMonitor.checked = true
+  s.ui.cameraMonitor.onchange()
+  assert(s.desk.mirrorWall)
   s.ui.showYoutube.onclick()
   assert(!s.ui.youtubeView.hidden && !s.ui.youtubeShare.hidden && !s.ui.youtubeLink.value)
   assert.equal(count, start, 'opening YouTube never starts capture')
@@ -225,6 +228,7 @@ for (const [test,surface] of [['youtube','window'],['?stage=sunset&dev','browser
   assert.equal(s.links.length, 1, 'only the camera used a pairing code')
   assert(s.monitor.source.muted && s.monitor.source.srcObject.track === track)
   assert.equal(s.monitor.fit, s.monitor.wideFit)
+  assert(!s.desk.mirrorWall && s.ui.cameraMonitor.disabled, 'a local tab temporarily takes priority')
   assert.equal(s.ui.youtubeShare.textContent, 'Stop sharing')
   assert(!s.ui.monitorTools.hidden && !s.desk.enabled)
   let now = 10
@@ -244,9 +248,10 @@ for (const [test,surface] of [['youtube','window'],['?stage=sunset&dev','browser
   if (surface === 'browser') s.monitor.stop()
   else await s.ui.youtubeShare.onclick()
   assert(track.stopped && !s.monitor.live && camera.source === wall && !shot.track.stopped)
-  assert(!s.ui.youtubePair.disabled && !s.ui.phoneAction.disabled && s.desk.enabled)
+  assert(!s.ui.youtubePair.disabled && !s.ui.phoneAction.disabled && s.desk.mirrorWall)
+  assert(!s.ui.cameraMonitor.disabled && !s.desk.enabled, 'restore the wall on the monitor')
   assert.equal(count, start + 1)
   camera.stop()
-  assert(shot.track.stopped)
+  assert(shot.track.stopped && s.desk.enabled)
 }
 console.log('Passed tab and YouTube sharing, independent camera, cancellation, phone exclusion and lyric restoration')

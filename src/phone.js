@@ -431,8 +431,10 @@
             pairing = matched = false;
             const video = monitor.attach(stream, owner);
             if (!video || generation !== id) return;
-            show(camera ? 'Stop Videowall' : 'Stop mirroring','Waiting for the first picture…');
             const audio = owner.wallAudio && stream.getAudioTracks?.()[0];
+            // Choose the singer's display once per share, independent of later audio changes.
+            if (camera) el('Monitor').checked = !!audio;
+            show(camera ? 'Stop Videowall' : 'Stop mirroring','Waiting for the first picture…');
             if (audio && audio.readyState !== 'ended') playWallAudio(audio, id);
             const ready = () => {
               if (generation === id && !stopAudio) status.textContent = 'Connected · Video only';

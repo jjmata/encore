@@ -15,7 +15,7 @@ const sliders = Object.fromEntries([...mix.matchAll(/<input id="(\w+)" type="ran
   .map(([,id,attrs]) => [id, Object.fromEntries([...attrs.matchAll(/(min|max|step|value)="(\d+)"/g)]
     .map(([,key,value]) => [key,value]))]))
 
-async function enterVR({onStage = true, muted, monitor, camera, denyXR, micError, waitForMic, delayTracking, desktop, lyrics, search = ''} = {}) {
+async function enterVR({onStage = true, muted, monitor, camera, mirrorWall = false, denyXR, micError, waitForMic, delayTracking, desktop, lyrics, search = ''} = {}) {
   let now = 0, nextFrame, requests = 0, monitoring = false
   const rhythm = [], hops = [], venues = []
   const stats = {vrEntered: 0, micEnabled: 0, vrWithMic: 0}
@@ -95,7 +95,8 @@ async function enterVR({onStage = true, muted, monitor, camera, denyXR, micError
       vrWithMic() { stats.vrWithMic++ }
     },
     EncoreDesk: {makeDesk: () => ({
-      atMic() {}, paint() {}, restore() {}, enabled: !!lyrics, manualLyrics: !!lyrics, step(n) { lyrics?.push(n) },
+      atMic() {}, mirrorWall, paint(gl, vp, eye, frame) { if (mirrorWall) camera.displayed = frame },
+      restore() {}, enabled: !!lyrics, manualLyrics: !!lyrics, step(n) { lyrics?.push(n) },
       open() { ui.deskOpens = (ui.deskOpens || 0) + 1 }
     })}
   })
@@ -879,6 +880,24 @@ for (const action of ['end', 'hidden', 'grip', 'visible-blurred']) {
   height(page, 0)
   assert(monitor.live)
   check(true)
+  emit(session, 'end')
+}
+for (const venue of ['bloom', 'sunset']) {
+  // A desktop close-up should not turn the singer away from the mic in VR.
+  const monitor = {active:false, live:false, wideFit:{x:-.94,y:.94,z:-8.33}}
+  const camera = {
+    live:true, tick(){}, xrState(){}, stop(){},
+    renderer:{
+      frame:{width:1280,height:720},
+      render(vp, eye, source, uploaded, colors, venue, rotation, mirror) { camera.mirrored = mirror }
+    }
+  }
+  const {page, view, session, requests} = await enterVR({monitor,camera,mirrorWall:true,search:'?stage='+venue})
+  const start = page.EncoreCam.startCamera(1)
+  assert(Math.abs(view().vp[0]-Math.cos(start.yaw)) < 1e-6, 'use the venue heading on entry')
+  assert.equal(camera.mirrored, true)
+  assert.equal(camera.displayed, camera.renderer.frame, 'pass the uploaded wall frame to the monitor in VR')
+  assert.equal(requests(),1)
   emit(session, 'end')
 }
 for (const venue of ['bloom', 'sunset']) {

@@ -220,7 +220,7 @@ dd{margin:0;text-align:right;color:var(--pink)}
 #desk .loadText:focus-within{outline:2px solid #fdd}
 #cueFile{position:absolute;inset:0;opacity:0;cursor:pointer;max-width:100%}
 #desk .switch{display:flex;align-items:center;gap:7px;font-size:14px;cursor:pointer;font-weight:450}
-#screenOn{width:18px;height:18px;accent-color:#ffd5e6}
+#screenOn,#cameraMonitor{width:18px;height:18px;accent-color:#ffd5e6}
 #cuePreview{background:#0a080e;border-radius:13px;overflow:hidden;aspect-ratio:2;margin:17px 0}
 #cuePreview canvas{display:block;position:static;inset:auto;width:100%;height:100%;cursor:default}
 #desk .previewTools button{padding:9px 16px}
@@ -352,7 +352,7 @@ dd{margin:0;text-align:right;color:var(--pink)}
 
 #cameraArt{width:158px;height:92px;border-radius:10px}
 #cameraArt::before,#cameraArt::after{display:none}
-#cameraAudioControls{padding:16px;border:1px solid #ffffff19;background:#ffffff08;border-radius:16px}
+#cameraAudioControls{margin-top:16px;padding:16px;border:1px solid #ffffff19;background:#ffffff08;border-radius:16px}
 #cameraLevel{color:var(--pink);font-variant-numeric:tabular-nums}
 #cameraVolume{display:block;width:100%;height:36px;margin:3px 0;accent-color:#ffbad5;touch-action:none;cursor:pointer}
 #cameraPlay{width:100%;margin-top:6px}
@@ -577,7 +577,7 @@ dd{margin:0;text-align:right;color:var(--pink)}
   <div class="deskStrip">
    <div id="cameraSteps" class="pairSteps">
     <h3>Go live on the big screen</h3>
-    <p>Share a camera or screen. For music, open the link in Chrome on the computer playing the song.</p>
+    <p>For music, open the link in Chrome on the computer playing the song. Sharing with audio also shows the video on the stage monitor by the mic.</p>
     <ol>
      <li>On the same Wi-Fi, <span id="cameraScanHint" hidden>scan the QR code or </span>open this link on the visual source device.<br><a id="cameraUrl" class="pairUrl" target="_blank" rel="noopener noreferrer"></a></li>
      <li>Select <strong>Get Videowall code</strong> here. Enter the six digits on that device.</li>
@@ -586,7 +586,9 @@ dd{margin:0;text-align:right;color:var(--pink)}
    </div>
    <div id="cameraLive" hidden>
     <h3>Videowall is live</h3>
-    <p>Look behind you at the mic or switch to the balcony. Keep the sharing device unlocked. Leaving VR stops sharing.</p>
+    <p>The wall is behind you at the mic. Keep the sharing device unlocked. Leaving VR stops sharing.</p>
+    <label class="switch"><input type="checkbox" id="cameraMonitor" autocomplete="off">Show on stage monitor</label>
+    <p id="cameraMonitorBusy" hidden>Stop mirroring the separate phone or tab to use the stage monitor.</p>
     <div id="cameraAudioControls" hidden>
      <audio id="cameraSound"></audio>
      <div class="row"><label for="cameraVolume">Videowall volume</label><output id="cameraLevel" for="cameraVolume">70%</output></div>
@@ -3939,8 +3941,10 @@ window.createMirrorFeed = function(config) {
             pairing = matched = false;
             const video = monitor.attach(stream, owner);
             if (!video || generation !== id) return;
-            show(camera ? 'Stop Videowall' : 'Stop mirroring','Waiting for the first picture…');
             const audio = owner.wallAudio && stream.getAudioTracks?.()[0];
+            // Choose the singer's display once per share, independent of later audio changes.
+            if (camera) el('Monitor').checked = !!audio;
+            show(camera ? 'Stop Videowall' : 'Stop mirroring','Waiting for the first picture…');
             if (audio && audio.readyState !== 'ended') playWallAudio(audio, id);
             const ready = () => {
               if (generation === id && !stopAudio) status.textContent = 'Connected · Video only';
@@ -6093,6 +6097,7 @@ window.createCueScreen=function(gl){
  uniform vec3 eye;
  uniform sampler2D panel;
  uniform vec2 videoFit;
+ uniform mat2 orient;
  out vec4 outColor;
  void main(){
   vec3 V=normalize(eye-P),n=normalize(N);
@@ -6100,7 +6105,7 @@ window.createCueScreen=function(gl){
   vec3 col;
   if(T.r<0.){
    vec2 st=(uv-.5)*videoFit+.5;
-   vec3 glass=texture(panel,st).rgb;
+   vec3 glass=texture(panel,orient*(st-.5)+.5).rgb;
    if(any(greaterThan(abs(st-.5),vec2(.5))))glass=vec3(0.);
    col=glass*(1.-.28*edge*edge)+vec3(.02,.014,.026)*pow(1.-clamp(uv.y,0.,1.),2.);
   }else if(T.g<0.){col=vec3(.38,1.,.74);}
@@ -6116,6 +6121,7 @@ window.createCueScreen=function(gl){
  const vpLoc=gl.getUniformLocation(program,'vp'),eyeLoc=gl.getUniformLocation(program,'eye');
  const dropLoc=gl.getUniformLocation(program,'standDrop');
  const texLoc=gl.getUniformLocation(program,'panel'),fitLoc=gl.getUniformLocation(program,'videoFit');
+ const orientLoc=gl.getUniformLocation(program,'orient'),upright=[1,0,0,1];
  const tex=gl.createTexture(),vao=gl.createVertexArray(),buffer=gl.createBuffer();
  gl.bindVertexArray(vao);
  gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
@@ -6187,8 +6193,7 @@ window.createCueScreen=function(gl){
    if(nextKind)onUpload?.(source);
    return true;
  }
- function render(vp,eye,source,fit=null,onUpload){
-   if(!fit&&!source)return;
+ function draw(vp,eye,fit,unit,ratio,orient){
    if(pose!==fit){
      // Both eyes reuse this buffer until the display or its orientation changes.
      data=[];
@@ -6198,17 +6203,27 @@ window.createCueScreen=function(gl){
      gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(data),gl.STATIC_DRAW);
      count=data.length/11;data=null;pose=fit;
    }
-   const ok=upload(source,fit,onUpload);
-   if(fit&&!source)return ok; // No empty floor cabinet while waiting for a tab.
-   const ratio=kind?(fit.width/fit.height)*(height/width):1;
-   gl.useProgram(program);gl.uniformMatrix4fv(vpLoc,false,vp);gl.uniform3fv(eyeLoc,eye);gl.uniform1i(texLoc,4);
+   gl.useProgram(program);gl.uniformMatrix4fv(vpLoc,false,vp);gl.uniform3fv(eyeLoc,eye);gl.uniform1i(texLoc,unit);
+   gl.uniformMatrix2fv(orientLoc,false,orient);
    gl.uniform1f(dropLoc,fit?.mount==='mic'?EncoreCam.mic.drop:0);
    gl.uniform2f(fitLoc,Math.max(1,ratio),Math.max(1,1/ratio));
    gl.depthMask(true);gl.enable(gl.DEPTH_TEST);gl.disable(gl.BLEND);gl.disable(gl.CULL_FACE);
    gl.bindVertexArray(vao);gl.drawArrays(gl.TRIANGLES,0,count);gl.bindVertexArray(null);
+ }
+ function render(vp,eye,source,fit=null,onUpload){
+   if(!fit&&!source)return;
+   const ok=upload(source,fit,onUpload);
+   if(fit&&!source)return ok; // No empty floor cabinet while waiting for a tab.
+   draw(vp,eye,fit,4,kind?(fit.width/fit.height)*(height/width):1,upright);
    return ok;
  }
- return {render};
+ // The Videowall owns the texture on unit 6, including uploads for both eyes.
+ function renderWall(vp,eye,fit,frame){
+   if(!frame?.width||!frame.height)return;
+   const {width,height,quarter,orient}=frame;
+   draw(vp,eye,fit,6,(fit.width/fit.height)*(quarter?width/height:height/width),orient);
+ }
+ return {render,renderWall};
 };
 
 </script><script>
@@ -6219,7 +6234,11 @@ window.createEncoreWall = function(gl) {
   const x=9, y=5.0625, center=6.17, z=-17.33; // 18 m, 16:9. The lighting rail is at 11.98 m.
   const t=gl.TEXTURE_2D;
   let program, texture, vao, buffer, vpLoc, eyeLoc, fitLoc, rotationLoc, warmLoc, coolLoc, opacityLoc;
-  let count=0, limit=0, width=0, height=0, previous=null, stamp, kind='', probeUpdate=false;
+  let count=0, limit=0, previous=null, stamp, kind='', probeUpdate=false;
+  // Both displays sample unit 6. Correct only the rotation that WebGL
+  // hasn't already applied via the frame's own metadata.
+  const orientations={0:[1,0,0,1],90:[0,-1,1,0],180:[-1,0,0,-1],270:[0,1,-1,0]};
+  const frame={width:0,height:0,orient:orientations[0],quarter:false};
   const warm=[1,.28,.56], cool=[.44,.37,1];
 
   // Test the entire housing against all six clip planes, including an
@@ -6400,6 +6419,7 @@ window.createEncoreWall = function(gl) {
   }
 
   function upload(src,onUpload){
+    const {width,height}=frame;
     const element='videoWidth' in src, raw='displayWidth' in src;
     const w=element?src.videoWidth:raw?src.displayWidth:src.width;
     const h=element?src.videoHeight:raw?src.displayHeight:src.height;
@@ -6417,29 +6437,33 @@ window.createEncoreWall = function(gl) {
       if(update)gl.texSubImage2D(t,0,0,0,gl.RGBA,gl.UNSIGNED_BYTE,src);
       else gl.texImage2D(t,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,src);
       if(probe&&gl.getError())return false;
-      previous=src;stamp=next;width=w;height=h;kind=format;probeUpdate=!update;
+      previous=src;stamp=next;frame.width=w;frame.height=h;kind=format;probeUpdate=!update;
     }finally{gl.activeTexture(gl.TEXTURE0+3)}
     onUpload?.();
     return true;
   }
-  function render(vp,eye,source,onUpload,palette,venue,rotation=0){
-    if(!program||eye[2]<=z||!visible(vp))return true;
-    if(!source){previous=null;width=height=0;return true}
+  function clearFrame(){
+    previous=null;frame.width=frame.height=0;
+  }
+  function render(vp,eye,source,onUpload,palette,venue,rotation=0,mirror=false){
+    if(!program)return true;
+    if(!source){clearFrame();return true}
+    const draw=eye[2]>z&&visible(vp);
+    if(!draw&&!mirror)return true;
     try{
-      if(!upload(source,onUpload))return false;
-      if(!width)return true;
+      if(!upload(source,onUpload)){clearFrame();return false}
+      // Keep the monitor current even when the singer faces away from the wall.
+      frame.orient=orientations[rotation]||orientations[0];
+      frame.quarter=rotation===90||rotation===270;
+      if(!draw||!frame.width)return true;
       gl.useProgram(program);
       gl.uniformMatrix4fv(vpLoc,false,vp);gl.uniform3fv(eyeLoc,eye);
       gl.uniform3fv(warmLoc,palette?.[0]||warm);gl.uniform3fv(coolLoc,palette?.[1]||cool);
       // Block Sunset's animated backdrop across the whole panel, including
       // portrait sidebars. Bloom keeps its hint of moving stage beams.
       gl.uniform1f(opacityLoc,venue==='sunset'?1:.78);
-      const quarter=rotation===90||rotation===270;
+      const {width,height,quarter,orient}=frame;
       const ratio=(x/y)*(quarter?width/height:height/width);
-      // Inverse mapping from display UV to source UV. The frame's own
-      // rotation metadata is already honored by WebGL; this is a correction
-      // only for sideways captures or an explicit user override.
-      const orient = rotation===90?[0,-1,1,0]:rotation===180?[-1,0,0,-1]:rotation===270?[0,1,-1,0]:[1,0,0,1];
       gl.uniformMatrix2fv(rotationLoc,false,orient);
       gl.uniform2f(fitLoc,Math.max(1,ratio),Math.max(1,1/ratio));
       gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
@@ -6449,7 +6473,7 @@ window.createEncoreWall = function(gl) {
         gl.bindVertexArray(null);gl.disable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);
       }
       return true;
-    }catch{return false}
+    }catch{clearFrame();return false}
   }
   try{setup()}catch(err){
     dispose();console.warn('Camera wall unavailable',err);
@@ -6458,7 +6482,7 @@ window.createEncoreWall = function(gl) {
     gl.bindVertexArray(null);gl.bindBuffer(gl.ARRAY_BUFFER,null);
     gl.activeTexture(gl.TEXTURE0+3);
   }
-  return {render,dispose};
+  return {render,dispose,get frame(){return program&&frame.width?frame:null}};
 };
 
 </script><script>
@@ -6905,7 +6929,10 @@ window.createEncoreWall = function(gl) {
    if(G.EncoreTests.choice==='youtube')mode='youtubeView';
   }
   let lines=demo.slice(),i=0,card=null,here=false,renderer=null,frame=null;
-  function cuesEnabled(){return !monitor?.active&&on.checked&&lines.length>0}
+  const wallSwitch=$('cameraMonitor');
+  // A paired phone or local tab always retains its own display and controls.
+  function mirrorWall(){return !!camera?.live&&wallSwitch.checked&&!monitor.live}
+  function cuesEnabled(){return !monitor?.active&&!mirrorWall()&&on.checked&&lines.length>0}
   function updateBar(){
    $('cueBar').hidden=!here||!cuesEnabled();
    $('tip').hidden=!$('cueBar').hidden;
@@ -7051,14 +7078,23 @@ window.createEncoreWall = function(gl) {
    switchMode(mode);desk.showModal();
    if(mode==='lyricView')repaint();
   }
-  function displayChanged(){
-   monitor?.syncTabs?.();
-   on.disabled=!!monitor?.active;
-   $('mirrorNotice').hidden=!monitor?.active;
-   $('cueKeys').hidden=!!monitor?.active;
-   if(monitor?.live&&!(goingToMic&&monitor.owner===monitor.phone))go();
+  function syncDisplay(){
+   const busy=!!monitor?.live, wall=mirrorWall();
+   wallSwitch.disabled=busy;
+   $('cameraMonitorBusy').hidden=!busy;
+   on.disabled=!!monitor?.active||wall;
+   $('mirrorNotice').hidden=!on.disabled;
+   $('mirrorNotice').textContent=wall?'In Videowall, uncheck “Show on stage monitor” to return to these lyrics.':'Stop mirroring to show these lyrics on stage.';
+   $('cueKeys').hidden=on.disabled;
    repaint();
   }
+  function displayChanged(){
+   monitor?.syncTabs?.();
+   syncDisplay();
+   if(monitor?.live&&!(goingToMic&&monitor.owner===monitor.phone))go();
+  }
+  wallSwitch.onchange=syncDisplay;
+  if(camera)camera.syncTabs=syncDisplay;
   if(monitor)monitor.changed=displayChanged;
   $('deskBtn').onclick=open;$('deskClose').onclick=close;
   desk.addEventListener('cancel',leave);
@@ -7093,14 +7129,17 @@ window.createEncoreWall = function(gl) {
    open,step,
    get shown(){return desk.open},
    get enabled(){return cuesEnabled()},
+   get mirrorWall(){return mirrorWall()},
    // The initial sample cues shouldn't claim the venue stick on a fresh page.
    get manualLyrics(){return cuesEnabled()&&text.value!==demoText},
    atMic(value){here=value;updateBar()},
    restore(){renderer=null},
-   paint(gl,vp,eye){
-    if(!gl.createShader||!document.createElement||(!monitor?.active&&!cuesEnabled()))return;
+   paint(gl,vp,eye,wallFrame){
+    const wall=mirrorWall();
+    if(!gl.createShader||!document.createElement||(!wall&&!monitor?.active&&!cuesEnabled()))return;
     if(!renderer)renderer=G.createCueScreen(gl);
-    if(!monitor?.active)renderer.render(vp,eye,getCard());
+    if(wall)renderer.renderWall(vp,eye,monitor.wideFit,wallFrame);
+    else if(!monitor?.active)renderer.render(vp,eye,getCard());
     else if(renderer.render(vp,eye,monitor.source,monitor.fit,monitor.onUpload)===false)monitor.failed?.();
    }
   };
@@ -7655,18 +7694,21 @@ if(camera)camera.changed=()=>{
  dirty=true;
  if(!camera.live){wall?.dispose();wall=null}
 };
-// Each eye uses the same live texture. Skip the wall entirely until a
-// camera is paired and keep its rendering independent of the lyric monitor.
+// The monitor can sample the same texture even when the rear wall is out of view.
 function paintWall(vp,eye){
  if(!camera?.live)return;
  try{
    if(!wall)wall=window.createEncoreWall(gl);
    if(!wall){camera.disconnect('The rear screen is unavailable on this device.');return}
-   if(wall.render(vp,eye,camera.source,camera.onUpload,colors,venue,camera.rotation)===false)camera.failed();
+   if(wall.render(vp,eye,camera.source,camera.onUpload,colors,venue,camera.rotation,desk.mirrorWall)===false)camera.failed();
  }catch(err){
    console.error(err);
    camera.disconnect('The rear screen could not start.');
  }
+}
+function paintDisplays(vp,eye){
+ paintWall(vp,eye);
+ desk.paint(gl,vp,eye,wall?.frame);
 }
 const nods=window.createEncoreRhythm(),jumps=window.createEncoreJump();
 let lastNodBpm=0,jumpCount=0;
@@ -7718,13 +7760,13 @@ function choose(n,perform=false){
  if(perform&&walking&&!session&&!busy)startMic(prepareMic(false));
  desk.atMic(n===1);
  if(n===1&&monitor?.fit?.mount==='mic')cam=C.look(cam.eye,[0,1.39-C.mic.drop,C.mic.z],cam.fov);
- // Frame a paired playlist or local YouTube preview on desktop. When a
- // local share enters VR, keep the singer facing the mic.
- if(n===1&&monitor?.fit&&monitor.fit===monitor.wideFit&&(monitor.owner===monitor.phone||(!session&&tests?.youtube))){
-  const {x,y,z}=monitor.fit;
+ // Frame the wide monitor on desktop. Let the singer look down at it in VR.
+ const wide=monitor?.fit&&monitor.fit===monitor.wideFit&&(monitor.owner===monitor.phone||(!session&&tests?.youtube));
+ if(n===1&&(wide||(desk.mirrorWall&&!session))){
+  const {x,y,z}=monitor.wideFit;
   cam=C.look(cam.eye,[x,y+.10,z],cam.fov);
  }
- if(venue==='bloom'&&!monitor?.active&&!desk.enabled&&n===1)cam=(voice||waiting)?C.look([.045,1.63,-9.665],[-.66,.32,2.6],74):C.look([.095,1.63,-10.11],[-1.48,.04,2],74);
+ if(venue==='bloom'&&!monitor?.active&&!desk.mirrorWall&&!desk.enabled&&n===1)cam=(voice||waiting)?C.look([.045,1.63,-9.665],[-.66,.32,2.6],74):C.look([.095,1.63,-10.11],[-1.48,.04,2],74);
  cam.baseFov=cam.fov;cam.y=cam.eye[1];
  if(!walking){
    cam.center??=n===0?[0,1.69,-3.4]:[0,0,-4.52];
@@ -7809,7 +7851,7 @@ function update(now){
  if(!dirty&&!playing&&!monitor?.live&&!camera?.live)return;
  const vp=C.multiply(C.projection(cam.fov,aspect),C.view(cam.eye,cam.yaw,cam.pitch));
  gl.viewport(0,0,canvas.width,canvas.height);
- scene.render(vp,cam.eye,clock,colors);paintWall(vp,cam.eye);desk.paint(gl,vp,cam.eye);
+ scene.render(vp,cam.eye,clock,colors);paintDisplays(vp,cam.eye);
  dirty=false;
  if(playing&&samples++>8)work+=dt;
  if(samples>=90){
@@ -8073,7 +8115,10 @@ vr.onclick=async()=>{
   s.addEventListener('visibilitychange',()=>visibilityXR(s));
   visibilityXR(s);
   gateMic(true); // Wait for the first tracked view before monitoring a desktop stream in VR.
-  stop();if(!walking||monitor?.active)choose(1);resetTracking();
+  stop();
+  // Don't anchor VR to the desktop monitor close-up or move a singer off the runway.
+  if(!walking||monitor?.active||(view===1&&desk.mirrorWall))choose(1);
+  resetTracking();
   if(!gl.getContextAttributes()?.xrCompatible&&gl.makeXRCompatible)await gl.makeXRCompatible();
   if(session!==s)return;
   let room;
@@ -8185,8 +8230,7 @@ function paintXR(now,frame){
    const vp=C.multiply(v.projectionMatrix,C.multiply(v.transform.inverse.matrix,base));
    const eye=[origin[0]+p.x*cs-p.z*sn,lift+p.y,origin[2]+p.x*sn+p.z*cs];
    scene.render(vp,eye,clock,colors,port.height,true,true);
-   paintWall(vp,eye);
-   desk.paint(gl,vp,eye);
+   paintDisplays(vp,eye);
    xrMixer.paint(v,mixStatus);
    drewView=true;
   }

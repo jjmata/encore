@@ -112,6 +112,8 @@ The camera sends video only. Music playback and the Quest microphone work as bef
 2. For music, check **Include audio** before selecting **Share screen**. Under **Chrome Tab**, choose the video title and enable **Share tab audio**. If an installed YouTube app is missing from the list, open the video in a regular Chrome tab. A shared window can include sound from other tabs or apps. Check what the picker offers.
 3. Check the preview and **Video + audio** status on stage. If prompted, select **Play audio**. Set **Videowall volume** before entering VR. Leave the sender open and control playback on the computer. Encore asks Chrome to silence local tab playback, but some sources still play on the computer.
 
+When you share with audio, the wide stage monitor beside the mic also shows the video. Both screens use the same feed and the music plays once. In **Desk → Videowall**, turn off **Show on stage monitor** to return to your lyrics, or turn it on for a video-only feed. A separate phone or tab mirror takes priority until you stop it.
+
 The sender never requests a microphone. The shared sound travels alongside the picture over the paired WebRTC connection. Music keeps playing when you turn away from the wall or mute the stage mic. **Stop Videowall** or exit VR to end both tracks.
 
 Screen sharing defaults to video only. If you select **Include audio** and the browser returns no audio track, Encore releases that capture and keeps the pairing open. Select **Share screen with audio** again to retry, or uncheck **Include audio** to send just the picture. If the checkbox is missing, reload both pages and pair again. Protected media may appear blank and full-screen shares can show notifications.

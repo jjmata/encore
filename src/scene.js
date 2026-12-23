@@ -825,6 +825,7 @@ window.createCueScreen=function(gl){
  uniform vec3 eye;
  uniform sampler2D panel;
  uniform vec2 videoFit;
+ uniform mat2 orient;
  out vec4 outColor;
  void main(){
   vec3 V=normalize(eye-P),n=normalize(N);
@@ -832,7 +833,7 @@ window.createCueScreen=function(gl){
   vec3 col;
   if(T.r<0.){
    vec2 st=(uv-.5)*videoFit+.5;
-   vec3 glass=texture(panel,st).rgb;
+   vec3 glass=texture(panel,orient*(st-.5)+.5).rgb;
    if(any(greaterThan(abs(st-.5),vec2(.5))))glass=vec3(0.);
    col=glass*(1.-.28*edge*edge)+vec3(.02,.014,.026)*pow(1.-clamp(uv.y,0.,1.),2.);
   }else if(T.g<0.){col=vec3(.38,1.,.74);}
@@ -848,6 +849,7 @@ window.createCueScreen=function(gl){
  const vpLoc=gl.getUniformLocation(program,'vp'),eyeLoc=gl.getUniformLocation(program,'eye');
  const dropLoc=gl.getUniformLocation(program,'standDrop');
  const texLoc=gl.getUniformLocation(program,'panel'),fitLoc=gl.getUniformLocation(program,'videoFit');
+ const orientLoc=gl.getUniformLocation(program,'orient'),upright=[1,0,0,1];
  const tex=gl.createTexture(),vao=gl.createVertexArray(),buffer=gl.createBuffer();
  gl.bindVertexArray(vao);
  gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
@@ -919,8 +921,7 @@ window.createCueScreen=function(gl){
    if(nextKind)onUpload?.(source);
    return true;
  }
- function render(vp,eye,source,fit=null,onUpload){
-   if(!fit&&!source)return;
+ function draw(vp,eye,fit,unit,ratio,orient){
    if(pose!==fit){
      // Both eyes reuse this buffer until the display or its orientation changes.
      data=[];
@@ -930,15 +931,25 @@ window.createCueScreen=function(gl){
      gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(data),gl.STATIC_DRAW);
      count=data.length/11;data=null;pose=fit;
    }
-   const ok=upload(source,fit,onUpload);
-   if(fit&&!source)return ok; // No empty floor cabinet while waiting for a tab.
-   const ratio=kind?(fit.width/fit.height)*(height/width):1;
-   gl.useProgram(program);gl.uniformMatrix4fv(vpLoc,false,vp);gl.uniform3fv(eyeLoc,eye);gl.uniform1i(texLoc,4);
+   gl.useProgram(program);gl.uniformMatrix4fv(vpLoc,false,vp);gl.uniform3fv(eyeLoc,eye);gl.uniform1i(texLoc,unit);
+   gl.uniformMatrix2fv(orientLoc,false,orient);
    gl.uniform1f(dropLoc,fit?.mount==='mic'?EncoreCam.mic.drop:0);
    gl.uniform2f(fitLoc,Math.max(1,ratio),Math.max(1,1/ratio));
    gl.depthMask(true);gl.enable(gl.DEPTH_TEST);gl.disable(gl.BLEND);gl.disable(gl.CULL_FACE);
    gl.bindVertexArray(vao);gl.drawArrays(gl.TRIANGLES,0,count);gl.bindVertexArray(null);
+ }
+ function render(vp,eye,source,fit=null,onUpload){
+   if(!fit&&!source)return;
+   const ok=upload(source,fit,onUpload);
+   if(fit&&!source)return ok; // No empty floor cabinet while waiting for a tab.
+   draw(vp,eye,fit,4,kind?(fit.width/fit.height)*(height/width):1,upright);
    return ok;
  }
- return {render};
+ // The Videowall owns the texture on unit 6, including uploads for both eyes.
+ function renderWall(vp,eye,fit,frame){
+   if(!frame?.width||!frame.height)return;
+   const {width,height,quarter,orient}=frame;
+   draw(vp,eye,fit,6,(fit.width/fit.height)*(quarter?width/height:height/width),orient);
+ }
+ return {render,renderWall};
 };

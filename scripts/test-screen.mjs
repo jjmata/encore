@@ -12,7 +12,7 @@ for (const filename of ['camera.js', 'rig.js', 'scene.js']) {
 }
 
 let unit, aspect, probes = 0, error = 0, mipmaps = 0
-let mesh, standDrop, builds = 0, draws = 0
+let mesh, standDrop, sampler, orient, builds = 0, draws = 0
 const copies = [], uploads = []
 function copy(kind, source) {
   assert.equal(unit, 4)
@@ -30,6 +30,12 @@ const gl = new Proxy({
   getParameter: () => 4096,
   getShaderParameter: () => true, getProgramParameter: () => true,
   getUniformLocation: (_, name) => name,
+  uniform1i(location, value) { if (location === 'panel') sampler = value },
+  uniformMatrix2fv(location, transpose, value) {
+    assert.equal(location, 'orient')
+    assert.equal(transpose, false)
+    orient = Array.from(value)
+  },
   uniform1f(location, value) { if (location === 'standDrop') standDrop = value },
   activeTexture(n) { unit = n },
   texImage2D(...args) { copy(args.length === 9 ? 'clear' : 'allocate', args.at(-1)) },
@@ -105,6 +111,32 @@ pair(null, 'clear')
 pair(video, 'allocate')
 pair(card, 'allocate', null)
 assert.equal(mipmaps, 2, 'only static cue cards get mipmaps')
+
+// Both eyes can read the rear wall without copying a frame or replacing the cue card.
+{
+  const before = draws, copied = copies.length, built = builds
+  const portrait = {width:720, height:1280, quarter:true, orient:[0,-1,1,0]}
+  for (const empty of [null, {}, {...portrait, height:0}]) screen.renderWall([], [], fit, empty)
+  assert.equal(draws, before)
+  for (const eye of [-.032, .032]) {
+    screen.renderWall([], [eye,1.6,0], fit, portrait)
+    assert.equal(sampler, 6)
+    assert.deepEqual(orient, portrait.orient)
+    assert.deepEqual(aspect, [1.125,1])
+    assert.equal(standDrop, 0)
+    assert.equal(unit, 3)
+  }
+  assert.equal(draws, before + 2)
+  assert.equal(builds, built + 1)
+  screen.renderWall([], [], fit, {width:1280,height:640,quarter:false,orient:[-1,0,0,-1]})
+  assert.deepEqual(aspect, [1,1])
+  assert.deepEqual(orient, [-1,0,0,-1])
+  assert.equal(copies.length, copied)
+  pair(card, null, null)
+  assert.equal(sampler, 4)
+  assert.deepEqual(orient, [1,0,0,1])
+  assert.deepEqual(aspect, [1,1])
+}
 
 // Switching display must remove the previous cabinet, feet and cable in both eyes.
 const minY = () => Math.min(...mesh.filter((v, i) => i % 11 === 1))

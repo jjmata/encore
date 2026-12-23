@@ -5,7 +5,11 @@ window.createEncoreWall = function(gl) {
   const x=9, y=5.0625, center=6.17, z=-17.33; // 18 m, 16:9. The lighting rail is at 11.98 m.
   const t=gl.TEXTURE_2D;
   let program, texture, vao, buffer, vpLoc, eyeLoc, fitLoc, rotationLoc, warmLoc, coolLoc, opacityLoc;
-  let count=0, limit=0, width=0, height=0, previous=null, stamp, kind='', probeUpdate=false;
+  let count=0, limit=0, previous=null, stamp, kind='', probeUpdate=false;
+  // Both displays sample unit 6. Correct only the rotation that WebGL
+  // hasn't already applied via the frame's own metadata.
+  const orientations={0:[1,0,0,1],90:[0,-1,1,0],180:[-1,0,0,-1],270:[0,1,-1,0]};
+  const frame={width:0,height:0,orient:orientations[0],quarter:false};
   const warm=[1,.28,.56], cool=[.44,.37,1];
 
   // Test the entire housing against all six clip planes, including an
@@ -186,6 +190,7 @@ window.createEncoreWall = function(gl) {
   }
 
   function upload(src,onUpload){
+    const {width,height}=frame;
     const element='videoWidth' in src, raw='displayWidth' in src;
     const w=element?src.videoWidth:raw?src.displayWidth:src.width;
     const h=element?src.videoHeight:raw?src.displayHeight:src.height;
@@ -203,29 +208,33 @@ window.createEncoreWall = function(gl) {
       if(update)gl.texSubImage2D(t,0,0,0,gl.RGBA,gl.UNSIGNED_BYTE,src);
       else gl.texImage2D(t,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,src);
       if(probe&&gl.getError())return false;
-      previous=src;stamp=next;width=w;height=h;kind=format;probeUpdate=!update;
+      previous=src;stamp=next;frame.width=w;frame.height=h;kind=format;probeUpdate=!update;
     }finally{gl.activeTexture(gl.TEXTURE0+3)}
     onUpload?.();
     return true;
   }
-  function render(vp,eye,source,onUpload,palette,venue,rotation=0){
-    if(!program||eye[2]<=z||!visible(vp))return true;
-    if(!source){previous=null;width=height=0;return true}
+  function clearFrame(){
+    previous=null;frame.width=frame.height=0;
+  }
+  function render(vp,eye,source,onUpload,palette,venue,rotation=0,mirror=false){
+    if(!program)return true;
+    if(!source){clearFrame();return true}
+    const draw=eye[2]>z&&visible(vp);
+    if(!draw&&!mirror)return true;
     try{
-      if(!upload(source,onUpload))return false;
-      if(!width)return true;
+      if(!upload(source,onUpload)){clearFrame();return false}
+      // Keep the monitor current even when the singer faces away from the wall.
+      frame.orient=orientations[rotation]||orientations[0];
+      frame.quarter=rotation===90||rotation===270;
+      if(!draw||!frame.width)return true;
       gl.useProgram(program);
       gl.uniformMatrix4fv(vpLoc,false,vp);gl.uniform3fv(eyeLoc,eye);
       gl.uniform3fv(warmLoc,palette?.[0]||warm);gl.uniform3fv(coolLoc,palette?.[1]||cool);
       // Block Sunset's animated backdrop across the whole panel, including
       // portrait sidebars. Bloom keeps its hint of moving stage beams.
       gl.uniform1f(opacityLoc,venue==='sunset'?1:.78);
-      const quarter=rotation===90||rotation===270;
+      const {width,height,quarter,orient}=frame;
       const ratio=(x/y)*(quarter?width/height:height/width);
-      // Inverse mapping from display UV to source UV. The frame's own
-      // rotation metadata is already honored by WebGL; this is a correction
-      // only for sideways captures or an explicit user override.
-      const orient = rotation===90?[0,-1,1,0]:rotation===180?[-1,0,0,-1]:rotation===270?[0,1,-1,0]:[1,0,0,1];
       gl.uniformMatrix2fv(rotationLoc,false,orient);
       gl.uniform2f(fitLoc,Math.max(1,ratio),Math.max(1,1/ratio));
       gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
@@ -235,7 +244,7 @@ window.createEncoreWall = function(gl) {
         gl.bindVertexArray(null);gl.disable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);
       }
       return true;
-    }catch{return false}
+    }catch{clearFrame();return false}
   }
   try{setup()}catch(err){
     dispose();console.warn('Camera wall unavailable',err);
@@ -244,5 +253,5 @@ window.createEncoreWall = function(gl) {
     gl.bindVertexArray(null);gl.bindBuffer(gl.ARRAY_BUFFER,null);
     gl.activeTexture(gl.TEXTURE0+3);
   }
-  return {render,dispose};
+  return {render,dispose,get frame(){return program&&frame.width?frame:null}};
 };

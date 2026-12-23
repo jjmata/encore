@@ -96,7 +96,10 @@
    if(G.EncoreTests.choice==='youtube')mode='youtubeView';
   }
   let lines=demo.slice(),i=0,card=null,here=false,renderer=null,frame=null;
-  function cuesEnabled(){return !monitor?.active&&on.checked&&lines.length>0}
+  const wallSwitch=$('cameraMonitor');
+  // A paired phone or local tab always retains its own display and controls.
+  function mirrorWall(){return !!camera?.live&&wallSwitch.checked&&!monitor.live}
+  function cuesEnabled(){return !monitor?.active&&!mirrorWall()&&on.checked&&lines.length>0}
   function updateBar(){
    $('cueBar').hidden=!here||!cuesEnabled();
    $('tip').hidden=!$('cueBar').hidden;
@@ -242,14 +245,23 @@
    switchMode(mode);desk.showModal();
    if(mode==='lyricView')repaint();
   }
-  function displayChanged(){
-   monitor?.syncTabs?.();
-   on.disabled=!!monitor?.active;
-   $('mirrorNotice').hidden=!monitor?.active;
-   $('cueKeys').hidden=!!monitor?.active;
-   if(monitor?.live&&!(goingToMic&&monitor.owner===monitor.phone))go();
+  function syncDisplay(){
+   const busy=!!monitor?.live, wall=mirrorWall();
+   wallSwitch.disabled=busy;
+   $('cameraMonitorBusy').hidden=!busy;
+   on.disabled=!!monitor?.active||wall;
+   $('mirrorNotice').hidden=!on.disabled;
+   $('mirrorNotice').textContent=wall?'In Videowall, uncheck “Show on stage monitor” to return to these lyrics.':'Stop mirroring to show these lyrics on stage.';
+   $('cueKeys').hidden=on.disabled;
    repaint();
   }
+  function displayChanged(){
+   monitor?.syncTabs?.();
+   syncDisplay();
+   if(monitor?.live&&!(goingToMic&&monitor.owner===monitor.phone))go();
+  }
+  wallSwitch.onchange=syncDisplay;
+  if(camera)camera.syncTabs=syncDisplay;
   if(monitor)monitor.changed=displayChanged;
   $('deskBtn').onclick=open;$('deskClose').onclick=close;
   desk.addEventListener('cancel',leave);
@@ -284,14 +296,17 @@
    open,step,
    get shown(){return desk.open},
    get enabled(){return cuesEnabled()},
+   get mirrorWall(){return mirrorWall()},
    // The initial sample cues shouldn't claim the venue stick on a fresh page.
    get manualLyrics(){return cuesEnabled()&&text.value!==demoText},
    atMic(value){here=value;updateBar()},
    restore(){renderer=null},
-   paint(gl,vp,eye){
-    if(!gl.createShader||!document.createElement||(!monitor?.active&&!cuesEnabled()))return;
+   paint(gl,vp,eye,wallFrame){
+    const wall=mirrorWall();
+    if(!gl.createShader||!document.createElement||(!wall&&!monitor?.active&&!cuesEnabled()))return;
     if(!renderer)renderer=G.createCueScreen(gl);
-    if(!monitor?.active)renderer.render(vp,eye,getCard());
+    if(wall)renderer.renderWall(vp,eye,monitor.wideFit,wallFrame);
+    else if(!monitor?.active)renderer.render(vp,eye,getCard());
     else if(renderer.render(vp,eye,monitor.source,monitor.fit,monitor.onUpload)===false)monitor.failed?.();
    }
   };

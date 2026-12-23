@@ -49,6 +49,7 @@ function stage(url = 'https://shows.example/', secure = true, baseUrl = '', webR
       return link
     },
     createCueScreen: () => ({
+      renderWall(vp, eye, fit, frame) { draws.push({fit, frame}) },
       render(vp, eye, source, fit, onUpload) {
         draws.push({source, fit})
         if (rejectUpload) return false
@@ -63,10 +64,10 @@ function stage(url = 'https://shows.example/', secure = true, baseUrl = '', webR
   if (!defaultDirection && ui.phoneDirection?.onclick) ui.phoneDirection.onclick(); // explicit alternate for legacy flow tests
   const desk = page.EncoreDesk.makeDesk({$, freeze() {}, redraw() {}, quiet() { ui.quiet = true }, go(perform) { ui.perform = perform; desk.atMic(true) }})
   desk.atMic(true)
-  function draw({failUpload = false} = {}) {
+  function draw({failUpload = false, wallFrame} = {}) {
     rejectUpload = failUpload
     const count = draws.length
-    desk.paint({createShader() {}}, [], [])
+    desk.paint({createShader() {}}, [], [], wallFrame)
     assert.equal(draws.length, count + 1, 'exactly one display per view')
     return draws.at(-1)
   }
@@ -251,6 +252,56 @@ for (const query of ['', '?dev']) for (const first of ['camera', 'phone']) {
   assert.match(ui.mirrorReport.textContent, /Phone mirror/)
 }
 
+// A musical screen share feeds both displays without taking the phone slot.
+// Switching displays must not restart the music or discard the current cue.
+{
+  const {ui, page, desk, links, monitor, draw} = stage()
+  desk.open()
+  ui.cueText.value = 'First line\nSecond line'
+  ui.cueText.oninput()
+  desk.step(1)
+  ui.showCamera.onclick()
+  await ui.cameraAction.onclick()
+  const music = Object.assign(new EventTarget(), {
+    kind:'audio', readyState:'live', stop() { this.readyState = 'ended' }
+  })
+  links[0].onVideo(stream([music]))
+  const audio = ui.cameraSound.srcObject, wallFrame = {width:1280, height:720}
+  assert(ui.cameraMonitor.checked && desk.mirrorWall && !monitor.active)
+  assert(!desk.enabled && !desk.manualLyrics && ui.cueBar.hidden && ui.screenOn.disabled)
+  assert.equal(draw({wallFrame}).frame, wallFrame)
+  assert.equal(draw({wallFrame}).fit, monitor.wideFit)
+  assert.equal(links.length, 1)
+  ui.cameraMonitor.checked = false
+  ui.cameraMonitor.onchange()
+  assert(!desk.mirrorWall && desk.manualLyrics && !ui.cueBar.hidden && !ui.screenOn.disabled)
+  assert(!draw().fit && ui.cueCount.textContent === '2 / 2')
+  ui.cameraMonitor.checked = true
+  ui.cameraMonitor.onchange()
+  ui.showPhone.onclick()
+  await ui.phoneAction.onclick()
+  links[1].onVideo(stream())
+  assert(!desk.mirrorWall && ui.cameraMonitor.disabled && !ui.cameraMonitorBusy.hidden)
+  assert.equal(draw({wallFrame}).fit.mount, 'mic')
+  monitor.stop()
+  assert(desk.mirrorWall && !ui.cameraMonitor.disabled && ui.cameraMonitorBusy.hidden)
+  assert.equal(draw({wallFrame}).frame, wallFrame)
+  assert.equal(ui.cameraSound.srcObject, audio)
+  assert(!ui.cameraSound.paused && !links[0].closed)
+  page.EncoreCamera.stop()
+  assert(!desk.mirrorWall && desk.manualLyrics && !draw().fit)
+  assert.equal(ui.cueCount.textContent, '2 / 2')
+  ui.showCamera.onclick()
+  await ui.cameraAction.onclick()
+  links[2].onVideo(stream())
+  assert(!ui.cameraMonitor.checked && !desk.mirrorWall, 'a new camera starts on the wall alone')
+  ui.cameraMonitor.checked = true
+  ui.cameraMonitor.onchange()
+  assert.equal(draw({wallFrame}).frame, wallFrame)
+  assert(!ui.cameraSound.srcObject)
+  page.EncoreCamera.stop()
+}
+
 // A wall's music must survive a hidden preview or a failed texture upload.
 // A missing user gesture must leave the video playing with a visible retry.
 for (const mode of ['normal', 'blocked', 'ended', 'late', 'duplicate']) {
@@ -314,6 +365,7 @@ for (const mode of ['normal', 'blocked', 'ended', 'late', 'duplicate']) {
     music.stop()
     music.dispatchEvent(new Event('ended'))
     assert(wall.live && !sound.srcObject && ui.cameraAudioControls.hidden)
+    assert(desk.mirrorWall, 'losing sound keeps the picture on both displays')
     assert.match(ui.cameraStatus.textContent, /Video only/)
   }
   if (mode === 'normal') link.onEnd('Screen disconnected')

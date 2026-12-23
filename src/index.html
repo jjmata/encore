@@ -214,7 +214,7 @@
   <div class="deskStrip">
    <div id="cameraSteps" class="pairSteps">
     <h3>Go live on the big screen</h3>
-    <p>Share a camera or screen. For music, open the link in Chrome on the computer playing the song.</p>
+    <p>For music, open the link in Chrome on the computer playing the song. Sharing with audio also shows the video on the stage monitor by the mic.</p>
     <ol>
      <li>On the same Wi-Fi, <span id="cameraScanHint" hidden>scan the QR code or </span>open this link on the visual source device.<br><a id="cameraUrl" class="pairUrl" target="_blank" rel="noopener noreferrer"></a></li>
      <li>Select <strong>Get Videowall code</strong> here. Enter the six digits on that device.</li>
@@ -223,7 +223,9 @@
    </div>
    <div id="cameraLive" hidden>
     <h3>Videowall is live</h3>
-    <p>Look behind you at the mic or switch to the balcony. Keep the sharing device unlocked. Leaving VR stops sharing.</p>
+    <p>The wall is behind you at the mic. Keep the sharing device unlocked. Leaving VR stops sharing.</p>
+    <label class="switch"><input type="checkbox" id="cameraMonitor" autocomplete="off">Show on stage monitor</label>
+    <p id="cameraMonitorBusy" hidden>Stop mirroring the separate phone or tab to use the stage monitor.</p>
     <div id="cameraAudioControls" hidden>
      <audio id="cameraSound"></audio>
      <div class="row"><label for="cameraVolume">Videowall volume</label><output id="cameraLevel" for="cameraVolume">70%</output></div>
