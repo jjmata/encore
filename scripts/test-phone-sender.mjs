@@ -23,7 +23,7 @@ function phone(picker, search = '?direction=stage') {
       return {close(){calls.closed++}, share(stream){calls.sent.push(stream)}}
     }
   })
-  state.qrcode = () => ({addData(value){calls.qrPayload=value},make(){},createDataURL(){return 'data:image/gif;base64,fixture'}})
+  state.qrcode = (version, correction) => ({addData(value, mode){calls.qrPayload=value;calls.qrMode=mode;calls.qrCorrection=correction},make(){},createDataURL(){return 'data:image/gif;base64,fixture'}})
   state.window = state
   script.runInNewContext(state)
   function pair(youtube) {
@@ -142,7 +142,9 @@ console.log('Passed phone permissions, playlist handoff, switching and cleanup c
   assert(calls.callbacks.reverse && !calls.callbacks.code)
   const token = '1234567890abcdef'.repeat(2)
   calls.callbacks.onCode(token)
-  assert.equal(calls.qrPayload,'encore-phone-v1:'+token)
+  assert.equal(calls.qrPayload,'ENCORE-PHONE-V1:'+token.toUpperCase())
+  assert.equal(calls.qrCorrection,'H')
+  assert.equal(calls.qrMode,'Alphanumeric')
   assert(!ui.reverseQr.hidden && ui.direction.disabled)
   calls.callbacks.onMatch('3781',false)
   assert(ui.reverseQr.hidden && !ui.check.hidden)

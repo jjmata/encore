@@ -79,11 +79,12 @@
         ...(flip ? {reverse:true} : {code:pin.value}),
         onCode(token) {
           if (!flip || !link || !/^[a-f0-9]{32}$/.test(token)) return;
-          // Medium correction produces a less dense code at the same displayed size.
-          const qr = window.qrcode(0,'M');
-          qr.addData('encore-phone-v1:' + token); qr.make();
+          // Uppercase alphanumeric mode fits high error correction in the same
+          // 33-module symbol as the previous medium-correction byte code.
+          const qr = window.qrcode(0,'H');
+          qr.addData('ENCORE-PHONE-V1:' + token.toUpperCase(), 'Alphanumeric'); qr.make();
           $('reverseQr').src = qr.createDataURL(8,32);
-          state('pair','Scan within three minutes.');
+          state('pair','Phone QR · high contrast. Scan within three minutes.');
         },
         onMatch(value, playlistRequested) {
           youtube = playlistRequested === true;

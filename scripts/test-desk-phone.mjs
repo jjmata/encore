@@ -565,12 +565,14 @@ console.log('Passed Phone and Videowall pairing, XR handoff, upload recovery, ca
   page.jsQR=(data,w,h,options)=>{
     tries.push(options.inversionAttempts)
     if(tries.length===1) return {data:'https://example.test/'}
-    return {data:'encore-phone-v1:'+'ABCDEF0123456789'.repeat(2)}
+    return {data:'ENCORE-PHONE-V1:'+'ABCDEF0123456789'.repeat(2)}
   }
   Object.assign(ui.phoneScanVideo,{readyState:2,videoWidth:1280,videoHeight:960})
   desk.open()
   await ui.phoneAction.onclick()
   assert.match(ui.phoneStatus.textContent,/not an Encore phone pairing code/)
+  assert.match(ui.phoneStatus.textContent,/other website link, 21 chars, software/)
+  assert(!ui.phoneStatus.textContent.includes('example.test'),'Never display arbitrary QR contents')
   assert(!links.length)
   await new Promise(r=>setTimeout(r,300))
   assert.equal(links.at(-1).code,'abcdef0123456789'.repeat(2))

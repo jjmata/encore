@@ -233,8 +233,8 @@
       show('Cancel','Allow the headset camera, then point it at the phone QR.');
       const valid = () => generation === id && scanning;
       const fail = message => { if (valid()) reset(message + ' Use Show stage QR instead to pair without the headset camera.') };
-      let frames = 0, otherCode = false;
-      scanDeadline = setTimeout(() => fail(otherCode ? 'QR detected, but not an Encore phone pairing code.' :
+      let frames = 0, otherCode = false, rejection = '';
+      scanDeadline = setTimeout(() => fail(otherCode ? rejection :
         frames ? 'No QR detected after checking '+frames+' camera frames.' : 'No camera frames were available.'), 60000);
       try {
         const stream = await openPhysicalCamera(valid, message => { if (valid()) status.textContent = message });
@@ -260,16 +260,28 @@
         } catch {}
         let detecting = false;
         status.textContent = 'Hold the phone QR in the camera view.';
-        function recognize(value) {
+        function recognize(value, decoder) {
           if (!valid() || typeof value !== 'string' || !value) return false;
-          const match = /^encore-phone-v1:([a-f0-9]{32})$/i.exec(value.trim());
+          const clean = value.trim();
+          const match = /^encore-phone-v1:([a-f0-9]{32})$/i.exec(clean);
           if (match) {
             stopScan();
             beginPairing(match[1].toLowerCase());
             return true;
           }
           otherCode = true;
-          status.textContent = 'QR detected, but it is not an Encore phone pairing code. Use Show my QR code on the phone.';
+          // Report the type and length, never the QR contents or session token.
+          let kind = 'unrecognized text';
+          if (/^encore-phone-v1:/i.test(clean)) kind = 'phone code with invalid token';
+          else if (/^encore/i.test(clean)) kind = 'unknown Encore code format';
+          else if (/^https?:\/\//i.test(clean)) {
+            try {
+              const url = new URL(clean), here = new URL(location.href);
+              kind = url.origin === here.origin ? 'Encore website link' : 'other website link';
+            } catch { kind = 'invalid website link' }
+          }
+          rejection = 'QR detected, but it is not an Encore phone pairing code ('+kind+', '+clean.length+' chars, '+decoder+').';
+          status.textContent = rejection+' Use Show my QR code on the phone.';
           return false;
         }
         function read() {
@@ -289,7 +301,7 @@
               frames++;
               const pixels = ctx.getImageData(0,0,frame.width,frame.height);
               const decoded = window.jsQR(pixels.data,pixels.width,pixels.height,{inversionAttempts:'attemptBoth'});
-              if (recognize(decoded?.data)) return;
+              if (recognize(decoded?.data,'software')) return;
               // Some browsers provide an additional hardware/OS QR detector.
               // Don't wait for it or call it concurrently on every frame.
               if (nativeDetector && !detecting) {
@@ -297,7 +309,7 @@
                 Promise.resolve().then(() => valid() ? nativeDetector.detect(frame) : [])
                   .then(codes => {
                     if (!valid()) return;
-                    for (const code of codes || []) if (recognize(code.rawValue)) break;
+                    for (const code of codes || []) if (recognize(code.rawValue,'native')) break;
                   }).catch(() => { nativeDetector = null }).finally(() => { detecting = false });
               }
               if (frames % 8 === 0 && !otherCode) status.textContent = 'Scanning camera picture ('+frames+' frames checked). Center the full phone QR.';

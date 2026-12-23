@@ -7,10 +7,10 @@ const require = createRequire(import.meta.url)
 const jsQR = require('../src/vendor/jsQR.js')
 const global = {}
 new Script(readFileSync(new URL('../src/vendor/qrcode.js',import.meta.url),'utf8')).runInNewContext(global)
-const payload = 'encore-phone-v1:'+'a19c345670bdeda9'.repeat(2)
-for (const correction of ['Q','M']) for (const scale of [3,7]) {
+const legacy = 'encore-phone-v1:'+'a19c345670bdeda9'.repeat(2)
+for (const [payload,mode,correction] of [[legacy,'Byte','Q'],[legacy,'Byte','M'],[legacy.toUpperCase(),'Alphanumeric','H']]) for (const scale of [3,7]) {
 const qr = global.qrcode(0,correction)
-qr.addData(payload); qr.make()
+qr.addData(payload,mode); qr.make()
 const modules = qr.getModuleCount(), padding = 4*scale, size = modules*scale+2*padding
 const pixels = new Uint8ClampedArray(size*size*4).fill(255)
 for (let row=0; row<modules; row++) for (let col=0; col<modules; col++) {
