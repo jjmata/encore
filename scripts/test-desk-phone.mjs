@@ -400,11 +400,12 @@ console.log('Passed Phone and Videowall pairing, XR handoff, upload recovery, ca
 {
   const {ui, page, desk, monitor, links} = stage('https://shows.example/',true,'',true,true)
   const input = stream()
+  input.track.getSettings = () => ({facingMode:'environment'})
   let requests = 0
   page.navigator.mediaDevices = {async getUserMedia(options) {
     requests++
     assert.equal(options.audio,false)
-    assert.equal(options.video.facingMode.exact,'environment')
+    assert.equal(options.video.facingMode.ideal,'environment')
     return input
   }}
   const token = '0123456789abcdef'.repeat(2)
@@ -475,4 +476,66 @@ console.log('Passed Phone and Videowall pairing, XR handoff, upload recovery, ca
   monitor.cancelPending()
   assert.equal(ui.phoneAction.textContent,'Scan phone QR')
   assert(ui.phoneQr.hidden&&!ui.phoneReverseSteps.hidden)
+}
+
+// Permission first can return an avatar. Stop it without decoding; select a
+// physical device that becomes visible only after permission is granted.
+{
+  const {ui,page,desk,links} = stage('https://shows.example/',true,'',true,true)
+  const avatar=stream(), physical=stream(), requests=[]
+  avatar.track.label='Avatar virtual camera'
+  physical.track.label='Passthrough Camera Left'
+  page.navigator.mediaDevices={
+    async getUserMedia(options) {
+      requests.push(options)
+      assert.equal(options.audio,false)
+      if (requests.length===1) return avatar
+      assert.equal(avatar.track.readyState,'ended','virtual camera released before selecting real camera')
+      assert.equal(options.video.deviceId.exact,'physical-left')
+      return physical
+    },
+    async enumerateDevices() {return [{kind:'videoinput',label:'Avatar virtual camera',deviceId:'avatar'},{kind:'videoinput',label:'Passthrough Camera Left',deviceId:'physical-left'}]}
+  }
+  const token='1234567890abcdef'.repeat(2)
+  page.jsQR=()=>({data:'encore-phone-v1:'+token})
+  Object.assign(ui.phoneScanVideo,{readyState:2,videoWidth:640,videoHeight:480})
+  desk.open()
+  await ui.phoneAction.onclick()
+  await new Promise(r=>setImmediate(r))
+  assert.equal(requests.length,2)
+  assert.equal(links.at(-1).code,token)
+  assert.equal(physical.track.readyState,'ended')
+  ui.phoneAction.onclick()
+}
+{
+  const {ui,page,desk,links} = stage('https://shows.example/',true,'',true,true)
+  const avatar=stream(), requests=[]
+  avatar.track.label='Avatar virtual camera'
+  page.navigator.mediaDevices={
+    async getUserMedia(options) {
+      requests.push(options)
+      if (requests.length===1) throw Object.assign(Error(),{name:'OverconstrainedError'})
+      if (requests.length===2) {assert.equal(options.video,true);return avatar}
+      assert.equal(options.video.facingMode.exact,'environment')
+      throw Object.assign(Error(),{name:'OverconstrainedError'})
+    },
+    async enumerateDevices(){return [{kind:'videoinput',label:'Avatar virtual camera',deviceId:'avatar'}]}
+  }
+  page.jsQR=()=>assert.fail('Do not decode avatar camera')
+  desk.open()
+  await ui.phoneAction.onclick()
+  assert.equal(avatar.track.readyState,'ended')
+  assert.equal(requests.length,3)
+  assert.match(ui.phoneStatus.textContent,/1 video input listed.*OverconstrainedError.*Show stage QR instead/)
+  assert(!links.length && !ui.phoneScanVideo.srcObject)
+}
+{
+  const {ui,page,desk,links} = stage('https://shows.example/',true,'',true,true)
+  let requests=0
+  page.navigator.mediaDevices={async getUserMedia(){requests++;throw Object.assign(Error(),{name:'NotAllowedError'})}}
+  desk.open()
+  await ui.phoneAction.onclick()
+  assert.equal(requests,1,'never retry a denied permission')
+  assert.match(ui.phoneStatus.textContent,/NotAllowedError/)
+  assert(!links.length)
 }

@@ -3616,6 +3616,64 @@ window.createMirrorFeed = function(config) {
       if (monitor.active) return;
       return reverse ? beginScan() : beginPairing();
     };
+    // A strict facingMode request may reject before Horizon asks for camera
+    // permission. Start with an ideal preference, then enumerate and select
+    // the physical device after permission. Never decode an avatar image.
+    async function openPhysicalCamera(valid, progress) {
+      const media = navigator.mediaDevices;
+      const size = {width:{ideal:1280},height:{ideal:960}};
+      const stop = stream => stream?.getTracks().forEach(t => t.stop());
+      const virtual = label => /avatar|virtual|selfie|front.facing/i.test(label || '');
+      const physical = label => !virtual(label) && /passthrough|headset.camera|outward|environment|rear|back.camera/i.test(label || '');
+      const diagnostic = (message, cause) => Object.assign(new Error(message),{scanMessage:true,name:cause?.name || 'CameraUnavailable'});
+      const retryable = error => ['OverconstrainedError','NotFoundError','ConstraintNotSatisfiedError','DevicesNotFoundError'].includes(error?.name);
+      async function request(video) {
+        const stream = await media.getUserMedia({audio:false,video});
+        if (!valid()) { stop(stream); return null }
+        const [track] = stream.getVideoTracks();
+        for (const other of stream.getTracks()) if (other !== track) other.stop();
+        if (!track || track.readyState === 'ended') { stop(stream); throw diagnostic('No live camera was returned.') }
+        return stream;
+      }
+      let probe;
+      try {
+        probe = await request({...size,facingMode:{ideal:'environment'}});
+      } catch (error) {
+        if (!valid()) return null;
+        if (!retryable(error)) throw error;
+        progress('Requesting camera permission without a facing constraint…');
+        probe = await request(true);
+      }
+      if (!probe) return null;
+      const [track] = probe.getVideoTracks();
+      const settings = track.getSettings?.() || {};
+      if (!virtual(track.label) && (settings.facingMode === 'environment' || physical(track.label))) return probe;
+      // The default may be the avatar camera. Stop it before trying the real
+      // camera and never add it to the preview/canvas or QR decoder.
+      stop(probe);
+      if (!valid()) return null;
+      progress('Looking for an outward-facing camera after permission…');
+      let devices = [];
+      try { devices = (await media.enumerateDevices?.() || []).filter(d => d.kind === 'videoinput') } catch {}
+      if (!valid()) return null;
+      const candidate = devices.find(d => d.deviceId && physical(d.label));
+      try {
+        const selected = await request(candidate
+          ? {...size,deviceId:{exact:candidate.deviceId}}
+          : {...size,facingMode:{exact:'environment'}});
+        if (!selected) return null;
+        if (virtual(selected.getVideoTracks()[0]?.label)) {
+          stop(selected);
+          throw diagnostic('The browser only returned a virtual camera.');
+        }
+        return selected;
+      } catch (error) {
+        if (!valid()) return null;
+        if (!retryable(error) && !error.scanMessage) throw error;
+        const count = devices.length;
+        throw diagnostic('Quest did not expose a physical camera ('+count+' video input'+(count===1?'':'s')+' listed).',error);
+      }
+    }
     async function beginScan() {
       const id = ++generation;
       if (!navigator.mediaDevices?.getUserMedia) {
@@ -3628,9 +3686,8 @@ window.createMirrorFeed = function(config) {
       const fail = message => { if (valid()) reset(message + ' Use Show stage QR instead to pair without the headset camera.') };
       scanDeadline = setTimeout(() => fail('No Encore QR was found.'), 60000);
       try {
-        // Request only the outward-facing camera. Never fall back to the avatar camera.
-        const stream = await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{exact:'environment'},width:{ideal:1280},height:{ideal:960}}});
-        if (!valid()) { stream.getTracks().forEach(t => t.stop()); return }
+        const stream = await openPhysicalCamera(valid, message => { if (valid()) status.textContent = message });
+        if (!stream || !valid()) { stream?.getTracks().forEach(t => t.stop()); return }
         scanStream = stream;
         const track = stream.getVideoTracks()[0];
         if (!track) { fail('No outward-facing camera is available.'); return }
@@ -3665,7 +3722,19 @@ window.createMirrorFeed = function(config) {
           } catch { fail('Could not read the camera picture.') }
         }
         read();
-      } catch { fail('The headset browser could not open its outward-facing camera.') }
+      } catch (error) {
+        if (!valid()) return;
+        const names = {
+          NotAllowedError:'Camera permission was denied or not offered.',
+          NotFoundError:'No outward-facing camera is exposed.',
+          OverconstrainedError:'The browser could not select a physical camera.',
+          NotReadableError:'The camera is busy or unavailable.',
+          SecurityError:'Camera access is blocked by browser or system settings.'
+        };
+        const explanation = error.scanMessage ? error.message : names[error.name] || 'The headset browser could not open its outward-facing camera.';
+        const code = /^[A-Za-z]{2,40}Error$/.test(error.name || '') ? ' ('+error.name+')' : '';
+        fail(explanation+code);
+      }
     }
     async function beginPairing(token) {
       const id = ++generation;
