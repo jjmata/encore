@@ -2,21 +2,33 @@
   'use strict';
   const $ = id => document.getElementById(id);
   const pin = $('pin'), connect = $('connect'), start = $('start'), cancel = $('cancel');
-  const preview = $('preview'), indicator = $('indicator');
-  const supported = window.isSecureContext && navigator.mediaDevices?.getUserMedia &&
+  const preview = $('preview'), indicator = $('indicator'), shareScreen = $('shareScreen');
+  const cameraAvailable = typeof navigator.mediaDevices?.getUserMedia === 'function';
+  const screenAvailable = typeof navigator.mediaDevices?.getDisplayMedia === 'function';
+  const supported = window.isSecureContext && (cameraAvailable || screenAvailable) &&
     window.RTCPeerConnection && window.Peer && window.EncorePhoneLink;
   let session = null;
 
   function state(view, message='') {
     const showing = view === 'live';
+    const screen = session?.kind === 'screen';
     $('camera').classList.toggle('active', showing);
-    $('viewfinder').hidden = !showing;
+    $('camera').classList.toggle('screen', showing && screen);
+    // A live screen preview on the sender may recursively capture itself.
+    // Check it in Desk instead, then switch to the visuals app.
+    $('viewfinder').hidden = !showing || screen;
+    $('cameraLiveHint').hidden = screen;
+    $('screenLiveHint').hidden = !screen;
+    $('cameraChoice').hidden = !cameraAvailable;
+    $('screenUnsupported').hidden = screenAvailable;
+    $('screenIntro').hidden = !screenAvailable;
     for (const name of ['pair', 'check', 'live']) $(name).hidden = view !== name;
     cancel.hidden = !session;
-    cancel.textContent = showing ? 'Stop camera' : 'Cancel';
+    cancel.textContent = showing ? (screen ? 'Stop sharing' : 'Stop camera') : 'Cancel';
     pin.disabled = !supported || !!session;
     connect.disabled = pin.disabled || pin.value.length !== 6;
-    start.disabled = $('lens').disabled = view !== 'check';
+    start.disabled = $('lens').disabled = view !== 'check' || !cameraAvailable || !!session?.requestingCapture;
+    shareScreen.disabled = view !== 'check' || !screenAvailable || !!session?.requestingCapture;
     $('status').hidden = !message;
     $('status').textContent = message;
   }
@@ -47,7 +59,7 @@
   }
   async function playPreview() {
     const current = session;
-    if (!current?.stream || document.hidden) return;
+    if (!current?.stream || current.kind === 'screen' || document.hidden) return;
     $('resume').hidden = true;
     try { await preview.play() }
     catch { if (current === session) $('resume').hidden = false }
@@ -76,40 +88,62 @@
         },
         onLive() {
           if (current !== session || !current.stream) return;
-          indicator.textContent = 'Camera live';
+          indicator.textContent = current.kind === 'screen' ? 'Screen live' : 'Camera live';
           indicator.classList.add('ready');
         },
-        onEnd(message) { if (current === session) reset(message) }
+        onEnd(message) { if (current === session) reset(current.kind === 'screen' && /camera/i.test(message) ? 'Videowall screen sharing stopped.' : message) }
       });
     } catch { reset('Could not start pairing. Reload this page and try again.') }
   };
-  start.onclick = async () => {
+  start.onclick = () => beginCapture('camera');
+  shareScreen.onclick = () => beginCapture('screen');
+  async function beginCapture(kind) {
     const current = session;
-    if (!current || current.stream || start.disabled) return;
+    const screen = kind === 'screen';
+    if (!current || current.stream || current.requestingCapture || (screen ? shareScreen.disabled : start.disabled)) return;
     const rear = $('rear').checked;
-    start.disabled = $('lens').disabled = true;
+    current.requestingCapture = true;
+    current.kind = kind;
+    start.disabled = $('lens').disabled = shareScreen.disabled = true;
     let capture;
     try {
-      capture = await navigator.mediaDevices.getUserMedia({
+      // The share picker must run synchronously from the user's tap.
+      capture = screen
+        ? await navigator.mediaDevices.getDisplayMedia({video:true,audio:false})
+        : await navigator.mediaDevices.getUserMedia({
         video:{facingMode:rear ? {exact:'environment'} : 'user',
           width:{ideal:1280}, height:{ideal:720}, frameRate:{ideal:24}},
         audio:false
       });
     } catch (error) {
       if (current !== session) return;
-      state('check', error.name === 'NotAllowedError' ? 'Allow camera access in your browser, then try again.' :
+      current.requestingCapture = false;
+      state('check', screen ? (error.name === 'NotAllowedError' || error.name === 'AbortError'
+        ? 'Nothing shared. Tap Share screen to try again.'
+        : 'Screen sharing unavailable. Keep this page in front and check screen recording permission.') :
+        error.name === 'NotAllowedError' ? 'Allow camera access in your browser, then try again.' :
         rear ? 'Rear camera unavailable. Try the front camera.' : 'Camera unavailable. Close other camera apps and try again.');
       return;
     }
     if (current !== session) { stop(capture); return }
+    current.requestingCapture = false;
     const [track] = capture.getVideoTracks();
     for (const other of capture.getTracks()) if (other !== track) other.stop();
-    if (!track || track.readyState === 'ended') { state('check','No live camera. Try again.'); return }
+    if (!track || track.readyState === 'ended') { stop(capture); state('check',screen ? 'No screen selected. Try again.' : 'No live camera. Try again.'); return }
     try {
       current.stream = new MediaStream([track]);
-      const facing = track.getSettings?.().facingMode;
-      preview.classList.toggle('front', facing ? facing === 'user' : !rear);
-      preview.srcObject = current.stream;
+      if (screen) {
+        // Preserve the selected screen aspect ratio. Hints are best-effort;
+        // unsupported constraints must not remove the stop control.
+        try {
+          if ('contentHint' in track) track.contentHint = 'detail';
+          track.applyConstraints?.({width:{max:1920},height:{max:1920},frameRate:{max:30}}).catch(() => {});
+        } catch {}
+      } else {
+        const facing = track.getSettings?.().facingMode;
+        preview.classList.toggle('front', facing ? facing === 'user' : !rear);
+        preview.srcObject = current.stream;
+      }
       indicator.textContent = 'Connecting…';
       indicator.classList.remove('ready');
       state('live');
@@ -118,10 +152,10 @@
       await current.link.share(current.stream);
     } catch {
       stop(capture);
-      if (current === session) reset('Could not send video. Pair again with a new camera code.');
+      if (current === session) reset('Could not send video. Pair again with a new Videowall code.');
     }
-  };
-  cancel.onclick = () => reset(session?.stream ? 'Camera stopped.' : 'Pairing canceled.');
+  }
+  cancel.onclick = () => reset(session?.stream ? (session.kind === 'screen' ? 'Screen sharing stopped.' : 'Camera stopped.') : 'Pairing canceled.');
   window.addEventListener('pagehide', () => reset());
-  state('pair',supported ? '' : 'Camera access is unavailable. Open this page in Safari or Chrome over HTTPS.');
+  state('pair',supported ? '' : 'Video capture is unavailable. Open this page in Safari or Chrome over HTTPS.');
 })();

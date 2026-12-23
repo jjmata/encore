@@ -5,14 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#110d18">
 <meta name="referrer" content="no-referrer">
-<title>Encore · Stage camera</title>
-<meta name="description" content="Pair a second phone with Encore to show your performance on the big screen behind the stage.">
+<title>Encore · Videowall</title>
+<meta name="description" content="Pair a second device to show a camera or screen on the big screen behind the stage.">
 <!-- Share preview -->
 <link rel="canonical" href="https://encorekaraoke.club/camera/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Encore">
-<meta property="og:title" content="Encore · Stage camera">
-<meta property="og:description" content="Pair a second phone with Encore to show your performance on the big screen behind the stage.">
+<meta property="og:title" content="Encore · Videowall">
+<meta property="og:description" content="Pair a second device to show a camera or screen on the big screen behind the stage.">
 <meta property="og:url" content="https://encorekaraoke.club/camera/">
 <meta property="og:image" content="https://encorekaraoke.club/encore-stage.jpg">
 <meta property="og:image:type" content="image/jpeg">
@@ -20,8 +20,8 @@
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Encore VR Karaoke, looking out from the Sunset stage over the crowd and Ferris wheel at dusk.">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Encore · Stage camera">
-<meta name="twitter:description" content="Pair a second phone with Encore to show your performance on the big screen behind the stage.">
+<meta name="twitter:title" content="Encore · Videowall">
+<meta name="twitter:description" content="Pair a second device to show a camera or screen on the big screen behind the stage.">
 <meta name="twitter:image" content="https://encorekaraoke.club/encore-stage.jpg">
 <meta name="twitter:image:alt" content="Encore VR Karaoke, looking out from the Sunset stage over the crowd and Ferris wheel at dusk.">
 <!-- End share preview -->
@@ -59,6 +59,10 @@ fieldset input:checked+span{color:var(--pink);background:#fbb4d231}
 fieldset input:focus-visible+span{outline:2px solid #f7bdd5}
 #check p:last-of-type,#live p{font-size:15px;margin-bottom:0}
 #viewfinder{position:relative}
+#screenChoice{border-top:1px solid #fff3;margin-top:22px;padding-top:18px}
+#screenUnsupported{font-size:14px;margin-top:12px}
+main.active.screen{display:block;width:min(100%,440px)}
+main.active.screen #cancel{width:100%}
 video{width:100%;max-height:max(140px,calc(100svh - 245px));display:block;border-radius:18px;background:#090710;object-fit:contain}
 video.front{transform:scaleX(-1)}
 #resume{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);background:#150f1d;margin:0;width:80%}
@@ -86,22 +90,29 @@ main.active{width:min(100%,760px)}
  <path fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" d="M-19 0h4M15 0h4M-13-13l6 6M7 7l6 6M-13 13l6-6M7-7l6-6M-7-17l2 5M5 12l2 5M7-17l-2 5M-5 12l-2 5M-17-7l5 2M12 5l5 2M-17 7l5-2M12-5l5-2"/>
  </svg>Encore</header>
  <form id="pair">
-  <h1>Stage camera</h1>
-  <p>Show the performer on the big screen. On <a href="../">your stage</a>, select <strong>Desk → Videowall → Get camera code</strong>. Use the same Wi-Fi on both devices.</p>
-  <label for="pin">Six-digit camera code</label>
+  <h1>Videowall</h1>
+  <p>Show a live camera or concert visuals from this device. On <a href="../">your stage</a>, select <strong>Desk → Videowall → Get Videowall code</strong>. Use the same Wi-Fi on both devices.</p>
+  <label for="pin">Six-digit Videowall code</label>
   <input id="pin" inputmode="numeric" type="text" maxlength="7" placeholder="000000" autocomplete="off" enterkeyhint="go" required>
   <button id="connect" type="submit" disabled>Pair with stage</button>
  </form>
  <section id="check" hidden>
   <h1>Check your stage</h1>
-  <p>Only start the camera if these four digits match the <strong>Videowall</strong> tab in Desk.</p>
+  <p>Only share video if these four digits match the <strong>Videowall</strong> tab in Desk.</p>
   <output id="match" aria-label="Match number"></output>
+  <div id="cameraChoice">
   <fieldset id="lens" aria-label="Choose camera">
    <label><input type="radio" name="lens" id="front" value="user" checked><span>Front</span></label>
    <label><input type="radio" name="lens" id="rear" value="environment"><span>Rear</span></label>
   </fieldset>
   <p>Turn this phone sideways and frame the performer. Leave Spotify on the other phone.</p>
   <button type="button" id="start" disabled>Start camera</button>
+  </div>
+  <div id="screenChoice">
+   <p id="screenIntro">Or share your iPad or computer screen for graphics and concert visuals. Choose a window/tab if offered, or use Share Entire Screen. Notifications may appear; use Focus for privacy.</p>
+   <button type="button" id="shareScreen" disabled>Share screen</button>
+   <p id="screenUnsupported" hidden>Screen sharing is unavailable in this browser. Try Safari on iPadOS/iOS 27 or later, or a supported desktop browser.</p>
+  </div>
  </section>
  <div id="viewfinder" hidden>
   <video id="preview" aria-label="Camera preview" autoplay muted playsinline disablepictureinpicture disableremoteplayback></video>
@@ -109,15 +120,16 @@ main.active{width:min(100%,760px)}
  </div>
  <section id="live" hidden>
   <h1 id="indicator" aria-live="polite">Connecting…</h1>
-  <p>Keep this page open and the phone unlocked. Turn sideways to fill the stage screen.</p>
+  <p id="cameraLiveHint">Keep this page open and the phone unlocked. Turn sideways to fill the stage screen.</p>
+  <p id="screenLiveHint" hidden>Switch to your concert visuals. Keep this browser page open and this device unlocked. The stage shows the shared picture; audio stays on this device.</p>
  </section>
  <p role="status" id="status" hidden></p>
  <button type="button" id="cancel" hidden>Cancel</button>
- <footer>Encore sends camera video only. No microphone or screen access. Pairing uses PeerJS Cloud. Video travels directly to your stage.</footer>
+ <footer>Encore sends only the video source you choose, with no microphone or screen audio. Pairing uses PeerJS Cloud. Video travels directly to your stage.</footer>
  <noscript>Open this page in a browser with JavaScript enabled.</noscript>
 </main>
 <script src="../phone/peerjs-1.5.5.min.js"></script>
 <script src="../phone/link.js?v=4"></script>
-<script src="sender.js"></script>
+<script src="sender.js?v=2"></script>
 </body>
 </html>
