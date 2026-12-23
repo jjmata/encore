@@ -48,6 +48,8 @@ button{font:600 17px system-ui;cursor:pointer;color:#361623;background:var(--pin
 button:disabled{opacity:.57;cursor:default}
 button:active{transform:scale(.985)}
 #cancel{color:var(--pink);background:transparent;border:1px solid #fff3;margin-top:10px}
+#reverseQr{width:min(100%,290px);height:auto;background:white;border-radius:12px;image-rendering:pixelated;margin:16px auto;display:block}
+#direction{background:transparent;border:1px solid #fff3;color:var(--pink);font-size:15px}
 #status{margin:15px 0 0;color:#ffe3c3;font-size:15px}
 footer{margin-top:clamp(24px,5svh,50px);font-size:13px;line-height:1.55;color:#bcafc2;padding:17px 0 0;border-top:1px solid #ffffff1f;text-wrap:pretty}
 #privacy{font-size:15px;margin:17px 0 4px}
@@ -74,10 +76,18 @@ main.watching{display:grid;grid-template-columns:1fr auto;grid-template-rows:min
  </svg>Encore</header>
  <form id="pair">
   <h1>Pair with your stage</h1>
+  <div id="forwardPair" hidden>
   <p>Enter the code from <a href="../">your stage</a>. Need a code? Open <strong>Desk → Phone</strong> and select <strong>Get pairing code</strong>. Keep both devices on the same Wi-Fi.</p>
   <label for="pin">Six-digit stage code</label>
   <input id="pin" inputmode="numeric" type="text" maxlength="7" placeholder="000000" autocomplete="off" enterkeyhint="go" required>
   <button id="connect" type="submit" disabled>Pair with stage</button>
+  </div>
+  <div id="reversePair">
+    <p>In Encore on your headset, choose <strong>Scan phone QR</strong>. Hold this screen in front of the headset camera.</p>
+    <img id="reverseQr" hidden alt="Your temporary phone pairing QR">
+    <button id="createQr" type="button">Show my QR code</button>
+  </div>
+  <button id="direction" type="button" aria-pressed="true">Enter stage code instead</button>
  </form>
  <section id="check" hidden>
   <h1>Check your stage</h1>
@@ -101,7 +111,8 @@ main.watching{display:grid;grid-template-columns:1fr auto;grid-template-rows:min
  <noscript>Open this page in Safari with JavaScript enabled.</noscript>
 </main>
 <script src="peerjs-1.5.5.min.js"></script>
-<script src="link.js?v=4"></script>
-<script src="sender.js?v=4"></script>
+<script src="link.js?v=5"></script>
+<script src="../src/vendor/qrcode.js"></script>
+<script src="sender.js?v=6"></script>
 </body>
 </html>

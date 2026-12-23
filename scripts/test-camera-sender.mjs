@@ -10,7 +10,7 @@ assert.ok(html.includes('href="../">your stage</a>'))
 assert.match(html, /Desk → Videowall → Get Videowall code/)
 assert.match(html, /<video [^>]*muted playsinline/)
 assert.match(html, /id="front"[^>]* checked/)
-assert.match(html, /src="\.\.\/phone\/link.js\?v=4"/)
+assert.match(html, /src="\.\.\/phone\/link.js\?v=5"/)
 assert.match(read('sender.js'), /getDisplayMedia/)
 const settle = () => new Promise(resolve => setImmediate(resolve))
 function track(kind='video') {

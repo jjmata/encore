@@ -329,3 +329,5 @@ dd{margin:0;text-align:right;color:var(--pink)}
 @media(max-width:1080px){.top:has(#venue) h1{display:none}#venue{margin-left:0;padding:0 12px;height:38px;font-size:14px}}
 @media(max-width:880px){#venue,#venue+#labBtn{position:absolute;top:calc(100% + 10px);height:37px;min-height:37px}#venue{left:0;width:102px}#venue+#labBtn{left:102px}.top .icons{margin-left:auto}#monitorTools{top:130px;max-height:calc(100% - 220px)}}
 @media(max-height:420px){#monitorTools{left:auto;top:76px;max-height:calc(100% - 150px)}}
+
+.pairScanVideo{display:block;max-width:100%;width:100%;height:auto;max-height:240px;object-fit:contain;background:#111}

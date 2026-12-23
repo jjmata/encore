@@ -3,6 +3,7 @@
   const $ = id => document.getElementById(id);
   const pin = $('pin'), connect = $('connect'), share = $('share'), cancel = $('cancel');
   let link = null, clock, youtube = false, sharing = false;
+  let reverse = new URLSearchParams(location.search).get('direction') !== 'stage';
   const supported = window.isSecureContext && navigator.mediaDevices?.getDisplayMedia &&
     window.RTCPeerConnection && window.Peer && window.EncorePhoneLink;
   function showPlaylist(id) {
@@ -32,7 +33,15 @@
     $('external').hidden = $('player').hidden = !watching;
     cancel.hidden = view === 'pair' && !link;
     cancel.textContent = view === 'live' ? 'Stop sharing' : 'Cancel';
-    pin.disabled = !supported || !!link;
+    $('forwardPair').hidden = reverse;
+    $('reversePair').hidden = !reverse;
+    $('direction').disabled = !!link;
+    $('direction').textContent = reverse ? 'Enter stage code instead' : 'Show QR instead';
+    $('direction').setAttribute?.('aria-pressed', String(reverse));
+    $('createQr').disabled = !supported || !!link;
+    $('createQr').hidden = !!link;
+    $('reverseQr').hidden = !reverse || !link || view !== 'pair' || !$('reverseQr').src;
+    pin.disabled = !supported || !!link || reverse;
     connect.disabled = pin.disabled || pin.value.length !== 6;
     share.disabled = view !== 'check';
     $('status').hidden = !message;
@@ -46,18 +55,35 @@
     $('external').removeAttribute('href');
     link?.close(); link = null;
     pin.value = $('match').textContent = '';
+    $('reverseQr').removeAttribute('src');
     state('pair', message);
   }
   pin.oninput = () => {
     pin.value = pin.value.replace(/\D/g,'').slice(0,6);
     connect.disabled = pin.value.length !== 6;
   };
+  $('direction').onclick = () => {
+    if (link) return;
+    reverse = !reverse;
+    state('pair');
+  };
   $('pair').onsubmit = e => {
     e.preventDefault();
-    if (link || !supported || !/^\d{6}$/.test(pin.value)) return;
+    if (!reverse) begin(false);
+  };
+  $('createQr').onclick = () => begin(true);
+  function begin(flip) {
+    if (link || !supported || flip !== reverse || (!flip && !/^\d{6}$/.test(pin.value))) return;
     try {
       link = window.EncorePhoneLink({
-        code:pin.value,
+        ...(flip ? {reverse:true} : {code:pin.value}),
+        onCode(token) {
+          if (!flip || !link || !/^[a-f0-9]{32}$/.test(token)) return;
+          const qr = window.qrcode(0,'Q');
+          qr.addData('encore-phone-v1:' + token); qr.make();
+          $('reverseQr').src = qr.createDataURL(8,32);
+          state('pair','Scan within three minutes.');
+        },
         onMatch(value, playlistRequested) {
           youtube = playlistRequested === true;
           pin.value = '';
@@ -85,9 +111,9 @@
         },
         onEnd:reset
       });
-      state('pair','Finding your stage…');
+      state('pair',flip ? 'Creating your QR code…' : 'Finding your stage…');
     } catch { reset('Could not start pairing. Reload this page and try again.') }
-  };
+  }
   share.onclick = async () => {
     if (!link || share.disabled) return;
     const current = link;

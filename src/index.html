@@ -176,10 +176,15 @@
    <div id="phoneSteps" class="pairSteps">
     <h3 id="phoneHeading">Mirror your phone</h3>
     <p id="phoneSetup">Show Spotify lyrics below the mic. Music stays on your phone or speakers.</p>
-    <ol>
+    <ol id="phoneForwardSteps" hidden>
      <li>Use the same Wi-Fi as the stage. On your iPhone, <span id="scanHint" hidden>scan the QR code or </span>open this link in Safari.<br><a id="phoneUrl" class="pairUrl" target="_blank" rel="noopener noreferrer"></a></li>
      <li><span id="phoneGetCode">Select <strong>Get pairing code</strong> here. </span>Enter the six digits on the device you’re pairing.</li>
      <li>Check that the four digits match on both screens, then tap <strong>Share screen</strong>.</li>
+    </ol>
+    <ol id="phoneReverseSteps">
+     <li>On your iPhone, open <a id="phoneReverseUrl" class="pairUrl" target="_blank" rel="noopener noreferrer"></a> in Safari.</li>
+     <li>Choose <strong>Show my QR code</strong> on the phone, then <strong>Scan phone QR</strong> here. Point the headset camera at the phone.</li>
+     <li>Check the four matching digits, then tap <strong>Share screen</strong> on the phone.</li>
     </ol>
    </div>
    <div id="phoneLive" hidden>
@@ -191,6 +196,7 @@
   </div>
   <div id="phoneControls" class="pairControls">
    <div id="phoneDisplay" class="pairDisplay">
+    <video id="phoneScanVideo" class="pairScanVideo" muted playsinline hidden></video>
     <img id="phoneQr" hidden alt="Scan to open Encore’s phone pairing page" class="pairQr">
     <div id="phoneArt" class="pairArt" aria-hidden="true"><svg><use href="#encoreMark"/></svg></div>
     <div id="phoneDigits" class="pairDigits" hidden>
@@ -199,7 +205,8 @@
     </div>
     <div id="phonePreview" class="pairPreview" hidden></div>
    </div>
-   <button class="push pairAction" id="phoneAction">Get pairing code</button>
+   <button class="push pairAction" id="phoneAction">Scan phone QR</button>
+   <button class="pairAction" id="phoneDirection" aria-pressed="true">Show stage QR instead</button>
    <p id="phoneStatus" class="pairStatus" role="status"></p>
   </div>
  </section>
