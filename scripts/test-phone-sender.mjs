@@ -23,6 +23,7 @@ function phone(picker) {
       return {close(){calls.closed++}, share(stream){calls.sent.push(stream)}}
     }
   })
+  state.qrcode = () => ({addData(value){calls.qrPayload=value},make(){},createDataURL(){return 'data:image/gif;base64,fixture'}})
   state.window = state
   script.runInNewContext(state)
   function pair(youtube) {
@@ -131,3 +132,21 @@ for (const id of [null,[list],'PLabc','PL'+'a'.repeat(79),'XX1234567890',list+'&
   assert(!ui.player.children.length && !ui.pair.hidden && calls.closed === 1)
 }
 console.log('Passed phone permissions, playlist handoff, switching and cleanup checks')
+
+{
+  const {elements:ui,calls} = phone(async () => ({}))
+  ui.direction.onclick()
+  assert(!ui.reversePair.hidden && ui.forwardPair.hidden)
+  ui.createQr.onclick()
+  assert(calls.callbacks.reverse && !calls.callbacks.code)
+  const token = '1234567890abcdef'.repeat(2)
+  calls.callbacks.onCode(token)
+  assert.equal(calls.qrPayload,'encore-phone-v1:'+token)
+  assert(!ui.reverseQr.hidden && ui.direction.disabled)
+  calls.callbacks.onMatch('3781',false)
+  assert(ui.reverseQr.hidden && !ui.check.hidden)
+  ui.cancel.onclick()
+  assert(ui.reverseQr.hidden && !ui.reversePair.hidden)
+  ui.direction.onclick()
+  assert(!ui.forwardPair.hidden && ui.reversePair.hidden)
+}

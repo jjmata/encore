@@ -22,7 +22,7 @@ function stage(url = 'https://shows.example/', secure = true, baseUrl = '', webR
       async play() { this.paused = false }, pause() { this.paused = true },
       getContext: () => ({
         createLinearGradient: () => ({addColorStop() {}}), fillRect() {}, fillText() {},
-        measureText: () => ({width: 100})
+        measureText: () => ({width: 100}), drawImage() {}, getImageData: () => ({data:new Uint8ClampedArray(16),width:2,height:2})
       })
     })
   }
@@ -313,7 +313,7 @@ assert(desk.enabled && !monitor.active && !draw().fit)
 const pending = ui.phoneAction.onclick()
 ui.showMusic.onclick()
 await pending
-assert.deepEqual(imports, ['./phone/peerjs-1.5.5.min.js','./phone/link.js?v=4'])
+assert.deepEqual(imports, ['./phone/peerjs-1.5.5.min.js','./phone/link.js?v=5'])
 assert(!links.length && !monitor.phone.pending, 'cancel while loading cannot start a late connection')
 ui.showPhone.onclick()
 await ui.phoneAction.onclick()
@@ -393,3 +393,61 @@ assert.equal(draw().fit.mount, 'mic', 'phone display is independent of the floor
 monitor.stop()
 assert(!desk.enabled && !ui.screenOn.checked && ui.cueBar.hidden)
 console.log('Passed Phone and Videowall pairing, XR handoff, upload recovery, cancellation, rotation and disconnect checks')
+
+// Reverse mode asks for a camera only after a user action, retires it
+// before signaling, and ignores unexpected QR content.
+{
+  const {ui, page, desk, monitor, links} = stage('https://shows.example/')
+  const input = stream()
+  let requests = 0
+  page.navigator.mediaDevices = {async getUserMedia(options) {
+    requests++
+    assert.equal(options.audio,false)
+    assert.equal(options.video.facingMode.exact,'environment')
+    return input
+  }}
+  const token = '0123456789abcdef'.repeat(2)
+  page.jsQR = () => ({data:'encore-phone-v1:'+token})
+  Object.assign(ui.phoneScanVideo,{readyState:2,videoWidth:640,videoHeight:480})
+  desk.open()
+  ui.phoneDirection.onclick()
+  assert.equal(requests,0)
+  assert(ui.phoneQr.hidden && !ui.phoneReverseSteps.hidden)
+  await ui.phoneAction.onclick()
+  await new Promise(r => setImmediate(r))
+  assert.equal(requests,1)
+  assert.equal(input.track.readyState,'ended')
+  assert.equal(ui.phoneScanVideo.srcObject,null)
+  assert.equal(links.at(-1).reverse,true)
+  assert.equal(links.at(-1).code,token)
+  links.at(-1).onMatch('4981')
+  assert.equal(ui.phoneNumber.textContent,'4981')
+  links.at(-1).onVideo(stream())
+  assert(monitor.active)
+  monitor.stop()
+}
+{
+  const {ui, page, desk, links} = stage('https://shows.example/')
+  const input = stream()
+  let grant
+  page.navigator.mediaDevices = {getUserMedia:() => new Promise(r => grant = r)}
+  desk.open()
+  ui.phoneDirection.onclick()
+  const scan = ui.phoneAction.onclick()
+  ui.phoneDirection.onclick()
+  grant(input)
+  await scan
+  assert.equal(input.track.readyState,'ended')
+  assert(!links.length && !ui.phoneQr.hidden)
+}
+{
+  const {ui, page, desk, links} = stage('https://shows.example/')
+  page.navigator.mediaDevices = {getUserMedia:async () => {throw Error('denied')}}
+  desk.open()
+  ui.phoneDirection.onclick()
+  await ui.phoneAction.onclick()
+  assert.match(ui.phoneStatus.textContent,/Show stage QR instead/)
+  assert(!links.length)
+  ui.phoneDirection.onclick()
+  assert(!ui.phoneQr.hidden)
+}
