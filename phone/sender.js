@@ -2,7 +2,8 @@
   'use strict';
   const $ = id => document.getElementById(id);
   const pin = $('pin'), connect = $('connect'), share = $('share'), cancel = $('cancel');
-  let link = null, clock, youtube = false, sharing = false, reverse = false;
+  let link = null, clock, youtube = false, sharing = false;
+  let reverse = new URLSearchParams(location.search).get('direction') !== 'stage';
   const supported = window.isSecureContext && navigator.mediaDevices?.getDisplayMedia &&
     window.RTCPeerConnection && window.Peer && window.EncorePhoneLink;
   function showPlaylist(id) {

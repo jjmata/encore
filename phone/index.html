@@ -76,18 +76,18 @@ main.watching{display:grid;grid-template-columns:1fr auto;grid-template-rows:min
  </svg>Encore</header>
  <form id="pair">
   <h1>Pair with your stage</h1>
-  <div id="forwardPair">
+  <div id="forwardPair" hidden>
   <p>Enter the code from <a href="../">your stage</a>. Need a code? Open <strong>Desk → Phone</strong> and select <strong>Get pairing code</strong>. Keep both devices on the same Wi-Fi.</p>
   <label for="pin">Six-digit stage code</label>
   <input id="pin" inputmode="numeric" type="text" maxlength="7" placeholder="000000" autocomplete="off" enterkeyhint="go" required>
   <button id="connect" type="submit" disabled>Pair with stage</button>
   </div>
-  <div id="reversePair" hidden>
+  <div id="reversePair">
     <p>In Encore on your headset, choose <strong>Scan phone QR</strong>. Hold this screen in front of the headset camera.</p>
     <img id="reverseQr" hidden alt="Your temporary phone pairing QR">
     <button id="createQr" type="button">Show my QR code</button>
   </div>
-  <button id="direction" type="button" aria-pressed="false">Show QR instead</button>
+  <button id="direction" type="button" aria-pressed="true">Enter stage code instead</button>
  </form>
  <section id="check" hidden>
   <h1>Check your stage</h1>
@@ -113,6 +113,6 @@ main.watching{display:grid;grid-template-columns:1fr auto;grid-template-rows:min
 <script src="peerjs-1.5.5.min.js"></script>
 <script src="link.js?v=5"></script>
 <script src="../src/vendor/qrcode.js"></script>
-<script src="sender.js?v=5"></script>
+<script src="sender.js?v=6"></script>
 </body>
 </html>

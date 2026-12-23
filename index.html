@@ -534,13 +534,13 @@ dd{margin:0;text-align:right;color:var(--pink)}
    <div id="phoneSteps" class="pairSteps">
     <h3 id="phoneHeading">Mirror your phone</h3>
     <p id="phoneSetup">Show Spotify lyrics below the mic. Music stays on your phone or speakers.</p>
-    <ol id="phoneForwardSteps">
+    <ol id="phoneForwardSteps" hidden>
      <li>Use the same Wi-Fi as the stage. On your iPhone, <span id="scanHint" hidden>scan the QR code or </span>open this link in Safari.<br><a id="phoneUrl" class="pairUrl" target="_blank" rel="noopener noreferrer"></a></li>
      <li><span id="phoneGetCode">Select <strong>Get pairing code</strong> here. </span>Enter the six digits on the device you’re pairing.</li>
      <li>Check that the four digits match on both screens, then tap <strong>Share screen</strong>.</li>
     </ol>
-    <ol id="phoneReverseSteps" hidden>
-     <li>On your iPhone, open <a id="phoneReverseUrl" class="pairUrl" target="_blank" rel="noopener noreferrer"></a> and choose <strong>Show QR instead</strong>.</li>
+    <ol id="phoneReverseSteps">
+     <li>On your iPhone, open <a id="phoneReverseUrl" class="pairUrl" target="_blank" rel="noopener noreferrer"></a> in Safari.</li>
      <li>Choose <strong>Show my QR code</strong> on the phone, then <strong>Scan phone QR</strong> here. Point the headset camera at the phone.</li>
      <li>Check the four matching digits, then tap <strong>Share screen</strong> on the phone.</li>
     </ol>
@@ -563,8 +563,8 @@ dd{margin:0;text-align:right;color:var(--pink)}
     </div>
     <div id="phonePreview" class="pairPreview" hidden></div>
    </div>
-   <button class="push pairAction" id="phoneAction">Get pairing code</button>
-   <button class="pairAction" id="phoneDirection" aria-pressed="false">Scan phone QR instead</button>
+   <button class="push pairAction" id="phoneAction">Scan phone QR</button>
+   <button class="pairAction" id="phoneDirection" aria-pressed="true">Show stage QR instead</button>
    <p id="phoneStatus" class="pairStatus" role="status"></p>
   </div>
  </section>
@@ -3496,12 +3496,16 @@ window.createMirrorFeed = function(config) {
     const start = camera ? 'Get camera code' : 'Get pairing code';
     const instruction = camera ? 'Start camera' : 'Share screen';
     const address = new URL(role + '/', base);
-    const qr = el('Qr'), canScan = renderCode(qr, address);
-    target.href = address.href;
-    target.textContent = address.host + address.pathname;
+    // Scanning a stage QR (e.g. on a cast TV) should open the matching
+    // PIN entry immediately, despite phone-displays-QR being the default.
+    const forwardAddress = new URL(address);
+    if (!camera) forwardAddress.searchParams.set('direction','stage');
+    const qr = el('Qr'), canScan = renderCode(qr, forwardAddress);
+    target.href = forwardAddress.href;
+    target.textContent = forwardAddress.host + forwardAddress.pathname + forwardAddress.search;
     tab.hidden = false;
     let link = null, pairing = false, matched = false, generation = 0, playlist;
-    let reverse = false, scanning = false, scanStream, scanTimer, scanDeadline;
+    let reverse = !camera, previousReverse, scanning = false, scanStream, scanTimer, scanDeadline;
     const scanVideo = !camera && $('phoneScanVideo'), direction = !camera && $('phoneDirection');
     if (!camera) {
       $('phoneReverseUrl').href = address.href;
@@ -3542,6 +3546,7 @@ window.createMirrorFeed = function(config) {
       const regular = ['Heading','Setup','Playback'].map(part => el(part).textContent);
       owner.pairPlaylist = id => {
         if (monitor.active || pairing || button.disabled) return false;
+        previousReverse = reverse;
         reverse = false;
         playlist = id;
         el('Heading').textContent = 'Pair for YouTube';
@@ -3553,6 +3558,7 @@ window.createMirrorFeed = function(config) {
       };
       owner.clearPlaylist = () => {
         playlist = undefined;
+        reverse = previousReverse;
         [el('Heading').textContent, el('Setup').textContent, el('Playback').textContent] = regular;
         el('Mount').hidden = el('GetCode').hidden = false;
       };

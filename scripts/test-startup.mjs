@@ -82,9 +82,11 @@ async function start(search, venue, {dev = false, youtube = false, canShare = tr
   }
   assert.equal(ui.echoDelay.value, dev ? '6' : '22')
   for (const role of ['phone', 'camera']) {
-    assert.equal(ui[role + 'Url'].href, 'https://example.org/play/' + role + '/')
-    assert.equal(ui[role + 'Qr'].hidden, false)
+    assert.equal(ui[role + 'Url'].href, 'https://example.org/play/' + role + '/' + (role === 'phone' ? '?direction=stage' : ''))
+    assert.equal(ui[role + 'Qr'].hidden, role === 'phone')
   }
+  assert.equal(ui.phoneAction.textContent,'Scan phone QR')
+  assert.equal(ui.phoneReverseSteps.hidden,false)
   assert.equal(ui.showPhone.hidden, false)
   assert.equal(ui.showCamera.hidden, false)
   for (const [fn, ms] of timers) if (ms <= 3000) fn()

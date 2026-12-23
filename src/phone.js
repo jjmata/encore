@@ -45,12 +45,16 @@
     const start = camera ? 'Get camera code' : 'Get pairing code';
     const instruction = camera ? 'Start camera' : 'Share screen';
     const address = new URL(role + '/', base);
-    const qr = el('Qr'), canScan = renderCode(qr, address);
-    target.href = address.href;
-    target.textContent = address.host + address.pathname;
+    // Scanning a stage QR (e.g. on a cast TV) should open the matching
+    // PIN entry immediately, despite phone-displays-QR being the default.
+    const forwardAddress = new URL(address);
+    if (!camera) forwardAddress.searchParams.set('direction','stage');
+    const qr = el('Qr'), canScan = renderCode(qr, forwardAddress);
+    target.href = forwardAddress.href;
+    target.textContent = forwardAddress.host + forwardAddress.pathname + forwardAddress.search;
     tab.hidden = false;
     let link = null, pairing = false, matched = false, generation = 0, playlist;
-    let reverse = false, scanning = false, scanStream, scanTimer, scanDeadline;
+    let reverse = !camera, previousReverse, scanning = false, scanStream, scanTimer, scanDeadline;
     const scanVideo = !camera && $('phoneScanVideo'), direction = !camera && $('phoneDirection');
     if (!camera) {
       $('phoneReverseUrl').href = address.href;
@@ -91,6 +95,7 @@
       const regular = ['Heading','Setup','Playback'].map(part => el(part).textContent);
       owner.pairPlaylist = id => {
         if (monitor.active || pairing || button.disabled) return false;
+        previousReverse = reverse;
         reverse = false;
         playlist = id;
         el('Heading').textContent = 'Pair for YouTube';
@@ -102,6 +107,7 @@
       };
       owner.clearPlaylist = () => {
         playlist = undefined;
+        reverse = previousReverse;
         [el('Heading').textContent, el('Setup').textContent, el('Playback').textContent] = regular;
         el('Mount').hidden = el('GetCode').hidden = false;
       };

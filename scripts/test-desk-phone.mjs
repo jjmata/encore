@@ -9,7 +9,7 @@ const scripts = ['vendor/qrcode.js','lab.js','mirror.js','monitor.js','phone.js'
   return new Script(source.replace(/\bimport\(/g,'loadModule('), {filename})
 })
 
-function stage(url = 'https://shows.example/', secure = true, baseUrl = '', webRTC = true) {
+function stage(url = 'https://shows.example/', secure = true, baseUrl = '', webRTC = true, defaultDirection = false) {
   const ui = {}, links = [], imports = [], draws = []
   let now = 0, rejectUpload = false
   function element() {
@@ -53,6 +53,7 @@ function stage(url = 'https://shows.example/', secure = true, baseUrl = '', webR
   page.window = page
   const context = createContext(page)
   for (const script of scripts) script.runInContext(context)
+  if (!defaultDirection && ui.phoneDirection?.onclick) ui.phoneDirection.onclick(); // explicit alternate for legacy flow tests
   const desk = page.EncoreDesk.makeDesk({$, freeze() {}, redraw() {}, quiet() { ui.quiet = true }, go(perform) { ui.perform = perform; desk.atMic(true) }})
   desk.atMic(true)
   function draw({failUpload = false} = {}) {
@@ -117,7 +118,7 @@ assert.deepEqual([...tabs.matchAll(/<button\b[^>]*\bid="([^"]+)"/g)].map(m => m[
   ui.youtubePreview.onclick()
   ui.youtubePair.onclick()
   assert(!ui.youtubePlayer.child && !ui.phoneView.hidden && monitor.phone.pending)
-  assert.equal(ui.phoneUrl.href,'https://shows.example/play/phone/')
+  assert.equal(ui.phoneUrl.href,'https://shows.example/play/phone/?direction=stage')
   await new Promise(resolve => setImmediate(resolve))
   const link = links.at(-1)
   assert.equal(link.playlist,id)
@@ -168,7 +169,7 @@ for (const [url, override, expected] of [
   desk.open()
   assert.equal(ui.showCamera.hidden, false)
   for (const role of ['phone', 'camera']) {
-    const href = expected + role + '/'
+    const href = expected + role + '/' + (role === 'phone' ? '?direction=stage' : '')
     assert.equal(ui[role+'Url'].href, href)
     const img = ui[role+'Qr']
     assert(!img.hidden)
@@ -194,7 +195,7 @@ for (const [url, override, expected] of [
 {
   const {ui} = stage('http://localhost:8080/?dev')
   assert(ui.phoneQr.hidden && ui.cameraQr.hidden && ui.scanHint.hidden && ui.cameraScanHint.hidden)
-  assert.equal(ui.phoneUrl.href, 'http://localhost:8080/phone/')
+  assert.equal(ui.phoneUrl.href, 'http://localhost:8080/phone/?direction=stage')
 }
 for (const query of ['', '?dev']) for (const first of ['camera', 'phone']) {
   const {ui, page, monitor, desk, links, draw, imports} = stage('https://encorekaraoke.club/' + query)
@@ -397,7 +398,7 @@ console.log('Passed Phone and Videowall pairing, XR handoff, upload recovery, ca
 // Reverse mode asks for a camera only after a user action, retires it
 // before signaling, and ignores unexpected QR content.
 {
-  const {ui, page, desk, monitor, links} = stage('https://shows.example/')
+  const {ui, page, desk, monitor, links} = stage('https://shows.example/',true,'',true,true)
   const input = stream()
   let requests = 0
   page.navigator.mediaDevices = {async getUserMedia(options) {
@@ -410,7 +411,10 @@ console.log('Passed Phone and Videowall pairing, XR handoff, upload recovery, ca
   page.jsQR = () => ({data:'encore-phone-v1:'+token})
   Object.assign(ui.phoneScanVideo,{readyState:2,videoWidth:640,videoHeight:480})
   desk.open()
-  ui.phoneDirection.onclick()
+  assert.equal(ui.phoneAction.textContent,'Scan phone QR')
+  assert.equal(ui.phoneDirection.textContent,'Show stage QR instead')
+  assert.equal(ui.phoneReverseUrl.href,'https://shows.example/phone/')
+  assert(ui.phoneQr.hidden && !ui.phoneReverseSteps.hidden)
   assert.equal(requests,0)
   assert(ui.phoneQr.hidden && !ui.phoneReverseSteps.hidden)
   await ui.phoneAction.onclick()
@@ -427,12 +431,15 @@ console.log('Passed Phone and Videowall pairing, XR handoff, upload recovery, ca
   monitor.stop()
 }
 {
-  const {ui, page, desk, links} = stage('https://shows.example/')
+  const {ui, page, desk, links} = stage('https://shows.example/',true,'',true,true)
   const input = stream()
   let grant
   page.navigator.mediaDevices = {getUserMedia:() => new Promise(r => grant = r)}
   desk.open()
-  ui.phoneDirection.onclick()
+  assert.equal(ui.phoneAction.textContent,'Scan phone QR')
+  assert.equal(ui.phoneDirection.textContent,'Show stage QR instead')
+  assert.equal(ui.phoneReverseUrl.href,'https://shows.example/phone/')
+  assert(ui.phoneQr.hidden && !ui.phoneReverseSteps.hidden)
   const scan = ui.phoneAction.onclick()
   ui.phoneDirection.onclick()
   grant(input)
@@ -441,13 +448,31 @@ console.log('Passed Phone and Videowall pairing, XR handoff, upload recovery, ca
   assert(!links.length && !ui.phoneQr.hidden)
 }
 {
-  const {ui, page, desk, links} = stage('https://shows.example/')
+  const {ui, page, desk, links} = stage('https://shows.example/',true,'',true,true)
   page.navigator.mediaDevices = {getUserMedia:async () => {throw Error('denied')}}
   desk.open()
-  ui.phoneDirection.onclick()
+  assert.equal(ui.phoneAction.textContent,'Scan phone QR')
+  assert.equal(ui.phoneDirection.textContent,'Show stage QR instead')
+  assert.equal(ui.phoneReverseUrl.href,'https://shows.example/phone/')
+  assert(ui.phoneQr.hidden && !ui.phoneReverseSteps.hidden)
   await ui.phoneAction.onclick()
   assert.match(ui.phoneStatus.textContent,/Show stage QR instead/)
   assert(!links.length)
   ui.phoneDirection.onclick()
   assert(!ui.phoneQr.hidden)
+}
+// YouTube's dedicated playlist handoff keeps stage-code pairing without
+// permanently changing the solo singer's default direction.
+{
+  const {ui, desk, monitor, links} = stage('https://shows.example/?test=youtube',true,'',true,true)
+  desk.open()
+  assert.equal(ui.phoneAction.textContent,'Scan phone QR')
+  assert(monitor.phone.pairPlaylist('PLC77007E23FF423C6'))
+  await new Promise(resolve=>setImmediate(resolve))
+  assert.equal(links.at(-1).playlist,'PLC77007E23FF423C6')
+  assert(!links.at(-1).reverse)
+  assert.equal(ui.phoneUrl.href,'https://shows.example/phone/?direction=stage')
+  monitor.cancelPending()
+  assert.equal(ui.phoneAction.textContent,'Scan phone QR')
+  assert(ui.phoneQr.hidden&&!ui.phoneReverseSteps.hidden)
 }
